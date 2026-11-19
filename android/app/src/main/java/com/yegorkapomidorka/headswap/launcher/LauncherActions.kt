@@ -199,8 +199,34 @@ object LauncherActions {
         val main = hiddenHandler
         main.removeCallbacks(hiddenClose)
         main.postDelayed(hiddenClose, HIDDEN_MS)
-        // значок голоса на ГУ - на время вопроса, не на всё время жизни дисплея
-        main.postDelayed({ if (model.assistantHidden) com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceStatus?.invoke(false) }, 10_000L)
+        // значок голоса на ГУ - на время разговора с Алисой, не на всё время жизни дисплея (VoiceHold, h1292)
+        main.removeCallbacks(voiceHold)
+        voiceHold.since = android.os.SystemClock.uptimeMillis()
+        voiceHold.active = false
+        voiceHold.quietSince = 0L
+        main.postDelayed(voiceHold, VOICE_HOLD_TICK_MS)
+    }
+
+    private const val VOICE_HOLD_TICK_MS = 250L
+
+    /** Снимает VR=1 с ГУ, когда Алиса затихла ([VoiceHold]); закрытие панели снимает его само. */
+    private val voiceHold = object : Runnable {
+        var since = 0L
+        var active = false
+        var quietSince = 0L
+        override fun run() {
+            if (!model.assistantHidden) return
+            val now = android.os.SystemClock.uptimeMillis()
+            if (AliceVoice.phase != AliceVoice.Phase.HIDDEN) { active = true; quietSince = 0L }
+            else if (quietSince == 0L) quietSince = now
+            val quiet = if (quietSince == 0L) 0L else now - quietSince
+            if (VoiceHold.release(now - since, active, quiet)) {
+                AppLog.i("ASSIST значок голоса ГУ снят через ${now - since} мс (Алиса ${if (active) "затихла" else "не начала"})", false)
+                com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceStatus?.invoke(false)
+                return
+            }
+            hiddenHandler.postDelayed(this, VOICE_HOLD_TICK_MS)
+        }
     }
 
     /** Скрытая Алиса держит дисплей столько после последнего нажатия, потом отпускает. */
