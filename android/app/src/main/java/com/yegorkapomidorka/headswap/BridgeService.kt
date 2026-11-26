@@ -1250,7 +1250,7 @@ class BridgeService : Service() {
                 }
             }
             DesktopKeys.voiceStatus = { on -> core.desktopVoiceStatus(on) }
-            DesktopKeys.voiceShortHold = { core.hondaBtMusic }
+            DesktopKeys.voiceShortHold = { core.hondaBtVoice }
             AppLog.i("DEX: видео ${mode.outW}x${mode.outH} через CarLife; звук по USB по настройке; микрофон CarLife не передаётся")
             val h = BridgeHost(core, conn, scheduler, log, previous = previous, onTornDown = {
                 main.post { ref[0]?.let(::onDesktopHostTornDown) }
