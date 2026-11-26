@@ -120,6 +120,8 @@ object AliceVoice {
                     // речь без звука в захвате (звук не по USB) тоже считаем речью
                     val speech = speechPlaying() && (!DesktopAudioState.running || now - lastLoudAt < LOUD_MS)
                     when {
+                        // Алиса отпустила фокус (дамп звука, h1292 test4) - диалог кончен, фоновый микрофон не вопрос
+                        AliceAudio.focus == false -> { ignored.addAll(micSessions()); set(Phase.HIDDEN) }
                         // Алиса включила музыку - разговор кончился, фоновый микрофон не вопрос
                         phase == Phase.LISTENING && lastSpeechAt > 0 && musicPlaying() -> {
                             ignored.addAll(micSessions()); set(Phase.HIDDEN)
@@ -161,7 +163,8 @@ object AliceVoice {
         for (s in open) {
             if (s in ignored) continue
             val since = firstSeen.getOrPut(s) { now }
-            if (now - since > LISTEN_MAX_MS) {
+            // пока Алиса держит фокус (дамп звука, h1292 test4), долгий микрофон - её диалог, а не фон
+            if (now - since > LISTEN_MAX_MS && AliceAudio.focus != true) {
                 AppLog.i("ASSIST плашка: микрофон $s открыт дольше ${LISTEN_MAX_MS / 1000} с - фоновый, не считаем", false)
                 ignored.add(s); expired = true; continue
             }
