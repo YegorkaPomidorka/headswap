@@ -23,4 +23,15 @@ object VoiceHold {
         active -> quietMs >= QUIET_MS
         else -> elapsedMs >= NO_START_MS
     }
+
+    /**
+     * Когда снимать VR=1 с ГУ. [shortHold] - Honda 20772104 со звуком по BT: пока VR=1, ГУ глушит BT, а Алиса говорит
+     * по нему же, поэтому VR=0 сразу, как Алиса начала; музыку, которую ГУ включит по VR=0, держит [MusicGuard].
+     * Иначе как [release].
+     */
+    fun releaseVr(elapsedMs: Long, active: Boolean, quietMs: Long, shortHold: Boolean): Boolean =
+        (shortHold && active) || release(elapsedMs, active, quietMs)
+
+    /** Повторное нажатие, пока Алиса ещё не начала и [NO_START_MS] не вышло: перезапуск только сбил бы ей старт (h1292). */
+    fun ignoreRepeat(elapsedMs: Long, active: Boolean): Boolean = !active && elapsedMs < NO_START_MS
 }

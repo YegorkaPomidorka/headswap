@@ -29,4 +29,21 @@ class VoiceHoldTest {
     @Test fun hard_cap() {
         assertTrue(VoiceHold.release(VoiceHold.MAX_MS, active = true, quietMs = 0))
     }
+
+    @Test fun short_hold_releases_vr_when_alice_starts() {
+        assertTrue(VoiceHold.releaseVr(6_000, active = true, quietMs = 0, shortHold = true))
+        assertFalse(VoiceHold.releaseVr(6_000, active = false, quietMs = 6_000, shortHold = true))
+        assertTrue(VoiceHold.releaseVr(VoiceHold.NO_START_MS, active = false, quietMs = VoiceHold.NO_START_MS, shortHold = true))
+    }
+
+    @Test fun regular_hu_keeps_vr_while_alice_talks() {
+        assertFalse(VoiceHold.releaseVr(6_000, active = true, quietMs = 0, shortHold = false))
+        assertTrue(VoiceHold.releaseVr(20_000, active = true, quietMs = VoiceHold.QUIET_MS, shortHold = false))
+    }
+
+    @Test fun early_repeat_press_is_ignored_until_alice_starts_or_timeout() {
+        assertTrue(VoiceHold.ignoreRepeat(5_000, active = false))
+        assertFalse(VoiceHold.ignoreRepeat(5_000, active = true))
+        assertFalse(VoiceHold.ignoreRepeat(VoiceHold.NO_START_MS, active = false))
+    }
 }

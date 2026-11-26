@@ -173,6 +173,16 @@ object LauncherActions {
      * посреди перехода MIUI оставлял на телефоне призрак окна, глотавший жесты (стенд 07.11).
      */
     private fun voiceOnly() {
+        // Алиса на этом телефоне стартует 5-12 с, водитель жмёт снова, и перезапуск сбивает ей старт (h1292)
+        if (model.assistantOpen && model.assistantHidden && VoiceHold.ignoreRepeat(android.os.SystemClock.uptimeMillis() - voiceHold.since,
+                voiceHold.active || AliceVoice.phase != AliceVoice.Phase.HIDDEN)) {
+            AppLog.i("ASSIST скрытая Алиса: повторное нажатие до старта — игнор", false)
+            return
+        }
+        // Honda 20772104 со звуком по BT: запомнить, играла ли музыка, до VR=1 из openAssistant
+        val short = com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceShortHold?.invoke() == true
+        if (short) MusicGuard.begin(model.context, GUARD_SKIP)
+        voiceHold.short = short
         if (model.assistantOpen) {
             AppLog.i("ASSIST скрытая Алиса: повторное нажатие, панель заново", false)
             // closeAssistant чистит дисплей в потоке, потом видит, что панель снова открыта, и перезапускает слот
@@ -204,27 +214,41 @@ object LauncherActions {
         voiceHold.since = android.os.SystemClock.uptimeMillis()
         voiceHold.active = false
         voiceHold.quietSince = 0L
+        voiceHold.vrOff = false
         main.postDelayed(voiceHold, VOICE_HOLD_TICK_MS)
     }
 
     private const val VOICE_HOLD_TICK_MS = 250L
 
-    /** Снимает VR=1 с ГУ, когда Алиса затихла ([VoiceHold]); закрытие панели снимает его само. */
+    /** Сессии, которых страж музыки не трогает: сама Алиса (и Gemini). */
+    private val GUARD_SKIP get() = (ALICE_PACKAGES + com.yegorkapomidorka.headswap.dex.EmbeddedDisplayPolicy.GEMINI_PACKAGE).toSet()
+
+    /**
+     * Снимает VR=1 с ГУ, когда Алиса затихла ([VoiceHold]); закрытие панели снимает его само. [short] (Honda 20772104
+     * со звуком по BT) - VR=0 уже на старте Алисы, до конца разговора музыку держит [MusicGuard].
+     */
     private val voiceHold = object : Runnable {
         var since = 0L
         var active = false
         var quietSince = 0L
+        var short = false
+        var vrOff = false
         override fun run() {
-            if (!model.assistantHidden) return
+            val ctx = model.context
+            if (!model.assistantHidden) { if (short) MusicGuard.end(ctx); return }
             val now = android.os.SystemClock.uptimeMillis()
             if (AliceVoice.phase != AliceVoice.Phase.HIDDEN) { active = true; quietSince = 0L }
             else if (quietSince == 0L) quietSince = now
             val quiet = if (quietSince == 0L) 0L else now - quietSince
-            if (VoiceHold.release(now - since, active, quiet)) {
-                AppLog.i("ASSIST значок голоса ГУ снят через ${now - since} мс (Алиса ${if (active) "затихла" else "не начала"})", false)
+            if (!vrOff && VoiceHold.releaseVr(now - since, active, quiet, short)) {
+                vrOff = true
+                AppLog.i("ASSIST значок голоса ГУ снят через ${now - since} мс (Алиса ${if (active) (if (short) "начала" else "затихла") else "не начала"})", false)
                 com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceStatus?.invoke(false)
-                return
             }
+            if (short) {
+                MusicGuard.tick(ctx, GUARD_SKIP)
+                if (VoiceHold.release(now - since, active, quiet)) { MusicGuard.end(ctx); return }
+            } else if (vrOff) return
             hiddenHandler.postDelayed(this, VOICE_HOLD_TICK_MS)
         }
     }
