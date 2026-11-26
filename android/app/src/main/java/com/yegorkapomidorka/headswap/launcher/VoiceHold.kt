@@ -30,7 +30,13 @@ object VoiceHold {
      * Иначе как [release].
      */
     fun releaseVr(elapsedMs: Long, active: Boolean, quietMs: Long, shortHold: Boolean): Boolean =
-        (shortHold && active) || release(elapsedMs, active, quietMs)
+        (shortHold && (active || elapsedMs >= SHORT_VR_MS)) || release(elapsedMs, active, quietMs)
+
+    /**
+     * Honda со звуком по BT: VR=1 только чтобы ГУ не показало тост, VR=0 почти сразу. ГУ на VR=0 даёт AVRCP play через
+     * 1-2 с - пусть он придёт и встанет на паузу до того, как Алиса возьмёт фокус, иначе музыка его отнимет (h1292 test5).
+     */
+    const val SHORT_VR_MS = 500L
 
     /** Повторное нажатие, пока Алиса ещё не начала и [NO_START_MS] не вышло: перезапуск только сбил бы ей старт (h1292). */
     fun ignoreRepeat(elapsedMs: Long, active: Boolean): Boolean = !active && elapsedMs < NO_START_MS

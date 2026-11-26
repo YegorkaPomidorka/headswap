@@ -32,7 +32,8 @@ class VoiceHoldTest {
 
     @Test fun short_hold_releases_vr_when_alice_starts() {
         assertTrue(VoiceHold.releaseVr(6_000, active = true, quietMs = 0, shortHold = true))
-        assertFalse(VoiceHold.releaseVr(6_000, active = false, quietMs = 6_000, shortHold = true))
+        assertFalse(VoiceHold.releaseVr(VoiceHold.SHORT_VR_MS - 1, active = false, quietMs = 0, shortHold = true))
+        assertTrue(VoiceHold.releaseVr(VoiceHold.SHORT_VR_MS, active = false, quietMs = 0, shortHold = true))
         assertTrue(VoiceHold.releaseVr(VoiceHold.NO_START_MS, active = false, quietMs = VoiceHold.NO_START_MS, shortHold = true))
     }
 

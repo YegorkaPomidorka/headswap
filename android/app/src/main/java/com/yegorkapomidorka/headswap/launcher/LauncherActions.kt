@@ -277,7 +277,7 @@ object LauncherActions {
         }
     }
 
-    private const val GUARD_FAST_MS = 5_000L
+    private const val GUARD_FAST_MS = 8_000L // VR=0 теперь через 0,5 с, Алиса у Ольги стартует до 12 с
     private const val GUARD_FAST_TICK_MS = 100L
 
     /** Скрытая Алиса держит дисплей столько после последнего нажатия, потом отпускает. */

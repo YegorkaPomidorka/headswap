@@ -44,12 +44,19 @@ internal class AliceTalk(private val pressAt: Long, private val log: (String) ->
         val elapsed = s.takenAt - pressAt
         if (req && s.focusHeld && !focusSeen) { focusSeen = true; focusState = true; log("ASSIST разговор: режим по фокусу") }
         if (focusSeen) {
-            if (s.focusHeld) { focusLostAt = 0L; focusState = true }
-            else {
+            // конец - только когда Алиса сама отпустила фокус; отнятый (музыка по AVRCP play от ГУ, test5) - не конец
+            val lastReq = s.events.lastOrNull { it.kind == Kind.FOCUS_REQ }?.ts
+            val lastAb = s.events.lastOrNull { it.kind == Kind.FOCUS_ABANDON }?.ts
+            val abandoned = lastAb != null && (lastReq == null || lastAb >= lastReq)
+            if (s.focusHeld) { focusLostAt = 0L; focusState = true; return false }
+            if (abandoned) {
                 if (focusLostAt == 0L) focusLostAt = s.takenAt
                 if (s.takenAt - focusLostAt >= FOCUS_CONFIRM_MS) { focusState = false; return end("по фокусу", elapsed) }
+                return false
             }
-            return false
+            focusLostAt = 0L
+            if (focusState != null) { focusState = null; log("ASSIST разговор: фокус у Алисы отняли, жду её или тишину") }
+            // дальше как без фокуса: тишина / потолок
         }
         return when {
             elapsed >= VoiceHold.MAX_MS -> end("фолбэк без фокуса, потолок", elapsed)

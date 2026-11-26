@@ -26,11 +26,31 @@ class AliceTalkTest {
         assertTrue(talk.focusSeen); assertEquals(true, talk.focusState)
         // долгий диалог: микрофон давно открыт, речи нет - не конец, пока фокус у Алисы
         assertFalse(talk.update(snap(30_000, true, false, mic, req)))
-        assertFalse(talk.update(snap(40_000, false, false, mic, req))) // первый снимок без фокуса
+        val ab = ev(39_900, Kind.FOCUS_ABANDON)
+        assertFalse(talk.update(snap(40_000, false, false, mic, req, ab))) // первый снимок без фокуса
         assertNull(talk.ended)
-        assertTrue(talk.update(snap(40_600, false, false, mic, req)))
+        assertTrue(talk.update(snap(40_600, false, false, mic, req, ab)))
         assertEquals("по фокусу", talk.ended); assertEquals(false, talk.focusState)
         assertTrue(logs.last().startsWith("ASSIST разговор окончен: по фокусу через 40600 мс"))
+    }
+
+    @Test fun focus_stolen_by_music_is_not_the_end() {
+        // test5: ГУ дало AVRCP play, Яндекс Музыка взяла фокус, Алиса его не отпускала
+        assertFalse(talk.update(snap(4_500, true, true, mic, req, ev(4_400, Kind.SPEECH_START, 7))))
+        assertFalse(talk.update(snap(5_200, false, false, mic, req, ev(5_000, Kind.SPEECH_STOP, 7))))
+        assertFalse(talk.update(snap(5_800, false, false, mic, req, ev(5_000, Kind.SPEECH_STOP, 7))))
+        assertNull(talk.ended); assertNull(talk.focusState)
+        // Алиса снова взяла фокус - снова по фокусу
+        assertFalse(talk.update(snap(7_000, true, false, mic, req, ev(6_800, Kind.FOCUS_REQ, 5))))
+        assertEquals(true, talk.focusState)
+    }
+
+    @Test fun focus_stolen_and_alice_silent_ends_by_quiet() {
+        talk.update(snap(4_500, true, true, mic, req, ev(4_400, Kind.SPEECH_START, 7)))
+        talk.update(snap(5_200, false, false, mic, req, ev(5_000, Kind.SPEECH_STOP, 7)))
+        assertFalse(talk.update(snap(12_900, false, false, mic, req, ev(5_000, Kind.SPEECH_STOP, 7))))
+        assertTrue(talk.update(snap(13_100, false, false, mic, req, ev(5_000, Kind.SPEECH_STOP, 7))))
+        assertEquals("фолбэк без фокуса", talk.ended)
     }
 
     @Test fun focus_blink_between_replies_does_not_end() {
