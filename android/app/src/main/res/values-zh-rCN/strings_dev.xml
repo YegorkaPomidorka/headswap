@@ -33,6 +33,10 @@
     <string name="dev_dup_down_note">部分车机（本田）会把每次触摸发送两遍：桌面按钮被触发两次，设置刚打开就关闭。该过滤器会丢弃同一位置、中间没有 UP 的第二个 DOWN。</string>
     <string name="dev_section_pause_heartbeat">视频暂停时的心跳</string>
     <string name="dev_pause_heartbeat_note">从 Headswap 画面切换到车机其他画面时，视频会暂停。部分车机（VW、Skoda CNS3）若没有频繁的心跳，会在 5–9 秒后断开 USB。自动模式会为已知车机开启心跳。下次暂停时生效。</string>
+    <string name="dev_section_idr_cap">关键帧大小上限</string>
+    <string name="dev_idr_cap_note">适用于收到较大关键帧（全屏导航地图）后卡住或断开 USB 的车机。超过上限的关键帧不发送，码率降低，编码器更强地压缩关键帧。仅限桌面和转码模式，直接透传无效。重新连接后生效。</string>
+    <string name="idr_cap_off">关闭</string>
+    <string name="idr_cap_kb">%1$d KB</string>
 
 
     <string name="dev_section_video">视频（重新连接后生效）</string>

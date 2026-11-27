@@ -33,6 +33,10 @@
     <string name="dev_dup_down_note">Некоторые ГУ (Honda) шлют каждое касание дважды: кнопки лаунчера срабатывают два раза, «Настройки» открываются и тут же закрываются. Фильтр отбрасывает второй DOWN в той же точке без UP.</string>
     <string name="dev_section_pause_heartbeat">Heartbeat на паузе видео</string>
     <string name="dev_pause_heartbeat_note">Когда уходите с экрана Headswap на другой экран ГУ, она ставит видео на паузу. Некоторые ГУ (VW, Skoda CNS3) без частого heartbeat через 5–9 с рвут USB. Авто включает его для известных ГУ. Применяется при следующей паузе.</string>
+    <string name="dev_section_idr_cap">Лимит веса ключевого кадра</string>
+    <string name="dev_idr_cap_note">Для ГУ, которые зависают или рвут USB после тяжёлых ключевых кадров (карта навигатора на весь экран). Кадры тяжелее лимита в ГУ не уходят, битрейт снижается, энкодер сильнее сжимает ключевые кадры. Только Desktop и перекодирование, не прямой проброс. Применяется при переподключении.</string>
+    <string name="idr_cap_off">Выключен</string>
+    <string name="idr_cap_kb">%1$d КБ</string>
 
 
     <string name="dev_section_video">Видео (с переподключения)</string>

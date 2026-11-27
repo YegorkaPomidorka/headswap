@@ -33,6 +33,10 @@
     <string name="dev_dup_down_note">Certains autoradios (Honda) envoient chaque appui deux fois : les boutons du lanceur se déclenchent deux fois, les Réglages s\'ouvrent et se ferment aussitôt. Le filtre ignore le second DOWN au même point sans UP.</string>
     <string name="dev_section_pause_heartbeat">Heartbeat en pause vidéo</string>
     <string name="dev_pause_heartbeat_note">Quand vous quittez l\'écran Headswap pour un autre écran de l\'autoradio, la vidéo est mise en pause. Certains autoradios (VW, Skoda CNS3) coupent l\'USB après 5–9 s sans heartbeat fréquent. Auto l\'active pour les autoradios connus. S\'applique à la prochaine pause.</string>
+    <string name="dev_section_idr_cap">Taille max. des images clés</string>
+    <string name="dev_idr_cap_note">Pour les autoradios qui se figent ou coupent l\'USB après des images clés lourdes (carte de navigation plein écran). Les images clés plus lourdes ne sont pas envoyées, le débit baisse, l\'encodeur compresse davantage les images clés. Desktop et transcodage uniquement, pas le passthrough direct. S\'applique à la reconnexion.</string>
+    <string name="idr_cap_off">Désactivé</string>
+    <string name="idr_cap_kb">%1$d Ko</string>
 
 
     <string name="dev_section_video">Vidéo (appliqué à la reconnexion)</string>

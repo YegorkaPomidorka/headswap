@@ -517,6 +517,13 @@ class AaBridgeCore(
     /** Режим heartbeat на паузе видео ([PauseHeartbeat]), читается на каждом тике паузы. */
     @Volatile var pauseHeartbeatProvider: () -> PauseHeartbeat = { PauseHeartbeat.DEFAULT }
     fun pauseHeartbeat() = pauseHeartbeatProvider()
+
+    /** Лимит веса ключевого кадра ([IdrCap], «Для разработчиков»), читается на каждом IDR нашего энкодера. */
+    @Volatile var idrCapProvider: () -> IdrCap = { IdrCap.DEFAULT }
+    fun idrCap() = idrCapProvider()
+    private val idrCapGuard = IdrSizeGuard(0)
+    /** Сессия ставит, когда потолок битрейта упёрся в [IdrCap.MIN_BPS]: тогда у [idrCapGuard] срабатывает клапан. */
+    @Volatile var idrCapAtFloor = false
     private val mediaReleaseTimer = AudioTimer()
     private val voiceExitTimer = AudioTimer()
     private var carlifePaused = false          // VIDEO_ENCODER_PAUSE после последнего START
@@ -745,6 +752,8 @@ class AaBridgeCore(
         huBonAuto20362105 = false              // STATISTIC_INFO придёт заново в этой сессии
         huHonda20772122 = false                // STATISTIC_INFO придёт заново в этой сессии
         hondaIdrGuard.reset()
+        idrCapGuard.reset()
+        idrCapAtFloor = false
         huMobisNx4c = false                    // HU_INFO / STATISTIC_INFO придут заново в этой сессии
         huVwCns2Delphi = false                 // STATISTIC_INFO придёт заново в этой сессии
         huVwCns3_20082122 = false              // STATISTIC_INFO придёт заново в этой сессии
@@ -3225,17 +3234,23 @@ class AaBridgeCore(
         }
         val types = AnnexB.nalTypes(data)
         val idr = 5 in types
-        if (huHonda20772122) {
-            when (hondaIdrGuard.decide(data.size, idr)) {
-                IdrSizeGuard.Verdict.SEND -> if (hondaIdrGuard.justRecovered) {
-                    log("BRIDGE Honda 20772122: IDR ${data.size} Б влез в ${HONDA_20772122_IDR_HARD_LIMIT}, пропущено P-кадров ${hondaIdrGuard.lastDroppedP}", true)
+        // Honda 20772122 держит свой жёсткий лимит, настройка [IdrCap] - для остальных ГУ
+        val guard = if (huHonda20772122) hondaIdrGuard else idrCapGuard.also { if (idr) it.limit = idrCap().bytes }
+        val who = if (huHonda20772122) "Honda 20772122" else "IDR cap"
+        if (guard.limit > 0) {
+            when (guard.decide(data.size, idr, !huHonda20772122 && idrCapAtFloor)) {
+                IdrSizeGuard.Verdict.SEND -> if (guard.justRecovered) {
+                    log("BRIDGE $who: IDR ${data.size} Б влез в ${guard.limit}, пропущено P-кадров ${guard.lastDroppedP}", true)
+                }
+                IdrSizeGuard.Verdict.SEND_VALVE -> {
+                    log("BRIDGE $who: клапан, битрейт на полу, IDR ${data.size} Б > ${guard.limit} всё же шлём (пропущено P-кадров ${guard.lastDroppedP})", true)
                 }
                 IdrSizeGuard.Verdict.DROP -> {
                     encDropped++
                     return
                 }
                 IdrSizeGuard.Verdict.DROP_REQUEST_IDR -> {
-                    log("BRIDGE Honda 20772122: IDR ${data.size} Б > ${HONDA_20772122_IDR_HARD_LIMIT}, в ГУ не шлём, запрос нового IDR", true)
+                    log("BRIDGE $who: IDR ${data.size} Б > ${guard.limit}, в ГУ не шлём, запрос нового IDR", true)
                     outGotIdr = false
                     encDropped++
                     link.onEncodedKeyFrame(data.size)     // кадр не ушёл, но потолок битрейта срезать надо
@@ -3285,7 +3300,7 @@ class AaBridgeCore(
                     if (valid) listener?.onFirstFrame(generation)
                 }
             }
-            if (huVw20082138 || huMobisNx4c || huHonda20772122) link.onEncodedKeyFrame(payload.size)
+            if (huVw20082138 || huMobisNx4c || huHonda20772122 || idrCapGuard.limit > 0) link.onEncodedKeyFrame(payload.size)
             return
         }
         if (!link.sendVideo(data)) {
@@ -3298,7 +3313,7 @@ class AaBridgeCore(
         sent++
         if (idr) idrSent++
         AaState.bridgeSent = sent
-        if (idr && (huVw20082138 || huMobisNx4c || huHonda20772122)) link.onEncodedKeyFrame(data.size)
+        if (idr && (huVw20082138 || huMobisNx4c || huHonda20772122 || idrCapGuard.limit > 0)) link.onEncodedKeyFrame(data.size)
     }
 
     /**

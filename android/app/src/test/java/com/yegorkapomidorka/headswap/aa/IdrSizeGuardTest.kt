@@ -28,4 +28,21 @@ class IdrSizeGuardTest {
         assertEquals(Verdict.SEND, g.decide(10_000, false))
         assertFalse(g.justRecovered)
     }
+
+    @Test
+    fun valveLetsOversizeIdrThroughOnlyAtFloor() {
+        repeat(5) { assertEquals(Verdict.DROP_REQUEST_IDR, g.decide(700_000, true, atFloor = false)) }
+        assertEquals(Verdict.SEND_VALVE, g.decide(700_000, true, atFloor = true))
+        assertTrue(g.justRecovered)
+        assertEquals(Verdict.SEND, g.decide(10_000, false))
+        // после клапана счёт начинается заново
+        assertEquals(Verdict.DROP_REQUEST_IDR, g.decide(700_000, true, atFloor = true))
+    }
+
+    @Test
+    fun zeroLimitIsOff() {
+        val off = IdrSizeGuard(0)
+        assertEquals(Verdict.SEND, off.decide(2_000_000, true))
+        assertEquals(Verdict.SEND, off.decide(10_000, false))
+    }
 }

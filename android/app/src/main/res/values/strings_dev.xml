@@ -34,6 +34,10 @@
     <string name="dev_dup_down_note">Some head units (Honda) send every touch twice: launcher buttons fire twice, Settings opens and closes at once. The filter drops the second DOWN at the same point without an UP.</string>
     <string name="dev_section_pause_heartbeat">Heartbeat on video pause</string>
     <string name="dev_pause_heartbeat_note">When you leave the Headswap screen for another head unit screen, it pauses the video. Some head units (VW, Skoda CNS3) drop USB after 5–9 s without a frequent heartbeat. Auto enables it for known head units. Applies at the next pause.</string>
+    <string name="dev_section_idr_cap">Key frame size limit</string>
+    <string name="dev_idr_cap_note">For head units that freeze or drop USB after heavy key frames (navigation map full screen). Larger key frames are not sent, the bitrate goes down, the encoder compresses key frames harder. Desktop and transcoding only, not direct passthrough. Applies on reconnect.</string>
+    <string name="idr_cap_off">Off</string>
+    <string name="idr_cap_kb">%1$d KB</string>
 
 
     <string name="dev_section_video">Video (applies on reconnect)</string>

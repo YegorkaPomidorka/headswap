@@ -11,6 +11,7 @@ import com.yegorkapomidorka.headswap.aa.BitrateProfile
 import com.yegorkapomidorka.headswap.aa.DesktopVideoQuality
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
 import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
+import com.yegorkapomidorka.headswap.aa.IdrCap
 import com.yegorkapomidorka.headswap.aa.DesktopVideoSelection
 import com.yegorkapomidorka.headswap.aa.DesktopVideoGeometry
 import com.yegorkapomidorka.headswap.aa.CallStateSource
@@ -93,6 +94,7 @@ class CarLifeSession(
     private val bitratePolicy: BitratePolicy get() = if (encodingSurface) surfaceBitratePolicy else legacyBitratePolicy
     @Volatile private var vwIdrCutMs = NEVER_MS
     @Volatile private var hondaIdrCutMs = NEVER_MS
+    @Volatile private var idrCapCutMs = NEVER_MS
     private val thermalThrottle = ThermalThrottle()
     private var thermalStatus = 0                       // только нить cl-sched
     private var thermalHeadroom = Float.NaN
@@ -996,6 +998,37 @@ class CarLifeSession(
         applyMazda20622111Ceiling()
         applyBonAuto20362105Ceiling()
         applyHonda20772122Ceiling()
+        applyIdrCapCeiling()
+    }
+
+    /** Лимит веса IDR ([IdrCap]): выученный за процесс потолок, чтобы после реконнекта не стартовать снова с полного битрейта. */
+    private fun applyIdrCapCeiling() {
+        val cap = bridge.idrCap()
+        if (cap == IdrCap.OFF || idrCapLearnedFor != cap) return
+        val old = bitratePolicy.current
+        if (!bitratePolicy.lowerCeiling(idrCapLearnedBps)) return
+        bridge.idrCapAtFloor = bitratePolicy.ceilingBps <= IdrCap.MIN_BPS
+        AppLog.i("IDR cap: лимит ${cap.kb} КБ, выученный потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
+        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
+    }
+
+    /** Лимит веса IDR: IDR больше 3/4 лимита - потолок = min(потолок, текущий) ×0,75 (пол 1,5 Мбит/с), не чаще раза в секунду. */
+    private fun idrCapKeyFrame(size: Int, cap: IdrCap) {
+        if (size <= cap.cutBytes) return
+        val now = SystemClock.elapsedRealtime()
+        if (idrCapCutMs != NEVER_MS && now - idrCapCutMs < VW_20082138_CUT_INTERVAL_MS) return
+        val old = bitratePolicy.current
+        val target = maxOf(IdrCap.MIN_BPS, (minOf(bitratePolicy.ceilingBps, old) * 0.75).toInt())
+        val lowered = bitratePolicy.lowerCeiling(target)
+        val atFloor = bitratePolicy.ceilingBps <= IdrCap.MIN_BPS
+        if (atFloor && !bridge.idrCapAtFloor) AppLog.i("IDR cap: потолок битрейта на полу ${IdrCap.MIN_BPS / 1000} кбит/с, IDR $size Б")
+        bridge.idrCapAtFloor = atFloor
+        if (!lowered) return
+        idrCapCutMs = now
+        idrCapLearnedFor = cap
+        idrCapLearnedBps = bitratePolicy.ceilingBps
+        AppLog.i("IDR cap: IDR $size Б > ${cap.cutBytes} (лимит ${cap.kb} КБ), потолок битрейта -> ${bitratePolicy.ceilingBps / 1000} кбит/с")
+        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
     }
 
     /**
@@ -1062,6 +1095,11 @@ class CarLifeSession(
         }
         if (bridge.huHonda20772122) {
             honda20772122KeyFrame(size)
+            return
+        }
+        val cap = bridge.idrCap()
+        if (cap != IdrCap.OFF && !bridge.huVw20082138) {
+            idrCapKeyFrame(size, cap)
             return
         }
         if (size <= VW_20082138_IDR_LIMIT) return
@@ -1249,7 +1287,11 @@ class CarLifeSession(
             srcWidth = if (directSurface) mode.outW else mode.aaW,
             srcHeight = if (directSurface) mode.outH else mode.aaH,
             crop = if (directSurface) com.yegorkapomidorka.headswap.aa.VideoCrop.NONE else mode.cropFor(bridge.marginsAtBottom),
-            tuning = if (bridge.huHonda20772122) "iqpmin=${AaBridgeCore.HONDA_20772122_I_QP_MIN}" else "",   // флаг ГУ ставится по STATISTIC_INFO до создания энкодера
+            tuning = when {   // флаг ГУ ставится по STATISTIC_INFO до создания энкодера; qti: битрейт размер IDR не держит (h1018)
+                bridge.huHonda20772122 -> "iqpmin=${AaBridgeCore.HONDA_20772122_I_QP_MIN}"
+                bridge.idrCap() != IdrCap.OFF -> "iqpmin=${IdrCap.I_QP_MIN}"
+                else -> ""
+            },
             baidu = mobis, directSurface = directSurface,
             capabilityFps = if (mobis) AaBridgeCore.MOBIS_FPS else targetFps,
             limitedRange = bridge.videoLimitedRange,
@@ -1670,6 +1712,10 @@ class CarLifeSession(
         private const val VW_20082138_IDR_LIMIT = 450_000
         private const val VW_20082138_CUT_INTERVAL_MS = 1000L
         private const val NEVER_MS = Long.MIN_VALUE
+
+        /** Потолок битрейта, выученный по [IdrCap], живёт до конца процесса; другое значение настройки - учимся заново. */
+        @Volatile private var idrCapLearnedFor = IdrCap.OFF
+        @Volatile private var idrCapLearnedBps = Int.MAX_VALUE
 
         /** getThermalHeadroom чаще раза в секунду отдаёт NaN, прогноз на 10 с - хватает раза в 10 с. */
         private const val HEADROOM_POLL_MS = 10_000L

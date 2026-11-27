@@ -61,6 +61,11 @@ class AaPrefs(ctx: Context) {
         get() = PauseHeartbeat.parse(sp.getString("pauseHeartbeat", PauseHeartbeat.DEFAULT.name))
         set(v) = sp.edit().putString("pauseHeartbeat", v.name).apply()
 
+    /** Лимит веса ключевого кадра ([IdrCap], по умолчанию выключен). Мост читает на каждом IDR. */
+    var idrCap: IdrCap
+        get() = IdrCap.parse(sp.getString("idrCap", IdrCap.DEFAULT.name))
+        set(v) = sp.edit().putString("idrCap", v.name).apply()
+
     /**
      * Режим моста (ключ BridgeMode, по умолчанию Android Auto): сырое сохранённое значение, на Android ниже 13 оно
      * может быть DESKTOP - применяемый режим даёт [BridgeMode.effective]. Читается один раз на подключение.
