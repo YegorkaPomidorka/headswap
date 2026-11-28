@@ -178,6 +178,8 @@ class BridgeService : Service() {
     /** Ожидание сознательно прерывается ради нового маяка в сети машины: ветка отказа в startTcp6 это не сдача. Только главная нить. */
     private var restartingForCarNet = false
     private val carNetTick = Runnable { requestCarNet() }
+    /** Отказы «сети машины нет» подряд в этом ожидании: пауза повтора по [CarNetPolicy.retryMs]. */
+    private var carNetFails = 0
     /** В этом ожидании ГУ прислала TARGET_INFO по Bluetooth: Wi-Fi Direct, сеть машины не нужна. Только главная нить. */
     private var p2pThisWait = false
     /** Wi-Fi Direct-машина (TARGET_INFO в этом ожидании или в профиле): сеть машины не запрашиваем, wifi-подсказку не показываем. */
@@ -722,6 +724,7 @@ class BridgeService : Service() {
     /** Новое ожидание по Wi-Fi (авто или ручное): сброс счётчиков и таймер подсказки про Bluetooth. */
     private fun beginWait() {
         waitSince = SystemClock.elapsedRealtime()
+        carNetFails = 0
         carBtNear = false
         p2pThisWait = false
         carSkipLogged = false
@@ -847,6 +850,12 @@ class BridgeService : Service() {
     private fun onCarNetUnavailable(reason: String) {
         if (wifiDirectCar) return
         if (autoMode && !hintShown) showWifiHint()      // сети машины не будет: пусть человек подключит Wi-Fi сам
+        if (!wifiBMode || stopRequested || !linkWaiting || session != null) return
+        val ms = CarNetPolicy.retryMs(reason, CarWifi(this).proven, carNetFails) ?: return
+        carNetFails++
+        WLog.ev(WLog.LINK, "car-net-retry", "ms" to ms, "n" to carNetFails)
+        main.removeCallbacks(carNetTick)
+        main.postDelayed(carNetTick, ms)
     }
 
     private fun onCarNetLost() {
