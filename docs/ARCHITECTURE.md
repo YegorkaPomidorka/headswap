@@ -193,6 +193,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 - **Android 17: экран рабочего стола создаёт shell-хост VirtualDevice** (`dex/VdmHostMain`, uid 2000) через
   `VdmHostLink`; без хоста экран уходит в группу 0 и гаснет с телефоном. Хост живёт в группе adbd и гибнет при каждой смене
   USB-режима; `VdmHostRestart` поднимает его через свою беспроводную отладку, для этого на 17 нужна «Отладка по USB» (требуем только на Samsung). ADR 0033.
+  На Android 16 хост включается вручную тумблером в «Для разработчиков» на любом телефоне (`VdmHostPolicy.optInAvailable`, ADR 0074).
 - **Активация рабочего стола живёт в главном процессе** (`DelegatedDesktopInstrumentation`): процесс убит — активации нет.
   Против смахивания — «Скрыть Headswap из Недавних» (ADR 0072). «Восстанавливать активацию»: `PhoneActivation.maybeAutoReactivate`
   из `MainActivity.onResume`, без кода, не чаще раза в 5 минут; после активации с телефона `VdmHostRestart.pinAfterActivation`

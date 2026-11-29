@@ -47,7 +47,7 @@ class DexPrefs(context: Context) {
     var autoReactivate: Boolean
         get() = prefs.getBoolean("auto_reactivate", false)
         set(value) { prefs.edit().putBoolean("auto_reactivate", value).apply() }
-    /** «Хост VirtualDevice на Android 16» (Для разработчиков, h1091): только Samsung на 16, по умолчанию выключен. */
+    /** «Хост VirtualDevice на Android 16» (Для разработчиков, h1091, h1541): любой телефон на 16, по умолчанию выключен. */
     var vdmHostOnAndroid16: Boolean
         get() = prefs.getBoolean("vdm_host_android16", false)
         set(value) { prefs.edit().putBoolean("vdm_host_android16", value).apply() }

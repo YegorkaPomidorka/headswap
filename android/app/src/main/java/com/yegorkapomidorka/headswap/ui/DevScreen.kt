@@ -183,8 +183,8 @@ class DevScreen(host: MainActivity) : Screen(host) {
             row(c.getString(R.string.dev_hide_status_title), c.getString(R.string.dev_hide_status_sub),
                 LauncherPrefs(c).hideStatusBar) { LauncherModel.chooseHideStatusBar(c, it) },
         )
-        // h1091: хост VirtualDevice на Samsung с Android 16 включается вручную, остальным тумблер не нужен
-        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT, Build.MANUFACTURER)) {
+        // h1091, h1541: хост VirtualDevice на Android 16 включается вручную, на 17 он и так есть
+        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT)) {
             desktopRows += row(c.getString(R.string.dev_vdm_host_title), c.getString(R.string.dev_vdm_host_sub),
                 DexPrefs(c).vdmHostOnAndroid16) {
                 DexPrefs(c).vdmHostOnAndroid16 = it
