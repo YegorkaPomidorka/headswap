@@ -146,7 +146,8 @@ class MainActivity : Activity() {
 
     /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
     fun applyHideFromRecents() {
-        val hide = DexPrefs(this).hideFromRecents
+        // тумблер виден только в режиме рабочего стола: в AA карточку не прячем, иначе её не вернуть
+        val hide = DexPrefs(this).hideFromRecents && AaPrefs(this).bridgeMode == BridgeMode.DESKTOP
         getSystemService(ActivityManager::class.java).appTasks
             .firstOrNull { it.taskInfo?.taskId == taskId }
             ?.setExcludeFromRecents(hide)

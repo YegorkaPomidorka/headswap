@@ -1150,6 +1150,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun setBridgeMode(m: BridgeMode) {
         if (aa.bridgeMode == m) return
         aa.bridgeMode = m
+        host.applyHideFromRecents()
         val running = BridgeService.alive && CarLifeState.running
         AppLog.i("настройка: режим моста -> ${m.key}" + if (running) ", применится к следующему подключению (текущая сессия не прерывается)" else "")
         refreshMode()
