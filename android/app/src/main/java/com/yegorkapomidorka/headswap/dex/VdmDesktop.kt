@@ -16,7 +16,7 @@ import com.yegorkapomidorka.headswap.AppLog
  * отдельный shell-процесс [VdmHostMain], а сюда он отдаёт свой binder через [VdmHostProvider].
  */
 internal object VdmDesktop {
-    /** Android 17 (separate_timeouts) везде; на 16 только Samsung по ручному тумблеру (h1091), остальным старый путь с OWN_DISPLAY_GROUP. */
+    /** Android 17 (separate_timeouts) везде; на 16 по ручному тумблеру (h1091 Samsung, h1541 vivo), остальным старый путь с OWN_DISPLAY_GROUP. */
     const val MIN_SDK = VdmHostPolicy.MIN_SDK
     const val METHOD = "vdm_host"
     const val METHOD_REPORT = "vdm_report"
@@ -37,14 +37,14 @@ internal object VdmDesktop {
      */
     @Volatile var hostOnAndroid16 = false
 
-    val supported: Boolean get() = VdmHostPolicy.supported(Build.VERSION.SDK_INT, Build.MANUFACTURER, hostOnAndroid16)
+    val supported: Boolean get() = VdmHostPolicy.supported(Build.VERSION.SDK_INT, hostOnAndroid16)
 
     /** Читает тумблер из префов; на устройствах без возможности включить не трогает диск. */
     fun loadOptIn(context: android.content.Context) { hostOnAndroid16 = activationFlag(context) }
 
     /** Флаг `--vdm` для активации: shell-процесс префы не читает. */
     fun activationFlag(context: android.content.Context): Boolean =
-        VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT, Build.MANUFACTURER) && DexPrefs(context).vdmHostOnAndroid16
+        VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT) && DexPrefs(context).vdmHostOnAndroid16
 
     /**
      * Отладка по USB выключена: без неё Samsung при подключении ГУ кабелем останавливает adbd, а с ним shell-хост
