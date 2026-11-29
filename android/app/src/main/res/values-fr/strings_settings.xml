@@ -281,6 +281,8 @@
     <string name="bm_aa_note">L\'autoradio affiche Android Auto depuis votre téléphone.</string>
     <string name="bm_own_launcher">Lanceur intégré</string>
     <string name="bm_launcher_title">Lanceur</string>
+    <string name="bm_hide_recents_title">Masquer Headswap des applis récentes</string>
+    <string name="bm_hide_recents_sub">Pas de carte à balayer, l’activation reste. Ouvrez Headswap depuis son icône</string>
     <string name="bm_need_13">Android 13+ requis</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
     <string name="bm_act_on">Activé</string>

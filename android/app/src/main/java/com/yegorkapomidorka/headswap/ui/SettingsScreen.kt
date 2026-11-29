@@ -1150,6 +1150,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun setBridgeMode(m: BridgeMode) {
         if (aa.bridgeMode == m) return
         aa.bridgeMode = m
+        host.applyHideFromRecents()
         val running = BridgeService.alive && CarLifeState.running
         AppLog.i("настройка: режим моста -> ${m.key}" + if (running) ", применится к следующему подключению (текущая сессия не прерывается)" else "")
         refreshMode()
@@ -1184,6 +1185,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             .also { permBox.addView(it, lp(WRAP, WRAP).margins(c, 8, 2, 8, 0)) }
         box.addView(permBox, lp(MATCH, WRAP))
         phoneActivation = PhoneActivationBlock(host).also { box.addView(it.view, lp(MATCH, WRAP)) }
+        val dex = DexPrefs(c)
+        box.addView(ToggleRow(c, c.getString(R.string.bm_hide_recents_title), c.getString(R.string.bm_hide_recents_sub), dex.hideFromRecents) {
+            dex.hideFromRecents = it
+            AppLog.i("настройка: скрыть из Недавних -> $it")
+            host.applyHideFromRecents()
+        }.view, lp(MATCH, WRAP).margins(c, 0, 12, 0, 0))
         refreshPhoneCardPermissions()
     }
 
