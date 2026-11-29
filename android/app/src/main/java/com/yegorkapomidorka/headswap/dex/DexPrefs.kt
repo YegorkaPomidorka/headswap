@@ -39,6 +39,10 @@ class DexPrefs(context: Context) {
     var desktopComponent: String?
         get() = prefs.getString("desktop_component", null)?.takeIf(DesktopPick::isComponent)
         set(value) { prefs.edit().putString("desktop_component", value?.takeIf(DesktopPick::isComponent)).apply() }
+    /** «Скрыть Headswap из Недавних» (issue #285): HyperOS убивает процесс со смахнутой карточкой, а с ним активацию. */
+    var hideFromRecents: Boolean
+        get() = prefs.getBoolean("hide_from_recents", false)
+        set(value) { prefs.edit().putBoolean("hide_from_recents", value).apply() }
     /** «Хост VirtualDevice на Android 16» (Для разработчиков, h1091): только Samsung на 16, по умолчанию выключен. */
     var vdmHostOnAndroid16: Boolean
         get() = prefs.getBoolean("vdm_host_android16", false)

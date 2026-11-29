@@ -1,6 +1,7 @@
 package com.yegorkapomidorka.headswap
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,6 +21,7 @@ import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
+import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
 import com.yegorkapomidorka.headswap.ui.Actions
@@ -139,6 +141,15 @@ class MainActivity : Activity() {
         current()?.onShow()
         handler.post(refresh)
         Updater.maybeCheck(this)
+        applyHideFromRecents()
+    }
+
+    /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
+    fun applyHideFromRecents() {
+        val hide = DexPrefs(this).hideFromRecents
+        getSystemService(ActivityManager::class.java).appTasks
+            .firstOrNull { it.taskInfo?.taskId == taskId }
+            ?.setExcludeFromRecents(hide)
     }
 
     override fun onPause() {

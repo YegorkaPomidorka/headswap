@@ -274,6 +274,8 @@
     <string name="bm_aa_note">تعرض شاشة السيارة Android Auto من هاتفك.</string>
     <string name="bm_own_launcher">مشغّل خاص</string>
     <string name="bm_launcher_title">المشغّل</string>
+    <string name="bm_hide_recents_title">إخفاء Headswap من التطبيقات الأخيرة</string>
+    <string name="bm_hide_recents_sub">لا توجد بطاقة لسحبها، فيبقى التفعيل. افتح Headswap من أيقونته</string>
     <string name="bm_need_13">يتطلب Android 13+</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
     <string name="bm_act_on">مفعّل</string>

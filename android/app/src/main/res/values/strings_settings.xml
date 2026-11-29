@@ -342,6 +342,8 @@
     <string name="bm_aa_note">The head unit shows Android Auto from your phone.</string>
     <string name="bm_own_launcher">Own launcher</string>
     <string name="bm_launcher_title">Launcher</string>
+    <string name="bm_hide_recents_title">Hide Headswap from Recents</string>
+    <string name="bm_hide_recents_sub">No card to swipe away, so activation stays on. Open Headswap from its icon</string>
     <string name="bm_launcher_own" translatable="false">Headswap</string>
     <string name="bm_need_13">Android 13+ required</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
