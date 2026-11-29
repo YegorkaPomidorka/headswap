@@ -43,6 +43,10 @@ class DexPrefs(context: Context) {
     var hideFromRecents: Boolean
         get() = prefs.getBoolean("hide_from_recents", false)
         set(value) { prefs.edit().putBoolean("hide_from_recents", value).apply() }
+    /** «Восстанавливать активацию» (issue #285, ADR 0073): тихая переактивация при открытии и закреплённый порт 5555. */
+    var autoReactivate: Boolean
+        get() = prefs.getBoolean("auto_reactivate", false)
+        set(value) { prefs.edit().putBoolean("auto_reactivate", value).apply() }
     /** «Хост VirtualDevice на Android 16» (Для разработчиков, h1091, h1541): любой телефон на 16, по умолчанию выключен. */
     var vdmHostOnAndroid16: Boolean
         get() = prefs.getBoolean("vdm_host_android16", false)
