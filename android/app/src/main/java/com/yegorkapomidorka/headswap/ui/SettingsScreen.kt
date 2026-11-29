@@ -60,6 +60,7 @@ import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioAccess
 import com.yegorkapomidorka.headswap.dex.DesktopPick
 import com.yegorkapomidorka.headswap.dex.DexPrefs
+import com.yegorkapomidorka.headswap.dex.VdmHostRestart
 import com.yegorkapomidorka.headswap.dex.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
@@ -1190,6 +1191,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             dex.hideFromRecents = it
             AppLog.i("настройка: скрыть из Недавних -> $it")
             host.applyHideFromRecents()
+        }.view, lp(MATCH, WRAP).margins(c, 0, 12, 0, 0))
+        box.addView(ToggleRow(c, c.getString(R.string.bm_auto_react_title), c.getString(R.string.bm_auto_react_sub), dex.autoReactivate) {
+            dex.autoReactivate = it
+            AppLog.i("настройка: восстанавливать активацию -> $it")
+            // уже активирован: закрепить 5555 сейчас, пока есть Wi-Fi, а не ждать следующей активации
+            if (it && DelegatedDesktopAccess.isReady(c)) VdmHostRestart.pinAfterActivation(c)
         }.view, lp(MATCH, WRAP).margins(c, 0, 12, 0, 0))
         refreshPhoneCardPermissions()
     }

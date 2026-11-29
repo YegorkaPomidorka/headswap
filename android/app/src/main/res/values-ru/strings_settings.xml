@@ -342,6 +342,8 @@
     <string name="bm_launcher_title">Лаунчер</string>
     <string name="bm_hide_recents_title">Скрыть Headswap из Недавних</string>
     <string name="bm_hide_recents_sub">Карточку не смахнуть, активация не слетит. Открывать по значку</string>
+    <string name="bm_auto_react_title">Восстанавливать активацию</string>
+    <string name="bm_auto_react_sub">Слетела — Headswap активируется сам при открытии, до перезагрузки и без Wi-Fi. Нужна «Отладка по USB»</string>
     <string name="bm_need_13">Нужен Android 13+</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
     <string name="bm_act_on">Активировано</string>

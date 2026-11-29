@@ -95,6 +95,7 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
             lease = DelegatedDesktopAccess.begin { stop.countDown() }
             ready = true
             runCatching { PhoneActivationService.onAccessReady(context) }
+            runCatching { VdmHostRestart.pinAfterActivation(context) }
             Log.i(DelegatedDesktopAccess.LOG_TAG, "READY protocol=1 uid=${Process.myUid()} pid=${Process.myPid()} permissions=${permissions.joinToString(",")} playbackAudio=$requestAudio alwaysUnlocked=${DelegatedDesktopAccess.canKeepUnlocked(context)} localIme=${DisplayIme.available(context)}")
             runCatching { sendStatus(0, Bundle().apply {
                 putString("headswap_access", "ready")

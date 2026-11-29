@@ -344,6 +344,8 @@
     <string name="bm_launcher_title">Launcher</string>
     <string name="bm_hide_recents_title">Hide Headswap from Recents</string>
     <string name="bm_hide_recents_sub">No card to swipe away, so activation stays on. Open Headswap from its icon</string>
+    <string name="bm_auto_react_title">Restore activation</string>
+    <string name="bm_auto_react_sub">If activation is lost, Headswap activates again when opened, without Wi-Fi until a reboot. Needs USB debugging on</string>
     <string name="bm_launcher_own" translatable="false">Headswap</string>
     <string name="bm_need_13">Android 13+ required</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
