@@ -331,6 +331,8 @@
     <string name="bm_aa_note">车机显示手机上的 Android Auto。</string>
     <string name="bm_own_launcher">自带桌面</string>
     <string name="bm_launcher_title">桌面</string>
+    <string name="bm_hide_recents_title">在最近任务中隐藏 Headswap</string>
+    <string name="bm_hide_recents_sub">没有卡片可划掉，激活不会丢失。从图标打开 Headswap</string>
     <string name="bm_need_13">需要 Android 13 及以上</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
     <string name="bm_act_on">已激活</string>
