@@ -136,7 +136,8 @@ class PhoneActivationService : Service() {
                     connectAndActivate(port, state)
                     return
                 } catch (e: AdbAccessException) {
-                    if (e.reason !in UNREACHABLE) throw e
+                    // NOT_PAIRED на 5555 или старом порту - не повод забывать пару: её сбросит ручной путь
+                    if (e.reason !in UNREACHABLE && e.reason != AdbReason.NOT_PAIRED) throw e
                     AppLog.i("PHONE авто: порт $port ${e.reason}")
                 }
             }
@@ -146,7 +147,6 @@ class PhoneActivationService : Service() {
         } catch (e: Cancelled) {
             AppLog.i("PHONE авто-переактивация отменена")
         } catch (e: AdbAccessException) {
-            if (e.reason == AdbReason.NOT_PAIRED) state.paired = false
             AppLog.i("PHONE авто-переактивация не удалась: ${e.reason}")
         } catch (e: InterruptedException) {
         } catch (e: Exception) {
