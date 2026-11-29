@@ -418,7 +418,7 @@ object BoxFlasher {
         if (!dropped) throw Failed(Step.LOST, "сеть бокса не пропала после reboot.cgi")
         val end = System.currentTimeMillis() + 90_000
         // тот же запрос обычно сам ловит возвращённую сеть; не поймал за 30 с - просим заново
-        if (!await(my, 30_000) { !cur.lost }) {
+        if (!await(my, 30_000) { !cur.lost || cur.unavailable }) {
             WLog.ev(WLog.LINK, "box-flash-rerequest")
             cur = request(cur.cm, maxOf(1_000L, end - System.currentTimeMillis()).toInt())
             link?.close()
