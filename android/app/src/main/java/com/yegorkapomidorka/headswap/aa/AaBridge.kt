@@ -1874,7 +1874,8 @@ class AaBridgeCore(
 
     /**
      * h1318: подсказки навигатора (SPEECH) -> канал VR вместо TTS: VR_INIT 16 кГц моно, VR_DATA. Без MODULE_STATUS NAVI=1 и VR=1,
-     * без пре-ролла и задержки h425: ГУ видит обычный голосовой поток и может отдать кнопкам громкости «голос».
+     * без задержки h425: ГУ видит обычный голосовой поток и может отдать кнопкам громкости «голос». Пре-ролл тишины
+     * после VR_INIT - [NAV_VR_PREROLL_MS] или настройка «Тишина перед подсказкой» (ADR 0078).
      * Свой флаг [navVr], не [vrReply]: голосовая сессия Delphi идёт по прежней ветке.
      */
     private fun sendNavViaVr(chan: Int, pcm: ByteArray) {
@@ -1888,6 +1889,9 @@ class AaBridgeCore(
             navVr = true
             navVrPackets = 0
             log("BRIDGE h1318: подсказка ch$chan -> CarLife VR INIT 16000Гц 1к 16бит", true)
+            // Vezel 30.11: ГУ гасит музыку и открывает голос не сразу - без тишины первые слоги съедались (ADR 0078)
+            val prerollMs = ttsPrerollProvider().ms ?: NAV_VR_PREROLL_MS
+            if (prerollMs > 0) sendTtsPreroll(prerollMs, CarlifeAudio.CH_VR, CarlifeAudio.VR_DATA, "h1318: подсказка VR")
         }
         val chunkMax = voiceChunkMax()
         var off = 0
@@ -2010,19 +2014,19 @@ class AaBridgeCore(
      * тракт на тишине и держат буфер на [ms] впереди до конца фразы. Куски нулей режутся размером пакета
      * голоса, если он задан (настройка или авто-1024 на Delphi), иначе TTS_PREROLL_CHUNK.
      */
-    private fun sendTtsPreroll(ms: Int) {
+    private fun sendTtsPreroll(ms: Int, ch: Int = CarlifeAudio.CH_TTS, type: Int = CarlifeAudio.TTS_DATA, what: String = "TTS") {
         val zeros = ByteArray((ms * TTS_BYTES_PER_SEC / 1000) and 1.inv())
         val chunkMax = voiceChunkOverride() ?: TTS_PREROLL_CHUNK
         var off = 0
         while (off < zeros.size) {
             val n = minOf(chunkMax, zeros.size - off)
-            if (!link.sendAudio(CarlifeAudio.CH_TTS, CarlifeAudio.TTS_DATA, zeros.copyOfRange(off, off + n))) {
-                log("BRIDGE TTS пре-ролл: очередь полна, отправлено ${off * 1000 / TTS_BYTES_PER_SEC} из $ms мс", true)
+            if (!link.sendAudio(ch, type, zeros.copyOfRange(off, off + n))) {
+                log("BRIDGE $what пре-ролл: очередь полна, отправлено ${off * 1000 / TTS_BYTES_PER_SEC} из $ms мс", true)
                 return
             }
             off += n
         }
-        log("BRIDGE TTS пре-ролл $ms мс тишины (${zeros.size} Б) после INIT", true)
+        log("BRIDGE $what пре-ролл $ms мс тишины (${zeros.size} Б) после INIT", true)
     }
 
     /** Таймер [ttsInitTimer] истёк: накопленная речь идёт обычным путём (INIT, пре-ролл, данные), затем отложенный STOP. */
@@ -3466,6 +3470,8 @@ class AaBridgeCore(
          * 400 мс взяты без измерений (шипение начала подсказки на CNS3), длительность подбирается настройкой [TtsPreroll].
          */
         const val TTS_PREROLL_MS = 400
+        /** «Тишина перед подсказкой» = Авто для подсказок в канале VR: на всех ГУ (ADR 0078). */
+        const val NAV_VR_PREROLL_MS = 400
         /** h425 (лог 24.10 18:34:09): NAVI=1 и TTS_INIT в одну миллисекунду - первая подсказка сессии молчит. 300 мс без измерений. */
         const val TTS_INIT_AFTER_NAVI_MS = 300L
         private const val TTS_BYTES_PER_SEC = 16000 * 2

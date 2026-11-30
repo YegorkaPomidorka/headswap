@@ -1454,6 +1454,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrSendsSpeechToVrWithoutNaviAndTtsInit() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         val s = pcm(2048, 3)
         core.onAudioStart(SPEECH)
@@ -1466,8 +1467,27 @@ class AaBridgeAudioTest {
     }
 
     @Test
+    fun navVrPrerollSilenceBeforeSpeech() {
+        // ADR 0078, Vezel 30.11: без тишины после VR_INIT ГУ съедала начало подсказки. Авто = 400 мс нулей перед речью.
+        core.navChannelProvider = { NavChannel.VR }
+        core.onCarlifeStart()
+        val s = pcm(2048, 3)
+        core.onAudioData(SPEECH, s, 1)
+        val data = link.audio.drop(1)
+        assertEquals(0x50002, link.audio[0].type)
+        val zeros = data.dropLast(1)
+        assertEquals(400 * 32, zeros.sumOf { it.payload.size })        // 16 кГц моно 16 бит = 32 Б/мс
+        assertTrue(zeros.all { p -> p.type == 0x50003 && p.payload.all { it == 0.toByte() } })
+        assertArrayEquals(s, data.last().payload)
+        core.onAudioData(SPEECH, s, 2)                                  // внутри фразы тишину не повторяем
+        assertArrayEquals(s, link.audio.last().payload)
+        assertEquals(data.size + 2, link.audio.size)
+    }
+
+    @Test
     fun navChannelVrStopIsDebouncedThenVrStopAndVrOff() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         core.onAudioStart(SPEECH)
         core.onAudioData(SPEECH, pcm(640), 1)
@@ -1487,6 +1507,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrStartAndDataInsideDelayCancelStopWithoutSecondInit() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         core.onAudioStart(SPEECH)
         core.onAudioData(SPEECH, pcm(640), 1)
@@ -1549,6 +1570,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrYieldsToDelphiVoiceSessionAndClosesOpenNavStream() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onHuStatistic("20082114")
         core.micModeProvider = { MicMode.CAR }
         core.onCarlifeStart()
@@ -1602,6 +1624,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrDoesNotSendVrOffWhileLauncherVoicePanelIsOpen() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         core.desktopVoiceStatus(true)                                    // панель Алисы открыта: VR=1
         core.onAudioStart(SPEECH)
@@ -1626,6 +1649,7 @@ class AaBridgeAudioTest {
         core.phoneMic = null
         core.desktopInputEnabled = true
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.voiceChunkProvider = { VoiceChunk.DEFAULT }
         core.onCarlifeStart()
         val s = pcm(640, 5)                                              // 20 мс моно 16 кГц, как отдаёт NavPcmDownmix
