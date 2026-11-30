@@ -280,7 +280,7 @@
     <string name="bm_own_launcher">Lanceur intégré</string>
     <string name="bm_launcher_title">Choisissez un lanceur</string>
     <string name="bm_hide_recents_title">Masquer Headswap des applis récentes</string>
-    <string name="bm_hide_recents_sub">Pas de carte à balayer, l’activation reste. Ouvrez Headswap depuis son icône</string>
+    <string name="bm_hide_recents_sub">Pas de carte à balayer par erreur. Ouvrez Headswap depuis son icône</string>
     <string name="bm_auto_react_title">Rétablir l’activation</string>
     <string name="bm_auto_react_sub">Activation perdue : Headswap se réactive à l’ouverture, sans Wi-Fi jusqu’au redémarrage. Débogage USB requis</string>
     <string name="bm_need_13">Android 13+ requis</string>

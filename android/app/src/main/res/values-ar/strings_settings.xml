@@ -273,7 +273,7 @@
     <string name="bm_own_launcher">مشغّل خاص</string>
     <string name="bm_launcher_title">اختر المشغّل</string>
     <string name="bm_hide_recents_title">إخفاء Headswap من التطبيقات الأخيرة</string>
-    <string name="bm_hide_recents_sub">لا توجد بطاقة لسحبها، فيبقى التفعيل. افتح Headswap من أيقونته</string>
+    <string name="bm_hide_recents_sub">لا توجد بطاقة لسحبها عن طريق الخطأ. افتح Headswap من أيقونته</string>
     <string name="bm_auto_react_title">استعادة التفعيل</string>
     <string name="bm_auto_react_sub">إذا فُقد التفعيل، يُفعَّل Headswap تلقائيًا عند فتحه، دون Wi-Fi حتى إعادة التشغيل. يتطلب تصحيح USB</string>
     <string name="bm_need_13">يتطلب Android 13+</string>

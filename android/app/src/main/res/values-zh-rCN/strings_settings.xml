@@ -330,7 +330,7 @@
     <string name="bm_own_launcher">自带桌面</string>
     <string name="bm_launcher_title">选择桌面</string>
     <string name="bm_hide_recents_title">在最近任务中隐藏 Headswap</string>
-    <string name="bm_hide_recents_sub">没有卡片可划掉，激活不会丢失。从图标打开 Headswap</string>
+    <string name="bm_hide_recents_sub">没有卡片可误划掉。从图标打开 Headswap</string>
     <string name="bm_auto_react_title">自动恢复激活</string>
     <string name="bm_auto_react_sub">激活丢失时，打开 Headswap 会自动重新激活，重启前无需 Wi-Fi。需开启 USB 调试</string>
     <string name="bm_need_13">需要 Android 13 及以上</string>

@@ -1385,6 +1385,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             body.addView(c.text(c.getString(R.string.bm_need_13), 16f, 600, c.clr(R.color.warn)), lp(WRAP, WRAP).margins(c, 8, 4, 8, 0))
             note(c.getString(R.string.bm_aa_note))
             aaBox = buildAppsBox().also { body.addView(it, top()) }
+            addHideFromRecents()
             return
         }
         val seg = Segmented(c, listOf(c.getString(R.string.bm_aa), c.getString(R.string.bm_own_launcher)), 15f) { setBridgeMode(BridgeMode.values()[it]) }
@@ -1392,7 +1393,19 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         body.addView(seg.view, lp(MATCH, WRAP))
         actHost = c.vbox(16).also { body.addView(it, top()) }
         aaBox = buildAppsBox().also { body.addView(it, top()) }
+        addHideFromRecents()
         refreshMode()
+    }
+
+    /** «Скрыть Headswap из Недавних» — в обоих режимах (Егор 30.11: для AA тоже актуально). */
+    private fun addHideFromRecents() {
+        val c = ctx
+        val dex = DexPrefs(c)
+        body.addView(ToggleRow(c, c.getString(R.string.bm_hide_recents_title), c.getString(R.string.bm_hide_recents_sub), dex.hideFromRecents) {
+            dex.hideFromRecents = it
+            AppLog.i("настройка: скрыть из Недавних -> $it")
+            host.applyHideFromRecents()
+        }.view, lp(MATCH, WRAP).margins(c, 0, 16, 0, 0))
     }
 
     private fun setBridgeMode(m: BridgeMode) {
@@ -1460,11 +1473,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         box.addView(permRow, lp(MATCH, WRAP))
         phoneActivation = PhoneActivationBlock(host).also { box.addView(it.view, lp(MATCH, WRAP)) }
         val dex = DexPrefs(c)
-        box.addView(ToggleRow(c, c.getString(R.string.bm_hide_recents_title), c.getString(R.string.bm_hide_recents_sub), dex.hideFromRecents) {
-            dex.hideFromRecents = it
-            AppLog.i("настройка: скрыть из Недавних -> $it")
-            host.applyHideFromRecents()
-        }.view, lp(MATCH, WRAP).margins(c, 0, 12, 0, 0))
         box.addView(ToggleRow(c, c.getString(R.string.bm_auto_react_title), c.getString(R.string.bm_auto_react_sub), dex.autoReactivate) {
             dex.autoReactivate = it
             AppLog.i("настройка: восстанавливать активацию -> $it")
