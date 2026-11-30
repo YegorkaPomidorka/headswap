@@ -104,9 +104,10 @@
     <string name="l_set_apps_empty">La liste est vide</string>
 
     <!-- Settings (phone UI): Mode / Desktop -->
-    <string name="l_perm_button">Autoriser l\'accès au téléphone et aux appels</string>
-    <string name="l_perm_summary">Appels, contacts et réponse depuis l\'écran de la voiture</string>
     <string name="l_perm_granted">Toutes les autorisations sont accordées</string>
+    <string name="l_perm_title">Appels et contacts</string>
+    <string name="l_perm_sub">Répondre aux appels depuis l\'écran de la voiture</string>
+    <string name="l_perm_allow">Autoriser</string>
     <string name="l_home">Accueil</string>
     <string name="l_recents">Récentes</string>
     <string name="l_recents_empty">Aucune appli ouverte pour l\'instant</string>

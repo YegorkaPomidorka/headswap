@@ -148,8 +148,8 @@ class MainActivity : Activity() {
 
     /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
     fun applyHideFromRecents() {
-        // тумблер виден только в режиме рабочего стола: в AA карточку не прячем, иначе её не вернуть
-        val hide = DexPrefs(this).hideFromRecents && AaPrefs(this).bridgeMode == BridgeMode.DESKTOP
+        // тумблер на экране «Режим» в обоих режимах (Егор 30.11: для AA тоже актуально)
+        val hide = DexPrefs(this).hideFromRecents
         getSystemService(ActivityManager::class.java).appTasks
             .firstOrNull { it.taskInfo?.taskId == taskId }
             ?.setExcludeFromRecents(hide)
@@ -323,7 +323,7 @@ class MainActivity : Activity() {
                 "mic_test" -> Actions.micTest(this)
                 "transcode_test" -> Actions.transcodeTest(this, intent.getStringExtra("opts") ?: "")
                 "screen_main" -> toHome()
-                "screen_settings" -> {                         // --es section appearance|video|sound|headunit|apps|updates
+                "screen_settings" -> {                         // --es section mode|appearance|video|sound|eq|wireless|updates
                     toHome()
                     showSettings()
                     SettingsSection.byKey(intent.getStringExtra("section"))?.let { showSettingsSection(it) }

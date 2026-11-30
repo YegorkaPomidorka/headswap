@@ -83,12 +83,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Head unit certificate</string>
-    <string name="set_cert_hint">Change it if Android Auto does not connect</string>
 
     <string name="set_car_make">Car make</string>
-    <string name="set_car_make_default">No make (video and YouTube via Fermata work)</string>
-    <string name="set_car_make_default_short">No make</string>
-    <string name="set_car_make_note">Car make logo on the Android Auto exit button. With a make selected, Android Auto hides third-party video apps (Fermata Auto). Applies on next connection.</string>
+    <string name="set_car_make_default">No make</string>
+    <string name="set_car_make_sub">Logo for the AA exit button. With a make selected, AA hides unofficial apps!</string>
 
     <string name="set_mic">Microphone</string>
     <string name="mic_car_title">Car</string>
@@ -108,31 +106,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">Appearance</string>
     <string name="set_sec_sound">Sound and microphone</string>
-    <string name="set_sec_headunit">Head unit</string>
-    <string name="set_sec_apps">Head unit apps</string>
-    <string name="set_sum_apps">Found: %1$d</string>
-    <string name="apps_warn_banner">Video is for parked use only. While driving, watch the road: use at your own risk.</string>
+    <string name="apps_warn_banner">Warning! Watch video only while parked.</string>
     <string name="apps_warn_title">Video and driving</string>
     <string name="apps_warn_text">Headswap does not block video while the car is moving. The driver is responsible for safety: do not watch video while driving, use it only when parked.</string>
     <string name="apps_warn_ok">Got it</string>
-    <string name="apps_installed_title">Installed on this phone</string>
-    <string name="apps_installed_note">Not from Google Play — shown in Android Auto only with “Unknown sources” enabled</string>
-    <string name="apps_installed_empty">Nothing found yet. Install an app from the list below or any other Android Auto app.</string>
-    <string name="apps_recommended_title">Recommended</string>
     <string name="apps_download">Download</string>
     <string name="apps_open">Open</string>
     <string name="apps_fermata_desc">Phone video, YouTube, screen mirroring</string>
     <string name="apps_parkedtube_desc">Full-screen YouTube on the head unit, Russian keyboard</string>
     <string name="apps_aabrowser_desc">Full-screen browser on the head unit</string>
-    <string name="apps_aabrowser_req">Requires Android 15+</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">Will not work on this phone: Android 15 or newer is required.</string>
-    <string name="apps_hint_title">I do not see the app in Android Auto</string>
-    <string name="apps_hint_text">Check the “Unknown sources” checkbox in Android Auto and that “Car make” is set to “No make”: with a make selected, Android Auto hides video apps. Then restart the head unit server. After an Android Auto update the apps sometimes disappear — that is on Google’s side.</string>
+    <string name="apps_hint_title">App not showing in Android Auto?</string>
+    <string name="apps_title">Apps for watching video</string>
+    <string name="apps_hint_step1">In Android Auto, turn on “Unknown sources”</string>
+    <string name="apps_hint_step2">Car make is “No make”</string>
+    <string name="bm_banner_on">Launcher activated</string>
+    <string name="bm_banner_off">Launcher not activated</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Help</string>
     <string name="set_sum_appearance">Language: %1$s · theme: %2$s</string>
     <string name="set_sum_mic">microphone: %1$s</string>
-    <string name="set_sum_headunit">Certificate %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
@@ -341,9 +335,9 @@
     <string name="bm_desktop" translatable="false">Headswap Desktop</string>
     <string name="bm_aa_note">The head unit shows Android Auto from your phone.</string>
     <string name="bm_own_launcher">Own launcher</string>
-    <string name="bm_launcher_title">Launcher</string>
+    <string name="bm_launcher_title">Choose a launcher</string>
     <string name="bm_hide_recents_title">Hide Headswap from Recents</string>
-    <string name="bm_hide_recents_sub">No card to swipe away, so activation stays on. Open Headswap from its icon</string>
+    <string name="bm_hide_recents_sub">No card to swipe away by accident. Open Headswap from its icon</string>
     <string name="bm_auto_react_title">Restore activation</string>
     <string name="bm_auto_react_sub">If activation is lost, Headswap activates again when opened, without Wi-Fi until a reboot. Needs USB debugging on</string>
     <string name="bm_launcher_own" translatable="false">Headswap</string>

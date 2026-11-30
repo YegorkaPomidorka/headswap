@@ -106,9 +106,10 @@
     <string name="l_set_apps_empty">Список пуст</string>
 
     <!-- Настройки (интерфейс на телефоне): Режим / Рабочий стол -->
-    <string name="l_perm_button">Разрешить доступ к телефону и звонкам</string>
-    <string name="l_perm_summary">Звонки, контакты и ответ на вызов с экрана ГУ</string>
     <string name="l_perm_granted">Все разрешения выданы</string>
+    <string name="l_perm_title">Звонки и контакты</string>
+    <string name="l_perm_sub">Ответ на вызов с экрана ГУ</string>
+    <string name="l_perm_allow">Разрешить</string>
     <string name="l_home">Домой</string>
     <string name="l_recents">Недавние</string>
     <string name="l_recents_empty">Пока ничего не открывали</string>

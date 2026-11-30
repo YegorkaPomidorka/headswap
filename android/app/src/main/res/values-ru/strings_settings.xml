@@ -83,12 +83,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Сертификат ГУ</string>
-    <string name="set_cert_hint">Смените, если Android Auto не подключается</string>
 
     <string name="set_car_make">Марка автомобиля</string>
-    <string name="set_car_make_default">Без марки (видео и YouTube через Fermata работают)</string>
-    <string name="set_car_make_default_short">Без марки</string>
-    <string name="set_car_make_note">Логотип марки на кнопке выхода из Android Auto. С выбранной маркой Android Auto скрывает сторонние видеоприложения (Fermata Auto). Применится при следующем подключении.</string>
+    <string name="set_car_make_default">Без марки</string>
+    <string name="set_car_make_sub">Логотип на кнопку выхода АА. Если выбрана марка, то АА спрячет неофициальные приложения!</string>
 
     <string name="set_mic">Микрофон</string>
     <string name="mic_car_title">Машина</string>
@@ -108,31 +106,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/support/</string>
     <string name="set_sec_appearance">Внешний вид</string>
     <string name="set_sec_sound">Звук и микрофон</string>
-    <string name="set_sec_headunit">Головное устройство</string>
-    <string name="set_sec_apps">Приложения для магнитолы</string>
-    <string name="set_sum_apps">Найдено: %1$d</string>
-    <string name="apps_warn_banner">Видео — только на стоянке. На ходу смотрите на дорогу: используете на свой страх и риск.</string>
+    <string name="apps_warn_banner">Предупреждаю! Смотрите видео только во время стоянки.</string>
     <string name="apps_warn_title">Видео и движение</string>
     <string name="apps_warn_text">Headswap не блокирует видео в движении. Водитель отвечает за безопасность сам: не смотрите видео за рулём, включайте его только на стоянке.</string>
     <string name="apps_warn_ok">Понятно</string>
-    <string name="apps_installed_title">Установлено на телефоне</string>
-    <string name="apps_installed_note">Не из Google Play — видно в Android Auto только с «Неизвестными источниками»</string>
-    <string name="apps_installed_empty">Пока ничего не найдено. Поставьте приложение из списка ниже или любое другое приложение для Android Auto.</string>
-    <string name="apps_recommended_title">Рекомендуем</string>
     <string name="apps_download">Скачать</string>
     <string name="apps_open">Открыть</string>
     <string name="apps_fermata_desc">Видео с телефона, YouTube, зеркало экрана</string>
     <string name="apps_parkedtube_desc">YouTube на весь экран магнитолы, русская клавиатура</string>
     <string name="apps_aabrowser_desc">Браузер на весь экран магнитолы</string>
-    <string name="apps_aabrowser_req">Нужен Android 15+</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">На этом телефоне не пойдёт: нужен Android 15 или новее.</string>
-    <string name="apps_hint_title">Не вижу приложение в Android Auto</string>
-    <string name="apps_hint_text">Проверьте галку «Неизвестные источники» в Android Auto и что в настройке «Марка автомобиля» выбрано «Без марки» — с выбранной маркой Android Auto скрывает видеоприложения. Затем перезапустите сервер ГУ. После обновления Android Auto приложения иногда пропадают — это на стороне Google.</string>
+    <string name="apps_hint_title">Приложение не отображается в АА?</string>
+    <string name="apps_title">Приложения для просмотра видео</string>
+    <string name="apps_hint_step1">В Android Auto включите «Неизвестные источники»</string>
+    <string name="apps_hint_step2">Марка автомобиля — «Без марки»</string>
+    <string name="bm_banner_on">Лаунчер активирован</string>
+    <string name="bm_banner_off">Лаунчер не активирован</string>
     <string name="set_mode">Режим</string>
     <string name="set_help">Помощь</string>
     <string name="set_sum_appearance">Язык: %1$s · тема: %2$s</string>
     <string name="set_sum_mic">микрофон: %1$s</string>
-    <string name="set_sum_headunit">Сертификат %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
@@ -339,9 +333,9 @@
     <string name="bm_title">Режим</string>
     <string name="bm_aa_note">Магнитола показывает Android Auto с телефона.</string>
     <string name="bm_own_launcher">Свой лаунчер</string>
-    <string name="bm_launcher_title">Лаунчер</string>
+    <string name="bm_launcher_title">Выберите лаунчер</string>
     <string name="bm_hide_recents_title">Скрыть Headswap из Недавних</string>
-    <string name="bm_hide_recents_sub">Карточку не смахнуть, активация не слетит. Открывать по значку</string>
+    <string name="bm_hide_recents_sub">Карточку не смахнуть случайно. Открывать по значку</string>
     <string name="bm_auto_react_title">Восстанавливать активацию</string>
     <string name="bm_auto_react_sub">Слетела — Headswap активируется сам при открытии, до перезагрузки и без Wi-Fi. Нужна «Отладка по USB»</string>
     <string name="bm_need_13">Нужен Android 13+</string>

@@ -50,6 +50,11 @@
     <string name="pa_hint">手机重启后需要重新激活。</string>
     <string name="pa_button">激活</string>
     <string name="pa_button_again">重新激活</string>
+    <string name="pa_again">重新激活</string>
+    <string name="pa_card_title">激活</string>
+    <string name="pa_card_port_main">配对端口（主窗口中 : 后的 5 位数字）</string>
+    <string name="pa_card_code">连接码（6 位数字）</string>
+    <string name="pa_card_port_popup">连接端口（弹出窗口中 : 后的 5 位数字）</string>
     <string name="pa_cancel">取消</string>
     <string name="pa_manual_toggle">手动输入端口和配对码</string>
     <string name="pa_manual_hint">端口和配对码见配对对话框。配对完成后，只需填写调试端口。</string>
