@@ -257,6 +257,7 @@ class BridgeService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel_bridge), NotificationManager.IMPORTANCE_LOW))
         registerReceiver(detachReceiver, IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED), Context.RECEIVER_EXPORTED)
+        audioDiag.onSpeech = { on -> host?.core?.onPhoneSpeech(on) }   // звук по BT: музыка ждёт конца ответа помощника AA
         audioDiag.start(this)
     }
 

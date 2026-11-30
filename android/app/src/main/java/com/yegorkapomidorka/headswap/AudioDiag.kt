@@ -19,6 +19,10 @@ class AudioDiag {
     private var am: AudioManager? = null
     private val main = Handler(Looper.getMainLooper())
     private var lastPlayers: String? = null
+    private var lastSpeech = false
+
+    /** Телефон начал / перестал играть речь (подсказка, помощник). Главный поток. */
+    @Volatile var onSpeech: ((Boolean) -> Unit)? = null
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
@@ -54,6 +58,13 @@ class AudioDiag {
 
     @Suppress("DEPRECATION")
     private fun logPlayers(configs: List<AudioPlaybackConfiguration>) {
+        // Ответ помощника AA на Android 16 - NAVIGATION_GUIDANCE + SPEECH (лог 30.11); сигналы SONIFICATION не речь
+        val speech = configs.any { it.audioAttributes.contentType == AudioAttributes.CONTENT_TYPE_SPEECH &&
+            it.audioAttributes.usage in SPEECH_USAGES }
+        if (speech != lastSpeech) {
+            lastSpeech = speech
+            onSpeech?.invoke(speech)
+        }
         val summary = if (configs.isEmpty()) "нет" else configs.joinToString("; ") { c ->
             val a = c.audioAttributes
             val dev = if (Build.VERSION.SDK_INT >= 34) c.audioDeviceInfo?.let { ", выход ${typeName(it.type)}" } ?: ", выход ?" else ""
@@ -90,6 +101,10 @@ class AudioDiag {
         AudioAttributes.USAGE_VOICE_COMMUNICATION -> "VOICE_COMMUNICATION"
         AudioAttributes.USAGE_ASSISTANT -> "ASSISTANT"
         else -> usage.toString()
+    }
+
+    private companion object {
+        val SPEECH_USAGES = setOf(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE, AudioAttributes.USAGE_ASSISTANT)
     }
 
     private fun contentName(type: Int): String = when (type) {

@@ -620,9 +620,62 @@ class AaBridgeCore(
         nowUs = clockUs,
     )
 
-    override fun onMicOpen(): Boolean = mic.open()
+    override fun onMicOpen(): Boolean {
+        assistantMic(open = true)
+        return mic.open()
+    }
 
-    override fun onMicClose(why: String) = mic.close(why)
+    override fun onMicClose(why: String) {
+        mic.close(why)
+        assistantMic(open = false)
+    }
+
+    // --- звук по BT: плеер на паузе, пока говорит помощник AA (ADR 0077) ---
+    private val assistantHold = AssistantMusicHold()
+    private val assistantHoldTimer = AudioTimer()
+
+    @Synchronized
+    private fun assistantMic(open: Boolean) {
+        val now = clockMs()
+        if (!open) {
+            assistantHold.micClosed(now)
+            assistantHoldCheck()
+            return
+        }
+        assistantHoldTimer.cancel()
+        val p = peer
+        if (assistantHold.micOpened(btAudio = !audioViaUsb && p != null, playing = meta.playing, now = now) && p != null) {
+            log("BRIDGE помощник AA, звук по BT: музыка играла - AA KEYCODE $KEYCODE_MEDIA_PAUSE, верну после ответа", true)
+            sendPauseKey(p)
+        }
+    }
+
+    /** Телефон играет речь (подсказку или ответ помощника, CONTENT_TYPE_SPEECH); с AudioPlaybackCallback сервиса. */
+    @Synchronized
+    fun onPhoneSpeech(active: Boolean) {
+        if (!assistantHold.held) return
+        assistantHold.speech(active, clockMs())
+        if (active) assistantHoldTimer.cancel() else assistantHoldCheck()
+    }
+
+    private fun assistantHoldCheck() {
+        when (val wait = assistantHold.resumeInMs(clockMs())) {
+            null -> assistantHoldTimer.cancel()
+            0L -> {
+                assistantHoldTimer.cancel()
+                val p = peer
+                when {
+                    p == null -> log("BRIDGE помощник AA договорил, но AA уже нет: музыку не возвращаю", true)
+                    meta.playing -> log("BRIDGE помощник AA договорил, музыка уже играет", true)
+                    else -> {
+                        log("BRIDGE помощник AA договорил: AA KEYCODE $KEYCODE_MEDIA_PLAY", true)
+                        p.sendKey(KEYCODE_MEDIA_PLAY)
+                    }
+                }
+            }
+            else -> assistantHoldTimer.start(wait) { assistantHoldCheck() }
+        }
+    }
 
     /** PCM микрофона ГУ (VR 0x00058001, тело сообщения) -> AA. */
     fun onCarlifeMicData(pcm: ByteArray) = mic.onHuData(pcm)
@@ -2084,6 +2137,14 @@ class AaBridgeCore(
 
     /** Плеер AA сменил состояние (ch9). MUSIC по нему - только когда звук не по USB: иначе им владеет MEDIA INIT/PAUSE. */
     private fun musicByState(playing: Boolean) {
+        if (playing) synchronized(this) {
+            if (assistantHold.held && assistantHold.playerStarted(lastUserInputMs)) {
+                peer?.let {
+                    log("BRIDGE помощник AA ещё говорит, плеер вернулся сам: снова KEYCODE $KEYCODE_MEDIA_PAUSE", true)
+                    sendPauseKey(it)
+                }
+            } else if (!assistantHold.held) assistantHoldTimer.cancel()
+        }
         if (playing) releaseHuPause("AA заиграл")
         else {
             val now = clockMs()
