@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Settings screen -->
-    <string name="wl_box_supported">Boîtier pris en charge : « Wired to Wireless 2 in 1 » (smartBox), processeur Anyka AK3918AN, Wi-Fi 5 GHz. Le flasheur ne touche pas aux boîtiers à autre processeur. Acheter sur AliExpress ›</string>
+    <string name="wl_box_supported">Boîtier pris en charge : « Wired to Wireless 2 in 1 » (smartBox), processeur Anyka AK3918AN, Wi-Fi 5 GHz. Le flasheur ne touche pas aux boîtiers à autre processeur.</string>
+    <string name="wl_box_buy">Acheter sur AliExpress ›</string>
     <string name="set_title">Réglages</string>
     <string name="set_back">Retour</string>
 

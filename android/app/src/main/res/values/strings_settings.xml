@@ -254,7 +254,8 @@
     <string name="wl_box_s1">Plug the box into the car\'s USB</string>
     <string name="wl_box_s2">Connect to the box over Bluetooth</string>
     <string name="wl_box_s4">Select the box</string>
-    <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors. Buy on AliExpress ›</string>
+    <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors.</string>
+    <string name="wl_box_buy">Buy on AliExpress ›</string>
     <string name="wl_box_aa_hint">For AA mode: in Android Auto settings tap ⋮ and turn on “Wireless Android Auto” ›</string>
     <string name="wl_box_pick">Select box</string>
     <string name="wl_forget">Forget</string>
