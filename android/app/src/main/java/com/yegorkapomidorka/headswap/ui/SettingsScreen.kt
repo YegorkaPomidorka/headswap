@@ -580,6 +580,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val flashedName: String?,
         /** Прошивальщик идёт (или показывает итог): вместо шагов настройки рисуем его карточку. */
         val fl: FlView?,
+        /** Бокс в режиме AA: подсказка включить беспроводной AA в самом Android Auto. */
+        val aaHint: Boolean,
     )
 
     /** Что прошивальщик показывает: смена любого поля - перерисовка. */
@@ -645,6 +647,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
             prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
+            mode == WlMode.BOX && BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.ANDROID_AUTO,
         )
         if (v == wlShown) return
         wlShown = v
@@ -722,6 +725,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(c.outlineButton(c.getString(R.string.wl_btn_stop), heightDp = 60, sp = 17f).apply {
                 setOnClickListener { stopIfRunning() }
             }, lp(MATCH, c.dp(60)))
+        }
+        // без галочки в Android Auto бокс не уходит в режим AA и ГУ через него молчит (лог 30.11)
+        if (v.aaHint) {
+            root.addView(c.text(c.getString(R.string.wl_box_aa_hint), 14f, 500, c.clr(R.color.pri)).apply {
+                setOnClickListener { Actions.openAaSettings(c) }
+            }, lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
         }
     }
 

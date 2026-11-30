@@ -245,6 +245,7 @@
     <string name="wl_box_s1">将盒子插入车机 USB 口</string>
     <string name="wl_box_s2">通过蓝牙连接盒子</string>
     <string name="wl_box_s4">选择盒子</string>
+    <string name="wl_box_aa_hint">AA 模式：在 Android Auto 设置中点 ⋮，开启“无线 Android Auto” ›</string>
     <string name="wl_box_pick">选择盒子</string>
     <string name="wl_forget">忽略</string>
     <string name="wl_row_car">已记住车辆</string>
