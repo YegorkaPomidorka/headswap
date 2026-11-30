@@ -732,6 +732,26 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 setOnClickListener { Actions.openAaSettings(c) }
             }, lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
         }
+        if (s.mode == WlMode.BOX) {
+            root.addView(c.hbox(14).apply {
+                background = c.rippleBg(wlCard(), 20)
+                pad(c, 16, 12, 16, 12)
+                isClickable = true
+                addView(c.icon(R.drawable.ic_car_usb, 28, c.clr(R.color.on2)))
+                addView(c.vbox(2).apply {
+                    addView(c.text(c.getString(R.string.wl_box_buy), 16f, 600))
+                    addView(c.text(c.getString(R.string.wl_box_supported), 13f, 400, c.clr(R.color.on2)))
+                }, lp(0, WRAP, 1f))
+                addView(c.icon(R.drawable.ic_open, 20, c.clr(R.color.on2)))
+                setOnClickListener {
+                    try {
+                        c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(BOX_BUY_URL)))
+                    } catch (e: Exception) {
+                        AppLog.e("бокс: браузер не открылся: ${e.message}")
+                    }
+                }
+            }, lp(MATCH, WRAP).margins(c, 0, 16, 0, 0))
+        }
     }
 
     private fun wlCard(radius: Int = 20, fill: Int = R.color.surf): GradientDrawable = ctx.shape(ctx.clr(fill), radius)
@@ -1341,6 +1361,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     private companion object {
+        /** Лот бокса на AliExpress, проверенный в Vezel (AK3918AN, прошивка suding). */
+        const val BOX_BUY_URL = "https://ali.click/49vws1a"
         /** Тот же код, что MainActivity.REQ_LOCAL_NETWORK: результат попадает в её лог. */
         const val REQ_LOCAL_NETWORK = 37
         /** BLUETOOTH_CONNECT перед выбором машины (38 занят диалогом CDM, CarPairing.REQ_CAR_PAIR). */
