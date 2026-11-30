@@ -254,6 +254,7 @@
     <string name="wl_box_s1">Вставьте бокс в USB машины</string>
     <string name="wl_box_s2">Подключитесь к боксу по Bluetooth</string>
     <string name="wl_box_s4">Выберите бокс</string>
+    <string name="wl_box_supported">Поддерживается бокс «Wired to Wireless 2 in 1» (smartBox): процессор Anyka AK3918AN, Wi-Fi 5 ГГц. Боксы на других процессорах прошивальщик не тронет. Купить на AliExpress ›</string>
     <string name="wl_box_aa_hint">Для режима AA: в настройках Android Auto нажмите ⋮ и включите «Беспроводная связь с Android Auto» ›</string>
     <string name="wl_box_pick">Выбрать бокс</string>
     <string name="wl_forget">Забыть</string>

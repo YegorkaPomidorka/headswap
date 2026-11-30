@@ -732,6 +732,17 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 setOnClickListener { Actions.openAaSettings(c) }
             }, lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
         }
+        if (s.mode == WlMode.BOX) {
+            root.addView(c.text(c.getString(R.string.wl_box_supported), 13f, 400, c.clr(R.color.on2)).apply {
+                setOnClickListener {
+                    try {
+                        c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(BOX_BUY_URL)))
+                    } catch (e: Exception) {
+                        AppLog.e("бокс: браузер не открылся: ${e.message}")
+                    }
+                }
+            }, lp(MATCH, WRAP).margins(c, 8, 16, 8, 0))
+        }
     }
 
     private fun wlCard(radius: Int = 20, fill: Int = R.color.surf): GradientDrawable = ctx.shape(ctx.clr(fill), radius)
@@ -1341,6 +1352,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     private companion object {
+        /** Лот бокса на AliExpress, проверенный в Vezel (AK3918AN, прошивка suding). */
+        const val BOX_BUY_URL = "https://ali.click/49vws1a"
         /** Тот же код, что MainActivity.REQ_LOCAL_NETWORK: результат попадает в её лог. */
         const val REQ_LOCAL_NETWORK = 37
         /** BLUETOOTH_CONNECT перед выбором машины (38 занят диалогом CDM, CarPairing.REQ_CAR_PAIR). */
