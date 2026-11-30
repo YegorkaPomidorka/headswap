@@ -45,12 +45,7 @@ class CarAclReceiver : BroadcastReceiver() {
                 prefs.boxMuted = false
             }
             val svc = if (cmd == AclCmd.BOX_AUTO) BridgeService.ACTION_BOX_AUTO else BridgeService.ACTION_WIFI_B_AUTO
-            try {
-                context.startForegroundService(Intent(context, BridgeService::class.java).setAction(svc))
-            } catch (e: Exception) {      // ForegroundServiceStartNotAllowedException и пр.: из фона без исключений запуск запрещён
-                AppLog.e("ACL: старт сервиса", e)
-                WLog.ev(WLog.TRIGGER, "fgs-fail", "err" to e.javaClass.simpleName)
-            }
+            CarAutoStart.send(context, svc)
         } else {
             WLog.ev(WLog.TRIGGER, "acl-disconnected", "dev" to WLog.maskMac(addr), "cmd" to cmd?.name)
             if (cmd == null) return      // бокс: отбоя по ACL нет
