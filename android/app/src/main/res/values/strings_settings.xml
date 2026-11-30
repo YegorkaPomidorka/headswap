@@ -191,7 +191,7 @@
     <string name="navch_tts">Lower music</string>
     <string name="navch_tts_sub">Music is lowered while navigation speaks and pauses while the voice assistant speaks</string>
     <string name="navch_mix">Don\'t lower music</string>
-    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks</string>
+    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks. The navigator must not lower the music itself: in Yandex Navigator set alerts to change nothing; does not work with Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Off</string>

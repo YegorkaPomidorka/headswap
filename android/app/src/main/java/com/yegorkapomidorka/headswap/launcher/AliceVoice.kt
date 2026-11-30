@@ -82,6 +82,7 @@ object AliceVoice {
         ignored.addAll(micSessions())
         pending = true
         set(Phase.HIDDEN)
+        sendActive(true)
         if (!running) { running = true; h.post(tick) }
     }
 
@@ -94,13 +95,30 @@ object AliceVoice {
 
     /** Панель Алисы закрыта (тап по плашке, «Назад», таймер). */
     fun stop() {
+        pending = false
         if (phase != Phase.ROUTE) set(Phase.HIDDEN)
+        sendActive(false)
     }
+
+    /**
+     * Помощник занят (нажали «Голос» и ждём микрофон, слушает, думает, говорит) - true / закончил: мост держит музыку
+     * на паузе при звуке по BT (ADR 0077). С нажатия, а не с LISTENING: плеер теряет фокус через ~50 мс после микрофона,
+     * а LISTENING ждёт 400 мс устойчивого микрофона - к нему музыка уже «не играет».
+     */
+    @Volatile var onActive: ((Boolean) -> Unit)? = null
+    private var activeSent = false
+    private fun sendActive(on: Boolean) {
+        if (on == activeSent) return
+        activeSent = on
+        onActive?.invoke(on)
+    }
+    private fun Phase.busy() = this == Phase.LISTENING || this == Phase.THINKING || this == Phase.SPEAKING
 
     private fun set(p: Phase) {
         if (phase == p) return
         AppLog.i("ASSIST плашка: $phase -> $p", false)
         phase = p
+        sendActive(p.busy() || (p == Phase.HIDDEN && pending))
     }
 
     private val tick = object : Runnable {
@@ -113,7 +131,7 @@ object AliceVoice {
                     if (!pending && !LauncherModel.assistantOpen) { running = false; return }
                     // микрофон мигает на доли секунды сразу после нажатия (стенд 07.11): ждём, что он держится
                     if (mic && now - micSince >= MIC_STEADY_MS) { pending = false; micSeen = true; set(Phase.LISTENING) }
-                    else if (pending && now - startedAt > NO_MIC_MS) pending = false
+                    else if (pending && now - startedAt > NO_MIC_MS) { pending = false; sendActive(false) }
                 }
                 Phase.ROUTE -> if (now > routeUntil) set(Phase.HIDDEN)
                 else -> {
