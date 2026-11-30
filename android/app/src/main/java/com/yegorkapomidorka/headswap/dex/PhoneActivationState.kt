@@ -19,6 +19,11 @@ class PhoneActivationState(context: Context) {
         get() = prefs.getInt("connect_port", 0)
         set(value) { prefs.edit().putInt("connect_port", value).commit() }
 
+    /** Последняя тихая переактивация (issue #285); commit(): приложение перезапустится сразу после неё. */
+    var autoTriedMs: Long
+        get() = prefs.getLong("auto_tried", 0)
+        set(value) { prefs.edit().putLong("auto_tried", value).commit() }
+
     val nonce: String? get() = prefs.getString("nonce", null)?.takeIf(PhoneActivationPolicy::isValidNonce)
     val startedMs: Long get() = prefs.getLong("started", 0)
 

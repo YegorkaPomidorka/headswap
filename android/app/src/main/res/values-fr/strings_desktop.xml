@@ -50,6 +50,11 @@
     <string name="pa_hint">Refaites l\'activation après chaque redémarrage du téléphone.</string>
     <string name="pa_button">Activer</string>
     <string name="pa_button_again">Activer à nouveau</string>
+    <string name="pa_again">Activer de nouveau</string>
+    <string name="pa_card_title">Activation</string>
+    <string name="pa_card_port_main">Port d\'appairage (5 chiffres après : dans la fenêtre principale)</string>
+    <string name="pa_card_code">Code de connexion (6 chiffres)</string>
+    <string name="pa_card_port_popup">Port de connexion (5 chiffres après : dans la fenêtre contextuelle)</string>
     <string name="pa_cancel">Annuler</string>
     <string name="pa_manual_toggle">Saisir le port et le code manuellement</string>
     <string name="pa_manual_hint">Port et code issus de la boîte de dialogue d\'association. Une fois l\'association faite, le port de débogage suffit.</string>

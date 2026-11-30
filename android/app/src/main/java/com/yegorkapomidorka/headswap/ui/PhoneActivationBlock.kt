@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import android.text.InputType
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -22,8 +23,9 @@ import com.yegorkapomidorka.headswap.dex.PhoneActivationState
 import com.yegorkapomidorka.headswap.dex.VdmDesktop
 
 /**
- * «Активация с телефона» в разделе «Режим»: статус попытки, кнопка, ручной ввод портов и кода. Сама работа идёт в
+ * «Активация с телефона»: статус попытки, кнопка, ручной ввод портов и кода. Сама работа идёт в
  * PhoneActivationService (приложение при активации перезапускается), здесь только запуск и показ.
+ * В разделе «Режим» (embedded = false) это карточка с тремя полями; в онбординге и на главном - старый вид.
  */
 class PhoneActivationBlock(
     private val host: MainActivity,
@@ -51,6 +53,14 @@ class PhoneActivationBlock(
     private val manualToggle: LinearLayout
     private val manualBox: LinearLayout
     private val forget: LinearLayout
+    /** Только карточка «Режима»: «Активировать заново» вместо полей у активированного телефона, заголовок и сама карточка. */
+    private val again: LinearLayout
+    private val activationTitle: TextView
+    private val card: LinearLayout
+    /** «Активировать заново» нажато: поля снова на экране, пока не начнётся попытка. */
+    private var editing = false
+    /** С нажатия «Активировать заново» уже была попытка: её провал показываем и поля не прячем, успех - сбрасывает [editing]. */
+    private var tried = false
     private val pairPort: EditText
     private val code: EditText
     private val connectPort: EditText
@@ -65,31 +75,15 @@ class PhoneActivationBlock(
     private var collected: String? = null
 
     init {
-        // та же раскладка, что у шагов онбординга (StepParts): заголовок, ход попытки, макет экрана, нумерованный список, пояснение, кнопки
         title = c.text(c.getString(R.string.pa_title), 24f, 600).apply { letterSpacing = -0.01f; lineHeight = c.dp(30) }
-        if (!embedded) view.addView(title, lp(MATCH, WRAP).margins(c, 8, 12, 8, 0))
-        status = c.text("", 16f, 600).also { view.addView(it, lp(WRAP, WRAP).margins(c, if (embedded) 0 else 8, 0, 8, 8)) }
-        view.addView(c.stepMockCard(Mocks.developerOptions(c), compact = true), lp(MATCH, WRAP))
-        steps = c.vbox().also { view.addView(it, lp(MATCH, WRAP).margins(c, 0, if (embedded) 18 else 10, 0, 0)) }
-        view.addView(c.stepHint(c.getString(hintRes)), lp(MATCH, WRAP))
-        activate = c.primaryButton(c.getString(R.string.pa_button)).apply { setOnClickListener { onActivate() } }
-        view.addView(activate, c.lpDp(MATCH, 64).margins(c, 0, 8, 0, 0))
-        cancel = c.tonalButton(c.getString(R.string.pa_cancel)).apply {
-            setOnClickListener { PhoneActivation.cancel(c) }
-        }
-        view.addView(cancel, c.lpDp(MATCH, 52))
+        status = c.text("", 16f, 600)
+        activate = if (embedded) c.primaryButton(c.getString(R.string.pa_button)) else c.primaryButton(c.getString(R.string.pa_button), heightDp = 52, sp = 16f)
+        activate.setOnClickListener { if (embedded) onActivate() else onActivateCard() }
+        cancel = c.tonalButton(c.getString(R.string.pa_cancel)).apply { setOnClickListener { PhoneActivation.cancel(c) } }
         manualToggle = c.containerButton(c.getString(R.string.pa_manual_toggle)).apply {
             setOnClickListener { manualBox.visibility = if (manualBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
         }
-        view.addView(manualToggle, c.lpDp(MATCH, 56))
-        manualBox = c.vbox(8).apply { visibility = View.GONE }
-        manualBox.addView(c.text(c.getString(R.string.pa_manual_hint), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 0, 8, 0))
-        pairPort = field(R.string.pa_field_pair_port)
-        code = field(R.string.pa_field_code)
-        connectPort = field(R.string.pa_field_connect_port)
-        listOf(pairPort, code, connectPort).forEach { manualBox.addView(it, c.lpDp(MATCH, 52)) }
-        manualBox.addView(c.tonalButton(c.getString(R.string.pa_manual_go)).apply { setOnClickListener { onManual() } }, c.lpDp(MATCH, 52))
-        view.addView(manualBox, lp(MATCH, WRAP))
+        manualBox = c.vbox(if (embedded) 8 else 12)
         forget = c.linkButton(c.getString(R.string.pa_forget), 48, 15f).apply {
             setOnClickListener {
                 PhoneActivation.forgetPairing(c)
@@ -97,7 +91,54 @@ class PhoneActivationBlock(
                 refresh()
             }
         }
-        view.addView(forget, c.lpDp(MATCH, 48))
+        again = c.outlineButton(c.getString(R.string.pa_again), heightDp = 52, sp = 16f).apply {
+            setOnClickListener { editing = true; tried = false; refresh() }
+        }
+        activationTitle = c.sectionTitle(c.getString(R.string.pa_card_title))
+        card = c.vbox(12).apply { background = c.shape(c.clr(R.color.surf), 20); pad(c, 16, 16, 16, 16) }
+        if (embedded) {
+            // та же раскладка, что у шагов онбординга (StepParts): заголовок, ход попытки, макет экрана, нумерованный список, пояснение, кнопки
+            view.addView(status, lp(WRAP, WRAP).margins(c, 0, 0, 8, 8))
+            view.addView(c.stepMockCard(Mocks.developerOptions(c), compact = true), lp(MATCH, WRAP))
+            steps = c.vbox().also { view.addView(it, lp(MATCH, WRAP).margins(c, 0, 18, 0, 0)) }
+            view.addView(c.stepHint(c.getString(hintRes)), lp(MATCH, WRAP))
+            view.addView(activate, c.lpDp(MATCH, 64).margins(c, 0, 8, 0, 0))
+            view.addView(cancel, c.lpDp(MATCH, 52))
+            view.addView(manualToggle, c.lpDp(MATCH, 56))
+            manualBox.visibility = View.GONE
+            manualBox.addView(c.text(c.getString(R.string.pa_manual_hint), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 0, 8, 0))
+            pairPort = field(c.getString(R.string.pa_field_pair_port))
+            code = field(c.getString(R.string.pa_field_code))
+            connectPort = field(c.getString(R.string.pa_field_connect_port))
+            listOf(pairPort, code, connectPort).forEach { manualBox.addView(it, c.lpDp(MATCH, 52)) }
+            manualBox.addView(c.tonalButton(c.getString(R.string.pa_manual_go)).apply { setOnClickListener { onManual() } }, c.lpDp(MATCH, 52))
+            view.addView(manualBox, lp(MATCH, WRAP))
+            view.addView(forget, c.lpDp(MATCH, 48))
+        } else {
+            // Названия полей заданы владельцем продукта и расходятся с терминами adb, привязка по окнам телефона:
+            //  1) «Порт сопряжения» (основное окно «Отладки по Wi-Fi») - это порт adb connect  -> connectPort;
+            //  2) «Код подключения» - код сопряжения из всплывающего окна                        -> code;
+            //  3) «Порт подключения» (всплывающее окно с кодом) - это порт adb pair              -> pairPort.
+            steps = c.vbox()
+            connectPort = field("43313", true)
+            code = field("278263", true)
+            pairPort = field("43331", true)
+            fun labeled(label: Int, f: EditText) = c.vbox(6).apply {
+                addView(c.text(c.getString(label), 13f, 400, c.clr(R.color.on2)))
+                addView(f, c.lpDp(MATCH, 48))
+            }
+            manualBox.addView(labeled(R.string.pa_card_port_main, connectPort), lp(MATCH, WRAP))
+            manualBox.addView(View(c).apply { background = c.shape(c.clr(R.color.surf2), 1) }, c.lpDp(c.dp(64), 2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            manualBox.addView(labeled(R.string.pa_card_code, code), lp(MATCH, WRAP))
+            manualBox.addView(labeled(R.string.pa_card_port_popup, pairPort), lp(MATCH, WRAP))
+            card.addView(manualBox, lp(MATCH, WRAP))
+            card.addView(status, lp(MATCH, WRAP))
+            card.addView(activate, c.lpDp(MATCH, 52))
+            card.addView(cancel, c.lpDp(MATCH, 52))
+            view.addView(activationTitle, lp(WRAP, WRAP))
+            view.addView(card, lp(MATCH, WRAP))
+            view.addView(again, c.lpDp(MATCH, 52).margins(c, 0, 8, 0, 0))
+        }
         refresh()
     }
 
@@ -107,9 +148,11 @@ class PhoneActivationBlock(
         val access = DelegatedDesktopAccess.status(c)
         val paired = state.paired
         val busy = PhoneActivation.busy
+        val failed = !busy && live.step == PhoneActivation.Step.FAILED &&
+            (access != DelegatedDesktopAccess.Status.READY || (!embedded && editing && tried))
         val (text, color) = when {
             busy -> c.getString(stepText(live.step)) to R.color.warn
-            live.step == PhoneActivation.Step.FAILED && access != DelegatedDesktopAccess.Status.READY ->
+            failed ->
                 c.getString(R.string.pa_s_failed, live.detail ?: c.getString(live.reason?.messageRes ?: AdbReason.INTERNAL.messageRes)) to R.color.warn
             else -> attempt(access, state)
         }
@@ -117,11 +160,12 @@ class PhoneActivationBlock(
         ready = !busy && access == DelegatedDesktopAccess.Status.READY
         title.text = c.getString(if (ready) R.string.bm_act_on else R.string.pa_title)
         title.setTextColor(c.clr(if (ready) R.color.ok else R.color.on))
-        val plain = ready || (!busy && text == c.getString(R.string.bm_act_off))
+        // в карточке «Режима» «доступ потерян» говорит плашка сверху (как «не активирован»), здесь только ход попытки и ошибки
+        val plain = !failed && (ready || (!busy && (text == c.getString(R.string.bm_act_off) || (!embedded && text == c.getString(R.string.bm_act_lost)))))
         status.text = text
         status.setTextColor(c.clr(color))
         status.visibility = if (plain) View.GONE else View.VISIBLE
-        if (stepsPaired != paired) {
+        if (embedded && stepsPaired != paired) {
             // сопряжённому телефону код не нужен: шаги 2 и 3 заменяет одна строка
             stepsPaired = paired
             steps.removeAllViews()
@@ -130,10 +174,22 @@ class PhoneActivationBlock(
             steps.addView(c.numberedList(items), lp(MATCH, WRAP))
         }
         activateLabel = c.getString(if (paired || access == DelegatedDesktopAccess.Status.READY) R.string.pa_button_again else R.string.pa_button)
+        if (!embedded) {
+            if (busy) tried = true
+            else if (ready && tried && live.step != PhoneActivation.Step.FAILED) { editing = false; tried = false }
+            // активированному телефону поля не нужны, пока не нажато «Активировать заново»
+            val fields = busy || !ready || editing
+            activationTitle.visibility = if (fields) View.VISIBLE else View.GONE
+            card.visibility = if (fields) View.VISIBLE else View.GONE
+            again.visibility = if (fields) View.GONE else View.VISIBLE
+            activate.visibility = if (busy) View.GONE else View.VISIBLE
+            cancel.visibility = if (busy) View.VISIBLE else View.GONE
+            return
+        }
         (activate.getChildAt(0) as TextView).text = activateLabel
-        activate.visibility = if (busy || embedded) View.GONE else View.VISIBLE
-        cancel.visibility = if (busy && !embedded) View.VISIBLE else View.GONE
-        manualToggle.visibility = if (busy || embedded) View.GONE else View.VISIBLE
+        activate.visibility = View.GONE
+        cancel.visibility = View.GONE
+        manualToggle.visibility = View.GONE
         if (busy) manualBox.visibility = View.GONE
         forget.visibility = if (paired && !busy) View.VISIBLE else View.GONE
     }
@@ -250,6 +306,11 @@ class PhoneActivationBlock(
         refresh()
     }
 
+    /** Кнопка карточки: все поля пусты - обычная активация (код из уведомления), иначе ручная с введёнными значениями. */
+    private fun onActivateCard() {
+        if (listOf(pairPort, code, connectPort).all { it.text.isNullOrBlank() }) onActivate() else onManual()
+    }
+
     private fun onManual() {
         if (PhoneActivation.busy) return
         val pair = pairPort.text.toString().toIntOrNull() ?: 0
@@ -276,13 +337,14 @@ class PhoneActivationBlock(
         const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
     }
 
-    private fun field(hintRes: Int): EditText = EditText(c).apply {
-        hint = c.getString(hintRes)
+    /** [outlined] - поле карточки «Режима»: рамка на фоне экрана; иначе плашка surf2 (онбординг). */
+    private fun field(hint: String, outlined: Boolean = false): EditText = EditText(c).apply {
+        this.hint = hint
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         setTextColor(c.clr(R.color.on))
         setHintTextColor(c.clr(R.color.on2))
-        background = c.shape(c.clr(R.color.surf2), 14)
-        pad(c, 16, 0, 16, 0)
+        background = if (outlined) c.shape(c.clr(R.color.bg), 12, c.clr(R.color.line), 1) else c.shape(c.clr(R.color.surf2), 14)
+        pad(c, if (outlined) 14 else 16, 0, if (outlined) 14 else 16, 0)
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_NUMBER
         typeface = c.sans(400)

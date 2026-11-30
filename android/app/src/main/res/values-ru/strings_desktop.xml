@@ -50,6 +50,11 @@
     <string name="pa_hint">Активацию нужно повторять после перезагрузки телефона.</string>
     <string name="pa_button">Активировать</string>
     <string name="pa_button_again">Активировать снова</string>
+    <string name="pa_again">Активировать заново</string>
+    <string name="pa_card_title">Активация</string>
+    <string name="pa_card_port_main">Порт сопряжения (5 цифр после : в основном окне)</string>
+    <string name="pa_card_code">Код подключения (6 цифр)</string>
+    <string name="pa_card_port_popup">Порт подключения (5 цифр после : во всплывающем окне)</string>
     <string name="pa_cancel">Отмена</string>
     <string name="pa_manual_toggle">Ввести порт и код вручную</string>
     <string name="pa_manual_hint">Порт и код из окна сопряжения. После сопряжения хватит порта отладки.</string>

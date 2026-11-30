@@ -196,6 +196,21 @@ object WlPolicy {
     /** Стартовать ли бокс по ACL_CONNECTED: не после «Стопа», пока с прошлого ACL-события бокса прошло меньше [BOX_MUTE_GAP_MS]. */
     fun boxAutoStart(muted: Boolean, prevSeenMs: Long, nowMs: Long): Boolean = !muted || nowMs - prevSeenMs >= BOX_MUTE_GAP_MS
 
+    /**
+     * Стартовать ли бокс при открытии приложения: режим BOX, бокс запомнен, сервиса нет ([working] = BridgeService.alive)
+     * и «Стоп» не нажат. Строже ACL: открытие приложения — не новая поездка, «Стоп» не снимает.
+     */
+    fun boxOpenStart(mode: WlMode, boxSet: Boolean, working: Boolean, muted: Boolean): Boolean =
+        mode == WlMode.BOX && boxSet && !working && !muted
+
+    /**
+     * Проверять ли при открытии приложения, что машина рядом по Bluetooth (и ждать её по Wi-Fi): любой режим, кроме BOX
+     * (там [boxOpenStart]), машина выбрана, сервиса нет ([working] = BridgeService.alive), «Стоп» не нажат ([muted]).
+     * Тот же [AclCmd.CAR_AUTO], что и по ACL.
+     */
+    fun carOpenCheck(mode: WlMode, carSet: Boolean, working: Boolean, muted: Boolean): Boolean =
+        mode != WlMode.BOX && carSet && !working && !muted
+
     /** Сохранённую сеть машины ([CarWifi]) просим только в режимах «Wi-Fi машины» и «не выбран». */
     fun useCarWifi(mode: WlMode): Boolean = mode == WlMode.NONE || mode == WlMode.CAR_WIFI
 

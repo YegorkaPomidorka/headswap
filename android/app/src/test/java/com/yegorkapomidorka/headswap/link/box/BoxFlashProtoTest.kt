@@ -1,0 +1,81 @@
+package com.yegorkapomidorka.headswap.link.box
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class BoxFlashProtoTest {
+    @Test fun chunkCountMatchesFlashSh() {
+        assertEquals(148, BoxFlashProto.chunks(BoxFlashProto.HEADSWAP.size))      // 1515520 = ровно 148 * 10240, пустого куска нет
+        assertEquals(148, BoxFlashProto.chunks(BoxFlashProto.STOCK.size))         // последний кусок 2048 Б
+        assertEquals(2, BoxFlashProto.chunks(10241))
+    }
+
+    @Test fun singleChunkRefused() {
+        try {
+            BoxFlashProto.chunks(10240)
+            fail()
+        } catch (_: IllegalArgumentException) {}
+    }
+
+    @Test fun chunkNames() {
+        val md5 = BoxFlashProto.HEADSWAP.md5
+        assertEquals("a.swu.0", BoxFlashProto.chunkName(0, 148, "a.swu", md5))
+        assertEquals("a.swu.1", BoxFlashProto.chunkName(1, 148, "a.swu", md5))
+        assertEquals("a.swu.1", BoxFlashProto.chunkName(146, 148, "a.swu", md5))
+        assertEquals("a.swu:$md5.2", BoxFlashProto.chunkName(147, 148, "a.swu", md5))
+        assertEquals("a.swu.0", BoxFlashProto.chunkName(0, 2, "a.swu", md5))
+        assertEquals("a.swu:$md5.2", BoxFlashProto.chunkName(1, 2, "a.swu", md5))
+    }
+
+    @Test fun multipartBodyExact() {
+        val b = BoxFlashProto.BOUNDARY
+        val body = BoxFlashProto.multipart("x.swu.0", byteArrayOf(1, 2, 3))
+        val expected = ("--$b\r\nContent-Disposition: form-data; name=\"chunk\"; filename=\"x.swu.0\"\r\n" +
+            "Content-Type: application/octet-stream\r\n\r\n").toByteArray() + byteArrayOf(1, 2, 3) + "\r\n--$b--\r\n".toByteArray()
+        assertEquals(expected.toList(), body.toList())
+        assertEquals("multipart/form-data; boundary=$b", BoxFlashProto.CONTENT_TYPE)
+    }
+
+    @Test fun multipartSliceOfBuffer() {
+        val buf = ByteArray(10) { it.toByte() }
+        val body = BoxFlashProto.multipart("f", buf, 2, 3).toList()
+        val i = body.indexOf(2.toByte())
+        assertEquals(listOf<Byte>(2, 3, 4), body.subList(i, i + 3))
+    }
+
+    @Test fun parsesVersion() {
+        val v = BoxFlashProto.parseVersion("system_version: V1.2 \nprotocol_version:3\r\ncustom:Suding\nPlatform : AK3918AN\nmusor\n")
+        assertEquals("V1.2", v["system_version"])
+        assertEquals("AK3918AN", v["platform"])
+        assertEquals(4, v.size)
+        assertTrue(BoxFlashProto.isCompatible(v))
+    }
+
+    @Test fun compatibilityNeedsBoth() {
+        assertFalse(BoxFlashProto.isCompatible(BoxFlashProto.parseVersion("platform:AK3918AN\ncustom:other")))
+        assertFalse(BoxFlashProto.isCompatible(BoxFlashProto.parseVersion("platform:RK3066\ncustom:suding")))
+        assertFalse(BoxFlashProto.isCompatible(BoxFlashProto.parseVersion("custom:suding")))
+        assertFalse(BoxFlashProto.isCompatible(emptyMap()))
+    }
+
+    @Test fun responseChecks() {
+        assertTrue(BoxFlashProto.chunkOk("{\"result\":\"Success\"}"))
+        assertFalse(BoxFlashProto.chunkOk("error"))
+        assertTrue(BoxFlashProto.lastChunkOk("file check SUCCESS"))
+        assertFalse(BoxFlashProto.lastChunkOk("success"))
+        assertTrue(BoxFlashProto.submitOk("success download"))
+        assertFalse(BoxFlashProto.submitOk("success"))
+    }
+
+    @Test fun md5AndUrls() {
+        assertEquals("d41d8cd98f00b204e9800998ecf8427e", BoxFlashProto.md5Hex(ByteArray(0)))
+        assertEquals(
+            "https://github.com/YegorkaPomidorka/headswap/releases/download/smartbox-fw-1/hs-aaonly6.swu",
+            BoxFlashProto.HEADSWAP.url,
+        )
+        assertEquals("http://192.168.1.101/cgi-bin/submition.cgi?filename=a.swu&", BoxFlashProto.submitUrl("a.swu"))
+    }
+}

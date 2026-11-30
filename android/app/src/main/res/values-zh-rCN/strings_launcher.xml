@@ -103,9 +103,10 @@
     <string name="l_set_apps_empty">列表为空</string>
 
     <!-- 设置（手机界面）：模式 / 桌面 -->
-    <string name="l_perm_button">允许电话和通话权限</string>
-    <string name="l_perm_summary">通话、联系人，以及在车机屏幕上接听电话</string>
     <string name="l_perm_granted">已授予所有权限</string>
+    <string name="l_perm_title">通话和联系人</string>
+    <string name="l_perm_sub">在车机屏幕上接听电话</string>
+    <string name="l_perm_allow">允许</string>
     <string name="l_home">主页</string>
     <string name="l_recents">最近任务</string>
     <string name="l_recents_empty">尚未打开过任何应用</string>

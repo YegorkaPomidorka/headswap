@@ -17,6 +17,28 @@ public final class PhoneActivationPolicyTest {
         try { run.run(); fail("Expected rejection"); } catch (IllegalArgumentException expected) { }
     }
 
+    @Test public void autoReactivationNeedsToggleDesktopPairAndCooldown() {
+        long now = 10 * 60_000;
+        assertTrue(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, true, false, false, 0, now));
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(false, true, false, true, false, false, 0, now));
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(true, false, false, true, false, false, 0, now));
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(true, true, true, true, false, false, 0, now));
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, false, false, false, 0, now));
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, true, true, false, 0, now));
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, true, false, true, 0, now));
+        // the restarted app must not try again right away: a failing attempt would loop
+        assertFalse(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, true, false, false, now - 60_000, now));
+        assertTrue(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, true, false, false, now - PhoneActivationPolicy.AUTO_COOLDOWN_MS, now));
+        assertTrue(PhoneActivationPolicy.shouldAutoReactivate(true, true, false, true, false, false, now + 60_000, now));
+    }
+
+    @Test public void autoPortsAreSavedThenFixedThenCurrentWithoutRepeats() {
+        assertArrayEquals(new int[] { 41234, 5555, 37000 }, PhoneActivationPolicy.autoPorts(41234, 37000));
+        assertArrayEquals(new int[] { 5555, 37000 }, PhoneActivationPolicy.autoPorts(5555, 37000));
+        assertArrayEquals(new int[] { 5555 }, PhoneActivationPolicy.autoPorts(0, 0));
+        assertArrayEquals(new int[] { 41234, 5555 }, PhoneActivationPolicy.autoPorts(41234, 41234));
+    }
+
     @Test public void dispatchCarriesPackageTokenAndAudioFromTheArguments() {
         String command = PhoneActivationPolicy.dispatchCommand(APK, options(false), NONCE);
         assertTrue(command, command.contains("--package " + APP + " --token " + TOKEN + " </dev/null"));
