@@ -8,8 +8,8 @@ import org.junit.Test
 class WlScreenLogicTest {
     private fun screen(
         mode: WlMode, stage: WlStage = WlStage.OFF, choosing: Boolean = false, device: Boolean = false,
-        net: Boolean = false, bt: Boolean = false, hotspot: Boolean = false,
-    ) = WlScreenLogic.screen(mode, choosing, stage, device, net, bt, hotspot)
+        net: Boolean = false, bt: Boolean = false, hotspot: Boolean = false, flashed: Boolean = false,
+    ) = WlScreenLogic.screen(mode, choosing, stage, device, net, bt, hotspot, flashed)
 
     @Test
     fun chooseWhenNoModeOrChanging() {
@@ -66,7 +66,7 @@ class WlScreenLogicTest {
 
     @Test
     fun boxFlow() {
-        assertEquals(WlMain.PICK_BOX, screen(WlMode.BOX).main)
+        assertEquals(WlMain.PICK_BOX, screen(WlMode.BOX, flashed = true).main)
         val idle = screen(WlMode.BOX, device = true)
         assertEquals(WlKind.BOX_WAIT, idle.kind)
         assertFalse(idle.stop)
@@ -84,6 +84,32 @@ class WlScreenLogicTest {
         assertEquals(WlStepState.ERROR, stuck.steps[1].second)
         assertEquals(WlMain.OPEN_WIFI, stuck.main)
         assertTrue(stuck.stop)
+    }
+
+    @Test
+    fun boxRowsAbc() {
+        // А: не прошит, бокс не выбран
+        val a = screen(WlMode.BOX)
+        assertEquals(WlKind.SETUP, a.kind)
+        assertEquals(WlMain.FLASH_BOX, a.main)
+        assertEquals(WlSecondary.ALREADY_FLASHED, a.secondary)
+        assertFalse(a.flashedRow)
+        // Б: прошит, не выбран
+        val b = screen(WlMode.BOX, flashed = true)
+        assertEquals(WlKind.SETUP, b.kind)
+        assertEquals(WlMain.PICK_BOX, b.main)
+        assertEquals(WlSecondary.RESTORE_STOCK, b.secondary)
+        assertTrue(b.flashedRow)
+        // В: выбран, как раньше, без обводной кнопки и строки «прошит»
+        for (f in listOf(false, true)) {
+            val c = screen(WlMode.BOX, device = true, flashed = f)
+            assertEquals(WlKind.BOX_WAIT, c.kind)
+            assertEquals(WlSecondary.NONE, c.secondary)
+            assertFalse(c.flashedRow)
+        }
+        // прошитость важна только в режиме BOX
+        assertEquals(WlSecondary.NONE, screen(WlMode.P2P, flashed = true).secondary)
+        assertEquals(WlMain.PICK_CAR, screen(WlMode.P2P, flashed = true).main)
     }
 
     @Test

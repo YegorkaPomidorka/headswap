@@ -19,6 +19,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -64,6 +65,7 @@ import com.yegorkapomidorka.headswap.dex.VdmHostRestart
 import com.yegorkapomidorka.headswap.dex.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
+import com.yegorkapomidorka.headswap.link.box.BoxFlasher
 import com.yegorkapomidorka.headswap.link.car.CarNetwork
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.car.CarProfile
@@ -75,6 +77,7 @@ import com.yegorkapomidorka.headswap.link.car.WlMode
 import com.yegorkapomidorka.headswap.link.car.WlModePrefs
 import com.yegorkapomidorka.headswap.link.car.WlScreen
 import com.yegorkapomidorka.headswap.link.car.WlScreenLogic
+import com.yegorkapomidorka.headswap.link.car.WlSecondary
 import com.yegorkapomidorka.headswap.link.car.WlStage
 import com.yegorkapomidorka.headswap.link.car.WlStep
 import com.yegorkapomidorka.headswap.link.car.WlStepState
@@ -475,6 +478,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var wlBtAt = 0L
     private var wlHotspotUp = false
     private var wlHotspotAt = 0L
+    /** Запрос разрешений был от «Прошить бокс» / «Вернуть заводскую»; это цель прошивки. */
+    private var wlAwaitingFlash: BoxFlasher.Target? = null
+    private var wlKeepOn = false
     private var callsRow: ToggleRow? = null
     private var callsAwaitingPermission = false
     private var wlCwSsid: EditText? = null
@@ -521,6 +527,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     override fun onHide() {
         resPopup?.dismiss()
         musicPopup?.dismiss()
+        keepScreenOn(false)
     }
 
     override fun tick() {
@@ -548,6 +555,10 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             wlAwaitingBox = false
             startBoxService()           // при частичном отказе всё равно пробуем — упадёт с понятным логом
         }
+        wlAwaitingFlash?.let {
+            wlAwaitingFlash = null
+            if (flashPermissions().isEmpty()) BoxFlasher.start(ctx, it) else wlNoPermission = true
+        }
         refreshWireless()
     }
 
@@ -570,6 +581,19 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val warn: String,
         val noPermission: Boolean,
         val result: Boolean,
+        /** Имя прошитого бокса для строки «Бокс прошит · имя»; null - неизвестно. */
+        val flashedName: String?,
+        /** Прошивальщик идёт (или показывает итог): вместо шагов настройки рисуем его карточку. */
+        val fl: FlView?,
+    )
+
+    /** Что прошивальщик показывает: смена любого поля - перерисовка. */
+    private data class FlView(
+        val step: BoxFlasher.Step,
+        val progress: Int,
+        val target: BoxFlasher.Target,
+        val boxName: String?,
+        val wrong: Map<String, String>?,
     )
 
     private fun refreshWireless() {
@@ -603,7 +627,14 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 wlHotspotUp = HotspotDetect.isUp(c)
             }
         }
-        val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp)
+        if (BoxFlasher.step == BoxFlasher.Step.DONE) BoxFlasher.reset()      // итог - сам экран: ряд «прошит» (после отката - «не прошит»)
+        val prefs = WlModePrefs(c)
+        val fl = if (mode == WlMode.BOX && BoxFlasher.step != BoxFlasher.Step.IDLE) {
+            FlView(BoxFlasher.step, BoxFlasher.progress, BoxFlasher.target, BoxFlasher.boxName, BoxFlasher.wrong)
+        } else null
+        keepScreenOn(BoxFlasher.busy)
+        val flashed = mode == WlMode.BOX && prefs.flashed()
+        val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp, flashed)
         val warn = when {
             (mode != WlMode.P2P && mode != WlMode.BOX) || s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
             !CarPairing.available(c) -> c.getString(R.string.wl_car_unavailable)
@@ -618,6 +649,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val v = WlView(
             s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
+            prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
         )
         if (v == wlShown) return
         wlShown = v
@@ -637,8 +669,16 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             buildChoose(root, s.mode)
             return
         }
-        root.addView(modeRow(s.mode), lp(MATCH, WRAP).margins(c, 0, 8, 0, 0))
-        if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode), lp(MATCH, WRAP))
+        val fl = v.fl
+        root.addView(modeRow(s.mode, locked = BoxFlasher.busy), lp(MATCH, WRAP).margins(c, 0, 8, 0, 0))
+        if (fl != null) {
+            buildFlasher(root, fl)
+            return
+        }
+        if (s.flashedRow) {
+            root.addView(okRow(v.flashedName?.let { c.getString(R.string.wl_row_flashed, it) } ?: c.getString(R.string.wl_row_flashed_noname)), lp(MATCH, WRAP))
+        }
+        if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode, s.flashedRow), lp(MATCH, WRAP))
         if (s.deviceRow) root.addView(deviceRow(s.mode, v.name), lp(MATCH, WRAP))
         if (s.mode == WlMode.CAR_WIFI && (s.kind == WlKind.SETUP || v.result)) {
             root.addView(c.text(wlCwResultText, 13f, 400, c.clr(wlCwResultColor)).apply {
@@ -655,6 +695,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlMain.NONE -> null
             WlMain.PICK_CAR -> R.string.wl_car_pick
             WlMain.PICK_BOX -> R.string.wl_box_pick
+            WlMain.FLASH_BOX -> R.string.wl_box_flash
             WlMain.SAVE_NET -> R.string.wl_cw_save
             WlMain.WAIT_WIFI -> R.string.wl_start
             WlMain.CONNECT_BOX -> R.string.wl_btn_connect
@@ -666,7 +707,19 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(c.primaryButton(c.getString(label), heightDp = 60, sp = 17f).apply { setOnClickListener { onWlMain(s.main) } },
                 lp(MATCH, c.dp(60)))
         }
+        val secondary = when (s.secondary) {
+            WlSecondary.NONE -> null
+            WlSecondary.ALREADY_FLASHED -> R.string.wl_box_already
+            WlSecondary.RESTORE_STOCK -> R.string.wl_box_restore
+        }
+        if (secondary != null) {
+            root.addView(c.outlineButton(c.getString(secondary), heightDp = 60, sp = 17f).apply { setOnClickListener { onWlSecondary(s.secondary) } },
+                lp(MATCH, c.dp(60)))
+        }
         if (v.warn.isNotEmpty()) root.addView(c.text(v.warn, 13f, 400, c.clr(R.color.warn)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
+        if (v.noPermission && (s.main == WlMain.FLASH_BOX || s.secondary == WlSecondary.RESTORE_STOCK)) {
+            root.addView(c.text(c.getString(R.string.fl_no_permission), 13f, 400, c.clr(R.color.warn)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
+        }
         if (v.noPermission && s.main == WlMain.WAIT_WIFI) {
             root.addView(c.text(c.getString(R.string.wl_no_permission), 13f, 400, c.clr(R.color.warn)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
         }
@@ -715,27 +768,29 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     /** Верхняя строка «Способ подключения · название · Сменить». */
-    private fun modeRow(mode: WlMode): View {
+    private fun modeRow(mode: WlMode, locked: Boolean = false): View {
         val c = ctx
         return c.hbox(14).apply {
             background = c.rippleBg(wlCard(), 20)
             minimumHeight = c.dp(68)
             pad(c, 16, 10, 16, 10)
-            isClickable = true
-            setOnClickListener {
-                wlChoosing = true
-                refreshWireless()
+            if (!locked) {
+                isClickable = true
+                setOnClickListener {
+                    wlChoosing = true
+                    refreshWireless()
+                }
             }
             addView(c.vbox(2).apply {
                 addView(c.text(c.getString(R.string.wl_mode_label), 13f, 400, c.clr(R.color.on2)))
                 addView(c.text(c.getString(wlModeName(mode)), 17f, 600))
             }, lp(0, WRAP, 1f))
-            addView(c.text(c.getString(R.string.wl_change), 14f, 600, c.clr(R.color.acc)))
+            if (!locked) addView(c.text(c.getString(R.string.wl_change), 14f, 600, c.clr(R.color.acc)))
         }
     }
 
     /** «Настройте один раз»: шаги по способам, для Wi-Fi машины - два поля. */
-    private fun setupCard(mode: WlMode): View {
+    private fun setupCard(mode: WlMode, flashed: Boolean = false): View {
         val c = ctx
         val card = c.vbox(16).apply {
             background = wlCard()
@@ -757,7 +812,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val steps = when (mode) {
             WlMode.P2P -> listOf(R.string.wl_p2p_s1, R.string.wl_p2p_s2, R.string.wl_p2p_s3)
             WlMode.HOTSPOT -> listOf(R.string.wl_hs_s1, R.string.wl_hs_s2)
-            else -> listOf(R.string.wl_box_s1, R.string.wl_box_s2, R.string.wl_box_s4)   // в Wi-Fi бокса приложение входит само
+            // в Wi-Fi бокса приложение входит само; у прошитого бокс уже вставлен, «Прошейте» не нужно
+            else -> if (flashed) listOf(R.string.wl_box_s2, R.string.wl_box_s4)
+            else listOf(R.string.wl_box_s1, R.string.wl_box_sflash, R.string.wl_box_s2, R.string.wl_box_s4)
         }
         card.addView(c.vbox(14).apply {
             steps.forEachIndexed { i, res ->
@@ -773,6 +830,21 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             }
         })
         return card
+    }
+
+    /** Строка с зелёной галкой и текстом, без действий. */
+    private fun okRow(text: String): View {
+        val c = ctx
+        return c.hbox(12).apply {
+            background = wlCard()
+            minimumHeight = c.dp(56)
+            pad(c, 16, 10, 16, 10)
+            addView(wlCircle(28, R.color.okc, R.drawable.ic_check, 16, R.color.ok))
+            addView(c.text(text, 17f, 600).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, lp(0, WRAP, 1f))
+        }
     }
 
     /** «Машина/Сеть/Бокс запомнены · имя · Забыть». */
@@ -859,6 +931,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             step == WlStep.WIFI_BOX -> deviceName
             else -> null
         }
+        return stepRowOf(c.getString(label), state, right)
+    }
+
+    /** Ступенька с готовым текстом: кружок состояния, подпись, справа (по желанию) предупреждение. */
+    private fun stepRowOf(label: String, state: WlStepState, right: String?): View {
+        val c = ctx
         val icon: View = when (state) {
             WlStepState.DONE -> wlCircle(24, R.color.okc, R.drawable.ic_check, 14, R.color.ok)
             WlStepState.ACTIVE -> WlRing(c).apply { layoutParams = LinearLayout.LayoutParams(c.dp(24), c.dp(24)) }
@@ -883,7 +961,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         return c.hbox(12).apply {
             minimumHeight = c.dp(36)
             addView(icon)
-            addView(c.text(c.getString(label), 15f, if (state == WlStepState.ACTIVE || state == WlStepState.ERROR) 600 else 500, c.clr(color)), lp(0, WRAP, 1f))
+            addView(c.text(label, 15f, if (state == WlStepState.ACTIVE || state == WlStepState.ERROR) 600 else 500, c.clr(color)), lp(0, WRAP, 1f))
             if (right != null) addView(c.text(right, 13f, 400, c.clr(R.color.warn)).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -912,12 +990,24 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 wlPickingBox = true
                 onCarPick()
             }
+            WlMain.FLASH_BOX -> onFlashStart(BoxFlasher.Target.HEADSWAP)
             WlMain.SAVE_NET -> onCarWifiSave()
             WlMain.WAIT_WIFI -> onWirelessStart()
             WlMain.CONNECT_BOX -> onBoxStart()
             WlMain.HOTSPOT_ON -> DiagActions.run(host, "hotspot")
             WlMain.OPEN_WIFI -> DiagActions.run(host, "wifi")
             WlMain.NONE -> {}
+        }
+    }
+
+    private fun onWlSecondary(m: WlSecondary) {
+        when (m) {
+            WlSecondary.ALREADY_FLASHED -> {
+                WlModePrefs(ctx).boxFlashed = true      // через веб прошитость не узнать: верим человеку
+                refreshWireless()
+            }
+            WlSecondary.RESTORE_STOCK -> onFlashStart(BoxFlasher.Target.STOCK)
+            WlSecondary.NONE -> {}
         }
     }
 
@@ -930,6 +1020,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val prefs = WlModePrefs(ctx)
         if (m != prefs.mode) {
             stopIfRunning()
+            BoxFlasher.cancel()
             prefs.set(m)
             wlPickingBox = false
             wlCwResultText = ""
@@ -1088,6 +1179,157 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             return
         }
         startBoxService()
+    }
+
+    /** Разрешения прошивки: вход в Wi-Fi бокса и локальная сеть (панель на 192.168.1.101); Bluetooth не нужен. */
+    private fun flashPermissions(): List<String> {
+        val ask = ArrayList<String>()
+        if (Build.VERSION.SDK_INT >= 37 && NetProbe.localNetworkGranted(ctx) != "granted") ask += Manifest.permission.ACCESS_LOCAL_NETWORK
+        val wifi = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
+        if (ctx.checkSelfPermission(wifi) != PackageManager.PERMISSION_GRANTED) {
+            ask += wifi
+            if (wifi == Manifest.permission.ACCESS_FINE_LOCATION) ask += Manifest.permission.ACCESS_COARSE_LOCATION
+        }
+        return ask
+    }
+
+    private fun onFlashStart(target: BoxFlasher.Target) {
+        AppLog.i("прошивка бокса из настроек: $target")
+        wlNoPermission = false
+        stopIfRunning()      // мост бокса дерётся за ту же сеть
+        val ask = flashPermissions()
+        if (ask.isNotEmpty()) {
+            wlAwaitingFlash = target
+            host.requestPermissions(ask.toTypedArray(), REQ_LOCAL_NETWORK)
+            return
+        }
+        BoxFlasher.start(ctx, target)
+        refreshWireless()
+    }
+
+    private fun keepScreenOn(on: Boolean) {
+        if (on == wlKeepOn) return
+        wlKeepOn = on
+        val w = host.window
+        if (on) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    // --- карточка прошивальщика ---
+
+    private fun buildFlasher(root: LinearLayout, fl: FlView) {
+        val c = ctx
+        val stock = fl.target == BoxFlasher.Target.STOCK
+        val found = fl.boxName?.let { c.getString(R.string.fl_found, it) } ?: c.getString(R.string.fl_found_noname)
+        fun button(label: Int, main: Boolean, action: () -> Unit) {
+            val b = if (main) c.primaryButton(c.getString(label), heightDp = 60, sp = 17f) else c.outlineButton(c.getString(label), heightDp = 60, sp = 17f)
+            root.addView(b.apply { setOnClickListener { action(); refreshWireless() } }, lp(MATCH, c.dp(60)))
+        }
+        fun cancel() = button(R.string.act_cancel, false) { BoxFlasher.cancel() }
+        fun failCard(title: Int, sub: Int) = root.addView(flCard(R.color.warn, c.getString(title), c.getString(sub)), lp(MATCH, WRAP))
+        when (fl.step) {
+            BoxFlasher.Step.DOWNLOAD, BoxFlasher.Step.JOIN -> {
+                val dl = fl.step == BoxFlasher.Step.DOWNLOAD
+                root.addView(flCard(R.color.pri, c.getString(R.string.fl_t_search), c.getString(R.string.fl_t_search_sub)).apply {
+                    addView(c.vbox(4).apply {
+                        addView(stepRowOf(c.getString(R.string.fl_st_downloaded), if (dl) WlStepState.ACTIVE else WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_join), if (dl) WlStepState.WAIT else WlStepState.ACTIVE, null))
+                    })
+                }, lp(MATCH, WRAP))
+                cancel()
+            }
+            BoxFlasher.Step.CONFIRM -> {
+                root.addView(okRow(found), lp(MATCH, WRAP))
+                root.addView(
+                    flCard(
+                        R.color.pri,
+                        c.getString(if (stock) R.string.fl_t_confirm_stock else R.string.fl_t_confirm),
+                        c.getString(if (stock) R.string.fl_confirm_stock_sub else R.string.fl_confirm_sub),
+                    ),
+                    lp(MATCH, WRAP),
+                )
+                button(if (stock) R.string.fl_btn_restore else R.string.fl_btn_flash, true) { BoxFlasher.confirm() }
+                cancel()
+            }
+            BoxFlasher.Step.UPLOAD, BoxFlasher.Step.INSTALL, BoxFlasher.Step.REBOOT -> {
+                val up = fl.step == BoxFlasher.Step.UPLOAD
+                val inst = fl.step == BoxFlasher.Step.INSTALL
+                root.addView(okRow(found), lp(MATCH, WRAP))
+                root.addView(flCard(R.color.pri, c.getString(R.string.fl_t_flashing), c.getString(R.string.fl_flashing_sub)).apply {
+                    addView(c.hbox().apply {
+                        background = c.shape(c.clr(R.color.surf2), 4)
+                        weightSum = 100f
+                        addView(View(c).apply { background = c.shape(c.clr(R.color.pri), 4) }, lp(0, c.dp(8), fl.progress.toFloat()))
+                        addView(View(c), lp(0, c.dp(8), (100 - fl.progress).toFloat()))
+                    }, lp(MATCH, c.dp(8)))
+                    addView(c.vbox(4).apply {
+                        addView(stepRowOf(c.getString(R.string.fl_st_downloaded), WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_upload, fl.progress), if (up) WlStepState.ACTIVE else WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_install), if (up) WlStepState.WAIT else if (inst) WlStepState.ACTIVE else WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_reboot), if (up || inst) WlStepState.WAIT else WlStepState.ACTIVE, null))
+                    })
+                }, lp(MATCH, WRAP))
+            }
+            BoxFlasher.Step.FAIL_UPLOAD -> {
+                failCard(R.string.fl_t_fail_upload, R.string.fl_fail_upload_sub)
+                button(R.string.fl_btn_retry, true) { BoxFlasher.retry() }
+                cancel()
+            }
+            BoxFlasher.Step.FAIL_NET -> {
+                failCard(R.string.fl_t_fail_net, R.string.fl_fail_net_sub)
+                button(R.string.fl_btn_retry, true) { BoxFlasher.retry() }
+                cancel()
+            }
+            BoxFlasher.Step.WRONG -> {
+                root.addView(flCard(R.color.warn, c.getString(R.string.fl_t_wrong), c.getString(R.string.fl_wrong_sub)).apply {
+                    addView(wrongTable(fl))
+                }, lp(MATCH, WRAP))
+                button(R.string.fl_btn_close, false) { BoxFlasher.reset() }
+            }
+            BoxFlasher.Step.LOST -> {
+                failCard(R.string.fl_t_lost, R.string.fl_lost_sub)
+                button(R.string.fl_btn_recheck, true) { BoxFlasher.recheck() }
+                cancel()
+            }
+            BoxFlasher.Step.IDLE, BoxFlasher.Step.DONE -> {}
+        }
+    }
+
+    /** Карточка прошивальщика: точка и заголовок, подсказка; ступеньки и прочее дописывает вызывающий. */
+    private fun flCard(dot: Int, title: String, sub: String): LinearLayout {
+        val c = ctx
+        return c.vbox(14).apply {
+            background = wlCard()
+            pad(c, 16, 16, 16, 16)
+            addView(c.vbox(4).apply {
+                addView(c.hbox(12).apply {
+                    addView(View(c).apply { background = c.oval(c.clr(dot)) }, LinearLayout.LayoutParams(c.dp(12), c.dp(12)))
+                    addView(c.text(title, 20f, 600))
+                })
+                addView(c.text(sub, 14f, 400, c.clr(R.color.on2)))
+            })
+        }
+    }
+
+    /** «Нужен / Этот бокс» по строкам Чип, Прошивка, Версия, Wi-Fi. Пустое - «не отвечает». */
+    private fun wrongTable(fl: FlView): View {
+        val c = ctx
+        val w = fl.wrong.orEmpty()
+        val none = c.getString(R.string.fl_no_answer)
+        fun row(label: String, need: String, have: String?, check: Boolean, header: Boolean = false) = c.hbox(8).apply {
+            minimumHeight = c.dp(32)
+            val bad = check && !need.equals(have, true)
+            val col = if (header) R.color.on2 else R.color.on
+            addView(c.text(label, 14f, 500, c.clr(R.color.on2)), lp(0, WRAP, 0.8f))
+            addView(c.text(need, 14f, if (header) 500 else 600, c.clr(col)), lp(0, WRAP, 1f))
+            addView(c.text(if (header) have.orEmpty() else have?.takeIf { it.isNotEmpty() } ?: none, 14f, if (header) 500 else 600, c.clr(if (bad || (!header && have.isNullOrEmpty())) R.color.warn else col)), lp(0, WRAP, 1.2f))
+        }
+        return c.vbox(2).apply {
+            addView(row("", c.getString(R.string.fl_col_need), c.getString(R.string.fl_col_this), false, header = true))
+            addView(row(c.getString(R.string.fl_row_chip), "AK3918AN", w["platform"], true))
+            addView(row(c.getString(R.string.fl_row_fw), "Suding", w["custom"], true))
+            addView(row(c.getString(R.string.fl_row_ver), "—", w["system_version"], false))
+            addView(row(c.getString(R.string.fl_row_wifi), "—", fl.boxName, false))
+        }
     }
 
     private fun startBoxService() {

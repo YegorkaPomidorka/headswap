@@ -19,6 +19,22 @@ class WlModePrefs(ctx: Context) {
         get() = sp.getLong("boxSeenMs", 0L)
         set(v) { sp.edit().putLong("boxSeenMs", v).apply() }
 
+    /** Бокс прошит нашей прошивкой ([com.yegorkapomidorka.headswap.link.box.BoxFlasher] или «Бокс уже прошит»). Ни «Забыть», ни смена режима его не сбрасывают. */
+    var boxFlashed: Boolean
+        get() = sp.getBoolean("boxFlashed", false)
+        set(v) { sp.edit().putBoolean("boxFlashed", v).apply() }
+
+    /** Имя Wi-Fi бокса при прошивке; null - неизвестно (отметили вручную). */
+    var boxFlashedName: String?
+        get() = sp.getString("boxFlashedName", null)
+        set(v) { sp.edit().putString("boxFlashedName", v).apply() }
+
+    /** «Запомнен ⇒ прошит»: через веб прошитость не узнать, а запомненный в режиме BOX бокс уже работал с Headswap. */
+    fun flashed(): Boolean {
+        if (!boxFlashed && mode == WlMode.BOX && CarProfile(app).isSet) boxFlashed = true
+        return boxFlashed
+    }
+
     /**
      * Сменить режим. Переход между BOX и остальными забывает устройство из [CarProfile] ([CarPairing.forget]): MAC бокса
      * не должен считаться машиной и наоборот. Идущий сервис не трогает: остановить его - дело вызывающего (ACTION_STOP).
