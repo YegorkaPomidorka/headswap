@@ -87,7 +87,7 @@
     <string name="set_car_make">Марка автомобиля</string>
     <string name="set_car_make_default">Без марки (видео и YouTube через Fermata работают)</string>
     <string name="set_car_make_default_short">Без марки</string>
-    <string name="set_car_make_sub">Логотип на кнопке выхода. С маркой AA прячет видеоприложения</string>
+    <string name="set_car_make_sub">Логотип на кнопку выхода АА. Если выбрана марка, то АА спрячет неофициальные приложения!</string>
 
     <string name="set_mic">Микрофон</string>
     <string name="mic_car_title">Машина</string>

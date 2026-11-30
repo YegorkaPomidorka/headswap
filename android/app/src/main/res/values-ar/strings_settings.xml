@@ -82,7 +82,7 @@
     <string name="set_car_make">ماركة السيارة</string>
     <string name="set_car_make_default">بلا ماركة (يعمل الفيديو وYouTube عبر Fermata)</string>
     <string name="set_car_make_default_short">بلا ماركة</string>
-    <string name="set_car_make_sub">الشعار على زر الخروج. مع تحديد ماركة يخفي AA تطبيقات الفيديو</string>
+    <string name="set_car_make_sub">شعار زر الخروج من AA. عند اختيار ماركة يخفي AA التطبيقات غير الرسمية!</string>
 
     <string name="set_mic">الميكروفون</string>
     <string name="mic_car_title">السيارة</string>
