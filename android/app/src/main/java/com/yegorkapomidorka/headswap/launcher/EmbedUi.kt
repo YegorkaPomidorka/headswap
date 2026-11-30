@@ -110,14 +110,12 @@ fun EmbedLayers() {
 
     val navShown = navKey != null &&
         (area == Area.Navigator || (area == Area.Home && CardView.NAVIGATOR in listOf(tiles.big, tiles.small)))
-    // подпись окна навигатора в углу карточки (макет v2); на весь экран не нужна, у своего хоста там карточка прибытия
-    val navPkg = model.navigatorPkg
-    val navTag = if (area != Area.Navigator && navPkg != null && !carNav) remember(navPkg) { LauncherModel.packageLabel(navPkg) } else null
+    // без подписи приложения в углу: в 2:1/1:2 она закрывала кнопки навигатора (крестик Яндекс Карт)
     // плашка навигатора живая, как плашка-приложение: касания идут в карту, на весь экран - кнопкой навигации
     // на рейке или шайбой (Егор 11.11, h1045)
     EmbedLayer(EmbedHost.nav, navTarget, shown = navShown, interactive = true,
         rounded = area != Area.Navigator, background = LocalPalette.current.mapBg,
-        starting = stringResource(R.string.l_nav_starting), onCardTap = null, tag = navTag,
+        starting = stringResource(R.string.l_nav_starting), onCardTap = null,
         crop = navCrop, buffer = if (carNav && areaRect != null) areaRect.width.roundToInt() to areaRect.height.roundToInt() else null)
     if (appKey != null) {
         if (tileOnHome) {
@@ -179,7 +177,7 @@ private val OFFSCREEN = IntOffset(-100_000, -100_000)
 @Composable
 internal fun EmbedLayer(
     slot: EmbedSlot, target: Rect?, shown: Boolean, interactive: Boolean, rounded: Boolean, background: Color,
-    starting: String, onCardTap: (() -> Unit)?, tag: String? = null,
+    starting: String, onCardTap: (() -> Unit)?,
     /** Буфер текстуры [buffer] (px) больше окна: показать его часть [crop] 1:1; crop null - буфер на всё окно. */
     crop: CarBox? = null, buffer: Pair<Int, Int>? = null,
     /**
@@ -256,14 +254,6 @@ internal fun EmbedLayer(
             } else if (onCardTap != null && !interactive) {
                 // карточка навигатора: тап разворачивает окно, касания в приложение не идут
                 Pressable(Modifier.fillMaxSize(), onTap = onCardTap) {}
-            }
-            if (tag != null && status == EmbedStatus.READY) {
-                // подпись без обработки касаний: тап проходит к карточке под ней
-                Box(
-                    Modifier.align(Alignment.BottomStart).padding(start = m.dp(m.spec.g8), bottom = m.dp(m.spec.g8))
-                        .clip(RoundedCornerShape(m.dp(m.spec.radius))).background(LocalPalette.current.tagBg)
-                        .padding(horizontal = m.dp(m.spec.g8), vertical = m.dp(m.spec.b4)),
-                ) { Txt(tag, m.spec.tag, color = Pal.SEC2) }
             }
         }
     }
