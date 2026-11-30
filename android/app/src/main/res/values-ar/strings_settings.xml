@@ -80,8 +80,7 @@
     <string name="set_cert">شهادة شاشة السيارة</string>
 
     <string name="set_car_make">ماركة السيارة</string>
-    <string name="set_car_make_default">بلا ماركة (يعمل الفيديو وYouTube عبر Fermata)</string>
-    <string name="set_car_make_default_short">بلا ماركة</string>
+    <string name="set_car_make_default">بلا ماركة</string>
     <string name="set_car_make_sub">شعار زر الخروج من AA. عند اختيار ماركة يخفي AA التطبيقات غير الرسمية!</string>
 
     <string name="set_mic">الميكروفون</string>

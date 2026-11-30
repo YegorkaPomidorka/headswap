@@ -80,8 +80,7 @@
     <string name="set_cert">车机证书</string>
 
     <string name="set_car_make">汽车品牌</string>
-    <string name="set_car_make_default">不选品牌（可通过 Fermata 播放视频和 YouTube）</string>
-    <string name="set_car_make_default_short">不选品牌</string>
+    <string name="set_car_make_default">不选品牌</string>
     <string name="set_car_make_sub">AA 退出按钮上的徽标。选择品牌后，AA 会隐藏非官方应用！</string>
 
     <string name="set_mic">麦克风</string>

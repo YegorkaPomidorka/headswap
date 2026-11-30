@@ -85,8 +85,7 @@
     <string name="set_cert">Head unit certificate</string>
 
     <string name="set_car_make">Car make</string>
-    <string name="set_car_make_default">No make (video and YouTube via Fermata work)</string>
-    <string name="set_car_make_default_short">No make</string>
+    <string name="set_car_make_default">No make</string>
     <string name="set_car_make_sub">Logo for the AA exit button. With a make selected, AA hides unofficial apps!</string>
 
     <string name="set_mic">Microphone</string>

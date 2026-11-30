@@ -409,12 +409,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private val langRows = LinkedHashMap<String, RadioRow>()
     private val themeRows = LinkedHashMap<String, RadioRow>()
     private val micRows = HashMap<MicMode, RadioRow>()
-    private var musicField: LinearLayout? = null
-    private var musicValue: TextView? = null
-    private var musicChevron: ImageView? = null
-    private var musicPopup: PopupWindow? = null
+    private var musicPick: PickField? = null
     private val navChannelRows = LinkedHashMap<NavChannel, RadioRow>()
-    private var makeValue: TextView? = null
+    private var makePick: PickField? = null
     private var modeSeg: Segmented? = null
     private var actHost: LinearLayout? = null
     /** Приложения для просмотра видео: видны в режиме Android Auto. */
@@ -523,7 +520,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     override fun onHide() {
         resPopup?.dismiss()
-        musicPopup?.dismiss()
+        musicPick?.dismiss()
+        makePick?.dismiss()
         keepScreenOn(false)
     }
 
@@ -1804,6 +1802,15 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             }, lp(MATCH, WRAP))
             for (m in modes) list.addView(resRow(m, m == selected), lp(MATCH, WRAP).margins(c, 6, 0, 6, 0))
         }
+        resPopup = openDropdown(anchor, resChevron, list) { resPopup = null }
+    }
+
+    /**
+     * Выпадающий список под полем шириной поля: рамка pri и шеврон вверх, пока открыт; не влезает по высоте - прокрутка.
+     * Общее для «Разрешения видео», «Частоты музыки» и «Марки автомобиля».
+     */
+    private fun openDropdown(anchor: View, chevron: View?, list: View, onClosed: () -> Unit): PopupWindow {
+        val c = ctx
         val content = c.vbox().apply {
             background = c.shape(c.clr(R.color.surf2), 16)
             clipToOutline = true
@@ -1823,13 +1830,13 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             elevation = c.dp(8).toFloat()
             isOutsideTouchable = true
             setOnDismissListener {
-                resPopup = null
-                setResFieldOpen(false)
+                onClosed()
+                setFieldOpen(anchor, chevron, false)
             }
         }
-        resPopup = pw
-        setResFieldOpen(true)
+        setFieldOpen(anchor, chevron, true)
         pw.showAsDropDown(anchor, 0, gap)
+        return pw
     }
 
     /** Строка списка: разрешение и пропорция слева, машины или описание справа; недоступная в режиме - затемнена и не нажимается. */
@@ -2016,7 +2023,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshNavChannel()
 
         body.addView(c.sectionTitle(c.getString(R.string.set_music_rate)))
-        body.addView(musicRateField(), lp(MATCH, WRAP))
+        body.addView(musicRateField().view, lp(MATCH, WRAP))
         note(c.getString(R.string.set_music_rate_note))
         refreshMusicRate()
 
@@ -2102,69 +2109,72 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     private fun refreshMusicRate() {
-        musicValue?.text = ctx.getString(aa.musicRate.titleRes)
+        musicPick?.value?.text = ctx.getString(aa.musicRate.titleRes)
     }
 
-    /** Поле «Частота музыки»: текущее значение, по нажатию - выпадающий список под полем (как у разрешения видео). */
-    private fun musicRateField(): View {
-        val c = ctx
+    /**
+     * Поле-выпадашка: значение и шеврон, по нажатию список под полем шириной поля (выбранная строка отмечена, как у
+     * разрешения видео). Общее для «Частоты музыки» и «Марки автомобиля».
+     */
+    private inner class PickField(
+        desc: String,
+        private val labels: () -> List<String>,
+        private val selected: () -> Int,
+        private val onPick: (Int) -> Unit,
+    ) {
+        private val c = ctx
         val value = c.text("", 17f, 500)
-        val chevron = c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2))
-        musicValue = value
-        musicChevron = chevron
-        val field = c.hbox(12).apply {
+        private val chevron = c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2))
+        private var popup: PopupWindow? = null
+        val view: LinearLayout = c.hbox(12).apply {
             minimumHeight = c.dp(60)
             pad(c, 16, 12, 14, 12)
             isClickable = true
             isFocusable = true
-            contentDescription = c.getString(R.string.set_music_rate)
+            contentDescription = desc
             addView(value, lp(0, WRAP, 1f))
             addView(chevron)
-            setOnClickListener { showMusicRatePopup() }
+            setOnClickListener { show() }
         }
-        musicField = field
-        setFieldOpen(field, chevron, false)
-        return field
+
+        init {
+            setFieldOpen(view, chevron, false)
+        }
+
+        fun dismiss() {
+            popup?.dismiss()
+        }
+
+        private fun show() {
+            if (popup != null) return
+            val list = c.vbox().apply { pad(c, 6, 6, 6, 6) }
+            val sel = selected()
+            for ((i, label) in labels().withIndex()) {
+                val on = i == sel
+                val fg = c.clr(if (on) R.color.onpric else R.color.on)
+                list.addView(c.hbox(12).apply {
+                    minimumHeight = c.dp(56)
+                    pad(c, 10, 8, 10, 8)
+                    background = c.rippleBg(if (on) c.shape(c.clr(R.color.pric), 12) else null, 12)
+                    isClickable = true
+                    addView(c.text(label, 16f, 600, fg), lp(0, WRAP, 1f))
+                    if (on) addView(c.icon(R.drawable.ic_check, 20, fg))
+                    setOnClickListener {
+                        popup?.dismiss()
+                        onPick(i)
+                    }
+                }, lp(MATCH, WRAP))
+            }
+            popup = openDropdown(view, chevron, list) { popup = null }
+        }
     }
 
-    private fun showMusicRatePopup() {
-        val anchor = musicField ?: return
-        if (musicPopup != null) return
-        val c = ctx
-        val list = c.vbox().apply { pad(c, 6, 6, 6, 6) }
-        for (r in MusicRate.values()) {
-            val selected = r == aa.musicRate
-            val fg = c.clr(if (selected) R.color.onpric else R.color.on)
-            list.addView(c.hbox(12).apply {
-                minimumHeight = c.dp(56)
-                pad(c, 10, 8, 10, 8)
-                background = c.rippleBg(if (selected) c.shape(c.clr(R.color.pric), 12) else null, 12)
-                isClickable = true
-                addView(c.text(c.getString(r.titleRes), 16f, 600, fg), lp(0, WRAP, 1f))
-                if (selected) addView(c.icon(R.drawable.ic_check, 20, fg))
-                setOnClickListener {
-                    musicPopup?.dismiss()
-                    setMusicRate(r)
-                }
-            }, lp(MATCH, WRAP))
-        }
-        val content = c.vbox().apply {
-            background = c.shape(c.clr(R.color.surf2), 16)
-            clipToOutline = true
-            addView(list)
-        }
-        val pw = PopupWindow(content, anchor.width, WRAP, true).apply {
-            setBackgroundDrawable(c.shape(c.clr(R.color.surf2), 16))
-            elevation = c.dp(8).toFloat()
-            isOutsideTouchable = true
-            setOnDismissListener {
-                musicPopup = null
-                setFieldOpen(musicField, musicChevron, false)
-            }
-        }
-        musicPopup = pw
-        setFieldOpen(anchor, musicChevron, true)
-        pw.showAsDropDown(anchor, 0, c.dp(6))
+    /** Поле «Частота музыки». */
+    private fun musicRateField(): PickField {
+        val rates = MusicRate.values()
+        return PickField(ctx.getString(R.string.set_music_rate), { rates.map { ctx.getString(it.titleRes) } }, { rates.indexOf(aa.musicRate) }) {
+            setMusicRate(rates[it])
+        }.also { musicPick = it }
     }
 
     private fun setNavChannel(m: NavChannel) {
@@ -2327,45 +2337,26 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     // --- марка автомобиля (на экране «Режим», в режиме Android Auto) ---
 
-    /** Строка-переход «Марка автомобиля · значение» и короткая подпись под ней. */
+    /** Заголовок, поле-выпадашка «Марка автомобиля» и короткая подпись под ним. */
     private fun carMakeBlock(): View {
         val c = ctx
-        val value = c.text("", 13f, 400, c.clr(R.color.on2))
-        makeValue = value
-        val row = c.hbox(14).apply {
-            pad(c, 16, 0, 16, 0)
-            background = c.rippleBg(null, 0)
-            isClickable = true
-            setOnClickListener { pickCarMake() }
-            addView(c.icon(R.drawable.ic_car, 22, c.clr(R.color.on2)))
-            addView(c.text(c.getString(R.string.set_car_make), 16f, 500), lp(0, WRAP, 1f))
-            addView(value)
-            addView(c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2)))
-            layoutParams = c.lpDp(MATCH, 56)
+        // «Без марки» (null) первой, остальные по алфавиту; сохраняется ключ марки (CAR_MAKES), не подпись
+        val makes = listOf<String?>(null) + CAR_MAKES.sorted()
+        val pick = PickField(c.getString(R.string.set_car_make), { makes.map { it ?: c.getString(R.string.set_car_make_default) } }, { makes.indexOf(aa.carMake) }) {
+            aa.carMake = makes[it]
+            refreshCarMake()
         }
+        makePick = pick
         refreshCarMake()
         return c.vbox(6).apply {
-            addView(c.card().apply { addView(row) }, lp(MATCH, WRAP))
+            addView(c.sectionTitle(c.getString(R.string.set_car_make)))
+            addView(pick.view, lp(MATCH, WRAP))
             addView(c.text(c.getString(R.string.set_car_make_sub), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 0, 8, 0))
         }
     }
 
-    private fun pickCarMake() {
-        val makes = listOf<String?>(null) + CAR_MAKES
-        val labels = makes.map { it ?: ctx.getString(R.string.set_car_make_default) }.toTypedArray()
-        AlertDialog.Builder(ctx, R.style.Theme_Headswap_Dialog)
-            .setTitle(R.string.set_car_make)
-            .setSingleChoiceItems(labels, makes.indexOf(aa.carMake)) { d, i ->
-                aa.carMake = makes[i]
-                refreshCarMake()
-                d.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
     private fun refreshCarMake() {
-        makeValue?.text = aa.carMake ?: ctx.getString(R.string.set_car_make_default_short)
+        makePick?.value?.text = aa.carMake ?: ctx.getString(R.string.set_car_make_default)
     }
 
     // --- приложения для просмотра видео (на экране «Режим», в режиме Android Auto) ---

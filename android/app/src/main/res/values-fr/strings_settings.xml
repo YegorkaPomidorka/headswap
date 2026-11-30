@@ -80,8 +80,7 @@
     <string name="set_cert">Certificat de l\'autoradio</string>
 
     <string name="set_car_make">Marque de la voiture</string>
-    <string name="set_car_make_default">Aucune marque (la vidéo et YouTube via Fermata fonctionnent)</string>
-    <string name="set_car_make_default_short">Aucune marque</string>
+    <string name="set_car_make_default">Aucune marque</string>
     <string name="set_car_make_sub">Logo du bouton de sortie d\'AA. Si une marque est choisie, AA masque les applis non officielles !</string>
 
     <string name="set_mic">Microphone</string>
