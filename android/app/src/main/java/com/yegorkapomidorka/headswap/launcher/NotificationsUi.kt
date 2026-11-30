@@ -246,9 +246,10 @@ private fun NotificationsOverlayBody(barBandH: Int, home: LauncherSpec) {
                         }
                             .graphicsLayer { translationY = if (idle) 0f else -size.height * (1f - p.value) }
                             // стекло в покое (только полоска): ни подложки, ни тени - полоска лежит прямо на фоне строки статуса (макет Г, 20.11)
-                            .then(if (homeGlassStyle && idle) Modifier else Modifier.shadow(m.dp(px(12f)), shape, clip = false))
+                            // idle истинен и при раскрытой шторке: без проверки show стекло шло без подложки, текст поверх плиток
+                            .then(if (homeGlassStyle && idle && !show && p.value == 0f) Modifier else Modifier.shadow(m.dp(px(12f)), shape, clip = false))
                             .clip(shape).then(when {
-                                homeGlassStyle && idle -> Modifier
+                                homeGlassStyle && idle && !show && p.value == 0f -> Modifier
                                 homeGlassStyle -> Modifier.homeGlassPanel(shape, k)
                                 else -> Modifier.background(pal.bar, shape)
                             })
