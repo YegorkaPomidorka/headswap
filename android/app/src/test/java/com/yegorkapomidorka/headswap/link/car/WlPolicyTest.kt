@@ -68,15 +68,13 @@ class WlPolicyTest {
 
     @Test
     fun boxStartsOnAppOpenOnlyWhenIdle() {
-        val now = 10_000_000L
-        fun go(mode: WlMode = WlMode.BOX, set: Boolean = true, working: Boolean = false, muted: Boolean = false, seen: Long = now - 1_000) =
-            WlPolicy.boxOpenStart(mode, set, working, muted, seen, now)
+        fun go(mode: WlMode = WlMode.BOX, set: Boolean = true, working: Boolean = false, muted: Boolean = false) =
+            WlPolicy.boxOpenStart(mode, set, working, muted)
         assertTrue(go())
         assertFalse(go(mode = WlMode.P2P))
         assertFalse(go(mode = WlMode.NONE))
         assertFalse(go(set = false))
         assertFalse(go(working = true))
-        assertFalse(go(muted = true))      // «Стоп», ACL-события бокса ещё идут
-        assertTrue(go(muted = true, seen = now - BOX_MUTE_GAP_MS))
+        assertFalse(go(muted = true))      // «Стоп» снимает только новый ACL бокса или кнопка
     }
 }

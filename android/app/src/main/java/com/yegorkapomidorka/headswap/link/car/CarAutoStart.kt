@@ -30,10 +30,8 @@ object CarAutoStart {
     fun onOpen(context: Context) {
         if (!BuildConfig.WIRELESS_BETA) return
         val prefs = WlModePrefs(context)
-        val now = System.currentTimeMillis()
-        if (!WlPolicy.boxOpenStart(prefs.mode, CarProfile(context).isSet, BridgeService.alive, prefs.boxMuted, prefs.boxSeenMs, now)) return
+        if (!WlPolicy.boxOpenStart(prefs.mode, CarProfile(context).isSet, BridgeService.alive, prefs.boxMuted)) return
         if (!permissionsGranted(context)) return
-        prefs.boxMuted = false
         WLog.ev(WLog.TRIGGER, "box-auto-open")
         send(context, BridgeService.ACTION_BOX_AUTO)
     }

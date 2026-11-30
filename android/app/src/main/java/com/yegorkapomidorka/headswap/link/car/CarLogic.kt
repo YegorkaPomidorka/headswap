@@ -187,10 +187,10 @@ object WlPolicy {
 
     /**
      * Стартовать ли бокс при открытии приложения: режим BOX, бокс запомнен, сервиса нет ([working] = BridgeService.alive)
-     * и «Стоп» не держит ([boxAutoStart]).
+     * и «Стоп» не нажат. Строже ACL: открытие приложения — не новая поездка, «Стоп» не снимает.
      */
-    fun boxOpenStart(mode: WlMode, boxSet: Boolean, working: Boolean, muted: Boolean, prevSeenMs: Long, nowMs: Long): Boolean =
-        mode == WlMode.BOX && boxSet && !working && boxAutoStart(muted, prevSeenMs, nowMs)
+    fun boxOpenStart(mode: WlMode, boxSet: Boolean, working: Boolean, muted: Boolean): Boolean =
+        mode == WlMode.BOX && boxSet && !working && !muted
 
     /** Сохранённую сеть машины ([CarWifi]) просим только в режимах «Wi-Fi машины» и «не выбран». */
     fun useCarWifi(mode: WlMode): Boolean = mode == WlMode.NONE || mode == WlMode.CAR_WIFI
