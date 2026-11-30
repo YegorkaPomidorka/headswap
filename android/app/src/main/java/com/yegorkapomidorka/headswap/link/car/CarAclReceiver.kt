@@ -43,7 +43,7 @@ class CarAclReceiver : BroadcastReceiver() {
                     return
                 }
                 prefs.boxMuted = false
-            }
+            } else prefs.carMuted = false      // новая поездка снимает «Стоп»
             val svc = if (cmd == AclCmd.BOX_AUTO) BridgeService.ACTION_BOX_AUTO else BridgeService.ACTION_WIFI_B_AUTO
             CarAutoStart.send(context, svc)
         } else {

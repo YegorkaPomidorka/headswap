@@ -77,4 +77,15 @@ class WlPolicyTest {
         assertFalse(go(working = true))
         assertFalse(go(muted = true))      // «Стоп» снимает только новый ACL бокса или кнопка
     }
+
+    @Test
+    fun carChecksBtOnAppOpenOnlyWhenIdle() {
+        for (m in WlMode.entries.filter { it != WlMode.BOX }) {
+            assertTrue(WlPolicy.carOpenCheck(m, carSet = true, working = false, muted = false))
+            assertFalse(WlPolicy.carOpenCheck(m, carSet = false, working = false, muted = false))
+            assertFalse(WlPolicy.carOpenCheck(m, carSet = true, working = true, muted = false))
+            assertFalse(WlPolicy.carOpenCheck(m, carSet = true, working = false, muted = true))      // «Стоп»
+        }
+        assertFalse(WlPolicy.carOpenCheck(WlMode.BOX, carSet = true, working = false, muted = false))      // бокс - свой путь
+    }
 }
