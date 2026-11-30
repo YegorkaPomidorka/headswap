@@ -365,7 +365,7 @@ class BridgeService : Service() {
                 // «Стоп» держится до следующей поездки; сам Стоп тоже считаем ACL-событием, иначе после долгой сессии (бокс рвёт BT) глушить нечем
                 wl.boxMuted = true
                 wl.boxSeenMs = System.currentTimeMillis()
-            }
+            } else wl.carMuted = true      // иначе каждый onResume с машиной на BT снова поднял бы ожидание (CarAutoStart.onOpen)
             val s = session
             if (s != null) {
                 s.close("остановлено пользователем")        // onSessionClosed увидит stopRequested: AA закрывается сразу
@@ -436,6 +436,7 @@ class BridgeService : Service() {
             wifiBMode = true
             autoStarted = false      // ручной запуск: уход машины по Bluetooth его не гасит
             stopRequested = false
+            WlModePrefs(this).carMuted = false
             beginWait()
             startWifiB()
             btProbe.start()      // после WLog.begin в startWifiB: t= в строках WL bt от начала попытки

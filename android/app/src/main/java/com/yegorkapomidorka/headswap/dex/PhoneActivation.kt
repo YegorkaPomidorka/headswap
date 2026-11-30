@@ -36,6 +36,8 @@ object PhoneActivation {
         val state = PhoneActivationState(context)
         val ready = DelegatedDesktopAccess.isReady(context)
         val now = System.currentTimeMillis()
+        // пауза нужна только против петли неудач: удачная активация её снимает, иначе второй слёт за 5 мин молчит
+        if (ready && state.autoTriedMs != 0L) state.autoTriedMs = 0
         val go = PhoneActivationPolicy.shouldAutoReactivate(DexPrefs(context).autoReactivate,
             AaPrefs(context).bridgeMode == BridgeMode.DESKTOP, ready, state.paired && PhoneAdb.hasIdentity(context),
             busy, state.progress(ready, now) == PhoneActivationPolicy.Progress.PENDING, state.autoTriedMs, now)
