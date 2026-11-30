@@ -14,6 +14,11 @@ class WlModePrefs(ctx: Context) {
         get() = sp.getBoolean("boxMuted", false)
         set(v) { sp.edit().putBoolean("boxMuted", v).apply() }
 
+    /** «Стоп» человеком в остальных режимах: открытие приложения ожидание машины не поднимает до ACL_CONNECTED или ручного старта. */
+    var carMuted: Boolean
+        get() = sp.getBoolean("carMuted", false)
+        set(v) { sp.edit().putBoolean("carMuted", v).apply() }
+
     /** Время (System.currentTimeMillis) последнего ACL-события от бокса. */
     var boxSeenMs: Long
         get() = sp.getLong("boxSeenMs", 0L)

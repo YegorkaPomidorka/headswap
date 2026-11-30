@@ -59,7 +59,7 @@
 
 **1. Старт.** USB: ГУ переводит телефон в аксессуар Baidu/CarLife → `USB_ACCESSORY_ATTACHED` в `MainActivity` →
 `Actions.scan` → разрешение → `BridgeService.onStartCommand` → `command()` → `startSession(StreamTransport.fromPfd(...))`.
-Воздух: кнопка (`ACTION_WIFI_B`) или ACL выбранной машины (`CarAclReceiver` → `ACTION_WIFI_B_AUTO`) → `startWifiB` → `startTcp6`.
+Воздух: кнопка (`ACTION_WIFI_B`), ACL выбранной машины (`CarAclReceiver` → `ACTION_WIFI_B_AUTO`) или открытие приложения без живого сервиса при машине рядом по BT (`CarAutoStart.onOpen` + `CarBtState.check`; после force stop ACL не приходит) → `startWifiB` → `startTcp6`.
 Бокс: ACL выбранного бокса или открытие приложения без живого сервиса (`CarAutoStart.onOpen` из `MainActivity.onResume`; после force stop ACL не приходит) (оба - `ACTION_BOX_AUTO`) или сразу после выбора (`ACTION_BOX`) → `BoxConnector`.
 Прошивка бокса (экран «По воздуху» → «Бокс в USB», пока бокс не прошит или нужен откат): `BoxFlasher` (синглтон, одна нить, поля `step`/`progress`/`boxName`/`wrong`,
 экран опрашивает их в tick) качает `.swu` с GitHub pre-release `smartbox-fw-1` в `cacheDir/boxfw` (размер и md5 зашиты в `BoxFlashProto`), входит в Wi-Fi бокса через
@@ -229,6 +229,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Обрывы по воздуху | `MultiSocketTransport`, `P2pJoin`, `CarNetwork`, строки `WL`; VPN рвёт сокеты |
 | Звук молчит / приглушён | `AaAudio`, AUDIO_TRANSMISSION_MODE, TTS_STOP; источник на ГУ |
 | Рабочий стол: после выключения машины / выдёргивания шнура музыка пару секунд играет в телефоне | пауза при обрыве `dex/DesktopMusicPlayback.linkClosed` (до снятия захвата, USB и Wi-Fi tcp6) и `physicalDetach` (USB detach), допуск `DesktopMusicUsbLink.pauseOnClose`, play после реконнекта `DesktopMusicResumePolicy`; в логе `DESKTOP MUSIC: paused current session on …` / `no pause on … (причина)`; ADR 0061 |
+| Звук по BT (AA или рабочий стол): музыка не встаёт на паузу на помощнике / подсказке VR | `aa/AssistantMusicHold` в `AaBridgeCore.assistantActive` (микрофон AA, `AliceVoice.onActive`) и `onPhoneSpeech` (`AudioDiag.onSpeech`), «через Headswap» — `audioViaHuProvider`; в логе `BRIDGE … звук не через Headswap`, `BRIDGE голос договорил`, `AUDIO плееры`; ADR 0077 |
 | Нет подсказок на приборке | подписка ГУ, `MetaRelay.sendNaviTurn`, `HondaClusterRoad` |
 | Текст на ГУ не на языке интерфейса | заглушка: `DelegatedDexConnector.text()` (`desk_ph_*`, `desk_err_*`), режим AA — тексты `AaBridgeCore` из `BridgeService` (`aa_ph_*`); язык — `AppLocale` |
 | Автотест стенда падает | `out/autotest-*/<язык>/`: `steps/`, `fail/*-diff.png`, `actions.log`; «обрезан многоточием» — баг вёрстки; README `pc-headunit/autotest` |

@@ -24,6 +24,8 @@ internal class DesktopMediaControl(context: Context) : DesktopMedia {
 
     override fun isPlaying(): Boolean = playing().isNotEmpty() || audio.isMusicActive
 
+    override fun sessionPlaying(): Boolean = playing().isNotEmpty()
+
     override fun pause() {
         val list = playing()
         if (list.isEmpty()) {

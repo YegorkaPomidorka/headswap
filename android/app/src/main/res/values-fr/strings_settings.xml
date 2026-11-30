@@ -186,7 +186,7 @@
     <string name="navch_tts">Baisser la musique</string>
     <string name="navch_tts_sub">La musique baisse pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle</string>
     <string name="navch_mix">Ne pas baisser la musique</string>
-    <string name="navch_mix_sub">La musique ne baisse pas pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle</string>
+    <string name="navch_mix_sub">La musique ne baisse pas pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle. Le navigateur ne doit pas baisser la musique lui-même : dans Yandex Navigator, réglez les alertes sur « ne rien changer » ; ne fonctionne pas avec Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Désactivé</string>

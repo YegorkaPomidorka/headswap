@@ -186,7 +186,7 @@
     <string name="navch_tts">降低音乐音量</string>
     <string name="navch_tts_sub">导航说话时降低音乐音量，语音助手说话时音乐暂停</string>
     <string name="navch_mix">不降低音乐音量</string>
-    <string name="navch_mix_sub">导航说话时音乐音量不变，语音助手说话时音乐暂停</string>
+    <string name="navch_mix_sub">导航说话时音乐音量不变，语音助手说话时音乐暂停。导航应用本身不能降低音乐音量：在 Yandex 导航中将提示设置为“不做任何更改”；Google 地图不支持</string>
 
     <!-- 触摸抽样（TouchDecimation） -->
     <string name="tdec_off">关闭</string>

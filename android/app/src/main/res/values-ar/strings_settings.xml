@@ -186,7 +186,7 @@
     <string name="navch_tts">خفض الموسيقى</string>
     <string name="navch_tts_sub">تنخفض الموسيقى أثناء حديث الملاحة، وتتوقف مؤقتًا أثناء حديث المساعد الصوتي</string>
     <string name="navch_mix">عدم خفض الموسيقى</string>
-    <string name="navch_mix_sub">لا تنخفض الموسيقى أثناء حديث الملاحة، وتتوقف مؤقتًا أثناء حديث المساعد الصوتي</string>
+    <string name="navch_mix_sub">لا تنخفض الموسيقى أثناء حديث الملاحة، وتتوقف مؤقتًا أثناء حديث المساعد الصوتي. يجب ألا يخفض تطبيق الملاحة الموسيقى بنفسه: في Yandex Navigator اضبط التنبيهات على «عدم تغيير أي شيء»؛ لا يعمل مع خرائط Google</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">إيقاف</string>
