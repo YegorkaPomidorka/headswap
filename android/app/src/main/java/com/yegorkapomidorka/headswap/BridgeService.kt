@@ -1769,6 +1769,8 @@ class BridgeService : Service() {
         stopBox("сервис уничтожен")
         btProbe.stop("сервис уничтожен")
         audioDiag.stop()
+        audioDiag.onSpeech = null
+        com.yegorkapomidorka.headswap.launcher.AliceVoice.onActive = null
         if (desktopUsed) {
             cancelDesktopRecovery()
             desktopAudioImpl?.close()

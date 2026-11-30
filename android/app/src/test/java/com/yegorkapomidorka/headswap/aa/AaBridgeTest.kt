@@ -820,6 +820,96 @@ class AaBridgeAudioTest {
     private fun hexs(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
     @Test
+    fun btAudioAssistantHoldsMusicUntilAnswerEnds() {
+        // ADR 0077, лог 30.11 (Vezel, звук по BT): плеер AA вернулся посреди ответа помощника
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        c.usbAudioEnabled = false
+        val peer = FakePeer()
+        c.peer = peer
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 10, null, null, null))
+        c.onMicOpen()
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE), peer.keys.toList())
+        c.onMediaStatus(AaMediaStatus(3, "YandexMusic", 10, null, null, null))
+        c.onMicClose("тест")
+        c.onPhoneSpeech(active = true, nav = true)                // ответ помощника AA - подсказка
+        timers.advance(5_000)
+        c.onPhoneSpeech(active = false, nav = false)
+        timers.advance(AssistantMusicHold.TAIL_MS - 1)
+        assertEquals(1, peer.keys.size)
+        timers.advance(1)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE, AaBridgeCore.KEYCODE_MEDIA_PLAY), peer.keys.toList())
+    }
+
+    @Test
+    fun btAudioHoldNotResumedWhenHuOnOwnSourceOrPlayerStartedItself() {
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        c.usbAudioEnabled = false
+        val peer = FakePeer()
+        c.peer = peer
+        c.onCarlifeStart()
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 10, null, null, null))
+        c.assistantActive(true, "тест")
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 11, null, null, null))   // «включи музыку»: удержание отпущено
+        c.assistantActive(false, "тест")
+        timers.advance(AssistantMusicHold.MAX_MS)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE), peer.keys.toList())
+
+        c.assistantActive(true, "тест")                                        // второй раз: ГУ ушла на радио
+        c.onMediaStatus(AaMediaStatus(3, "YandexMusic", 11, null, null, null))
+        c.onCarlifeMusicControl(0)
+        c.assistantActive(false, "тест")
+        timers.advance(AssistantMusicHold.MAX_MS)
+        assertFalse(peer.keys.contains(AaBridgeCore.KEYCODE_MEDIA_PLAY))
+    }
+
+    @Test
+    fun btAudioViaHeadswapAndVrNavPrompt() {
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        val peer = FakePeer()
+        c.peer = peer
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 10, null, null, null))
+        c.assistantActive(true, "тест")                                        // звук по USB: паузит ГУ, не мост
+        c.assistantActive(false, "тест")
+        assertTrue(peer.keys.isEmpty())
+
+        c.usbAudioEnabled = false
+        c.onPhoneSpeech(active = true, nav = true)                            // режим TTS: Android приглушает сам
+        c.onPhoneSpeech(active = false, nav = false)
+        assertTrue(peer.keys.isEmpty())
+        c.navChannelProvider = { NavChannel.VR }
+        c.onPhoneSpeech(active = true, nav = true)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE), peer.keys.toList())
+        c.onMediaStatus(AaMediaStatus(3, "YandexMusic", 10, null, null, null))
+        c.onPhoneSpeech(active = false, nav = false)
+        timers.advance(AssistantMusicHold.TAIL_MS)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE, AaBridgeCore.KEYCODE_MEDIA_PLAY), peer.keys.toList())
+    }
+
+    @Test
+    fun btAudioDesktopAssistantPausesMediaSession() {
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        val calls = ArrayList<String>()
+        var playing = true
+        c.desktopMedia = object : DesktopMedia {
+            override fun isPlaying() = true                               // речь Алисы по USAGE_MEDIA - не довод
+            override fun sessionPlaying() = playing
+            override fun pause() { calls.add("pause"); playing = false }
+            override fun resume() { calls.add("resume"); playing = true }
+        }
+        c.audioViaHuProvider = { false }                                  // захват звука рабочего стола не идёт
+        c.assistantActive(true, "помощник рабочего стола")
+        c.onPhoneSpeech(active = true, nav = false)
+        c.onPhoneSpeech(active = false, nav = false)
+        c.assistantActive(false, "помощник рабочего стола")
+        timers.advance(AssistantMusicHold.TAIL_MS)
+        assertEquals(listOf("pause", "resume"), calls)
+    }
+
+    @Test
     fun delphiCallPausesMediaAndDropsTail() {
         // h425: хвост музыки AA при входящем забивал USB на ~20 с - пауза сразу, хвост не шлём до play
         core.peer = FakePeer()

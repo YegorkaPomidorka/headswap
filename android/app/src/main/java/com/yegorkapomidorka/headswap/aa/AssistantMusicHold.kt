@@ -19,16 +19,14 @@ class AssistantMusicHold(
     private var spoke = false          // после последнего микрофона речь уже была
     private var heldSince = 0L
     private var quietSince = 0L        // микрофон закрылся или речь кончилась
-    private var repaused = false
 
-    /** AA открыла микрофон. true = поставить плеер на паузу. */
+    /** Помощник начал слушать (микрофон AA, кнопка «Голос» рабочего стола). true = поставить плеер на паузу. */
     fun micOpened(btAudio: Boolean, playing: Boolean, now: Long): Boolean {
         micOpen = true
         spoke = false                  // новый вопрос: ждём ответ на него
         if (held || !btAudio || !playing) return false
         held = true
         heldSince = now
-        repaused = false
         return true
     }
 
@@ -37,7 +35,6 @@ class AssistantMusicHold(
         if (held || !btAudio || !playing) return false
         held = true
         heldSince = now
-        repaused = false
         micOpen = false
         speaking = true
         spoke = true
@@ -62,16 +59,12 @@ class AssistantMusicHold(
     }
 
     /**
-     * Плеер заиграл, пока держим паузу. Ввод пользователя после нашей паузы - его выбор, отпускаем.
-     * Иначе это возврат фокуса мимо нашей паузы: true = повторить паузу (один раз за удержание).
+     * Плеер заиграл, пока держим паузу: «включи музыку» помощнику или play пользователя. Отпускаем, не трогая плеер.
+     * true = держали (для лога). Возврат фокуса мимо нашей паузы отсюда не отличить - если будет, видно в логе.
      */
-    fun playerStarted(lastUserInputMs: Long): Boolean {
+    fun playerStarted(): Boolean {
         if (!held) return false
-        if (lastUserInputMs > heldSince || repaused) {
-            held = false
-            return false
-        }
-        repaused = true
+        held = false
         return true
     }
 

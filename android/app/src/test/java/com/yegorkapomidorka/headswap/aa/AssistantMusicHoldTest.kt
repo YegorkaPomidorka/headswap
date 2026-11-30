@@ -46,14 +46,11 @@ class AssistantMusicHoldTest {
         assertEquals(0L, h.resumeInMs(4_500))
     }
 
-    @Test fun `player back by focus is paused once, user play releases`() {
+    @Test fun `player started during the hold - play me music - is released, not paused again`() {
         h.micOpened(true, true, 1_000)
-        assertTrue(h.playerStarted(lastUserInputMs = 500))
-        assertFalse(h.playerStarted(lastUserInputMs = 500))  // второй раз не боремся
+        assertTrue(h.playerStarted())
         assertFalse(h.held)
-
-        h.micOpened(true, true, 10_000)
-        assertFalse(h.playerStarted(lastUserInputMs = 11_000))
-        assertFalse(h.held)
+        assertNull(h.resumeInMs(5_000))
+        assertFalse(h.playerStarted())
     }
 }

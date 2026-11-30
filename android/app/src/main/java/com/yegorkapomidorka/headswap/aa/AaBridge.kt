@@ -2157,10 +2157,10 @@ class AaBridgeCore(
     /** Плеер AA сменил состояние (ch9). MUSIC по нему - только когда звук не по USB: иначе им владеет MEDIA INIT/PAUSE. */
     private fun musicByState(playing: Boolean) {
         if (playing) synchronized(this) {
-            if (assistantHold.held && assistantHold.playerStarted(lastUserInputMs)) {
-                log("BRIDGE голос ещё звучит, плеер AA вернулся сам: снова пауза", true)
-                pausePlayer()
-            } else if (!assistantHold.held) assistantHoldTimer.cancel()
+            if (assistantHold.playerStarted()) {
+                assistantHoldTimer.cancel()
+                log("BRIDGE плеер AA заиграл, пока голос держал паузу («включи музыку» или play): паузу отпускаю", true)
+            }
         }
         if (playing) releaseHuPause("AA заиграл")
         else {
