@@ -733,10 +733,16 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             }, lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
         }
         if (s.mode == WlMode.BOX) {
-            root.addView(c.text(c.getString(R.string.wl_box_supported), 13f, 400, c.clr(R.color.on2)), lp(MATCH, WRAP).margins(c, 8, 16, 8, 0))
-            root.addView(c.text(c.getString(R.string.wl_box_buy), 15f, 600, c.clr(R.color.pri)).apply {
-                minimumHeight = c.dp(48)
-                gravity = android.view.Gravity.CENTER_VERTICAL
+            root.addView(c.hbox(14).apply {
+                background = c.rippleBg(wlCard(), 20)
+                pad(c, 16, 12, 16, 12)
+                isClickable = true
+                addView(c.icon(R.drawable.ic_car_usb, 28, c.clr(R.color.on2)))
+                addView(c.vbox(2).apply {
+                    addView(c.text(c.getString(R.string.wl_box_buy), 16f, 600))
+                    addView(c.text(c.getString(R.string.wl_box_supported), 13f, 400, c.clr(R.color.on2)))
+                }, lp(0, WRAP, 1f))
+                addView(c.icon(R.drawable.ic_open, 20, c.clr(R.color.on2)))
                 setOnClickListener {
                     try {
                         c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(BOX_BUY_URL)))
@@ -744,7 +750,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                         AppLog.e("бокс: браузер не открылся: ${e.message}")
                     }
                 }
-            }, lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
+            }, lp(MATCH, WRAP).margins(c, 0, 16, 0, 0))
         }
     }
 

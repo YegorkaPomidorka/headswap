@@ -246,7 +246,7 @@
     <string name="wl_box_s2">通过蓝牙连接盒子</string>
     <string name="wl_box_s4">选择盒子</string>
     <string name="wl_box_supported">支持的盒子：“Wired to Wireless 2 in 1”（smartBox），Anyka AK3918AN 处理器，5 GHz Wi-Fi。其他处理器的盒子刷机工具不会处理。</string>
-    <string name="wl_box_buy">在 AliExpress 购买 ›</string>
+    <string name="wl_box_buy">在 AliExpress 购买</string>
     <string name="wl_box_aa_hint">AA 模式：在 Android Auto 设置中点 ⋮，开启“无线 Android Auto” ›</string>
     <string name="wl_box_pick">选择盒子</string>
     <string name="wl_forget">忽略</string>
