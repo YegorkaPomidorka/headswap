@@ -78,12 +78,11 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Certificat de l\'autoradio</string>
-    <string name="set_cert_hint">Changez-le si Android Auto ne se connecte pas</string>
 
     <string name="set_car_make">Marque de la voiture</string>
     <string name="set_car_make_default">Aucune marque (la vidéo et YouTube via Fermata fonctionnent)</string>
     <string name="set_car_make_default_short">Aucune marque</string>
-    <string name="set_car_make_note">Logo de la marque sur le bouton de sortie d\'Android Auto. Si une marque est sélectionnée, Android Auto masque les applications vidéo tierces (Fermata Auto). S\'applique à la prochaine connexion.</string>
+    <string name="set_car_make_sub">Logo sur le bouton de sortie. Avec une marque, AA masque les applis vidéo</string>
 
     <string name="set_mic">Microphone</string>
     <string name="mic_car_title">Voiture</string>
@@ -103,7 +102,6 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">Apparence</string>
     <string name="set_sec_sound">Son et microphone</string>
-    <string name="set_sec_headunit">Autoradio</string>
     <string name="apps_warn_banner">Attention ! Regardez des vidéos uniquement à l\'arrêt.</string>
     <string name="apps_warn_title">Vidéo et conduite</string>
     <string name="apps_warn_text">Headswap ne bloque pas la vidéo lorsque la voiture roule. Le conducteur est responsable de la sécurité : ne regardez pas de vidéo en conduisant, utilisez-la uniquement à l\'arrêt.</string>
@@ -125,7 +123,6 @@
     <string name="set_help">Aide</string>
     <string name="set_sum_appearance">Langue : %1$s · thème : %2$s</string>
     <string name="set_sum_mic">microphone : %1$s</string>
-    <string name="set_sum_headunit">Certificat %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->

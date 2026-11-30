@@ -78,12 +78,11 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">شهادة شاشة السيارة</string>
-    <string name="set_cert_hint">غيّرها إذا لم يتصل Android Auto</string>
 
     <string name="set_car_make">ماركة السيارة</string>
     <string name="set_car_make_default">بلا ماركة (يعمل الفيديو وYouTube عبر Fermata)</string>
     <string name="set_car_make_default_short">بلا ماركة</string>
-    <string name="set_car_make_note">شعار ماركة السيارة على زر الخروج من Android Auto. عند اختيار ماركة يُخفي Android Auto تطبيقات الفيديو الخارجية (Fermata Auto). يُطبَّق عند الاتصال التالي.</string>
+    <string name="set_car_make_sub">الشعار على زر الخروج. مع تحديد ماركة يخفي AA تطبيقات الفيديو</string>
 
     <string name="set_mic">الميكروفون</string>
     <string name="mic_car_title">السيارة</string>
@@ -103,7 +102,6 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">المظهر</string>
     <string name="set_sec_sound">الصوت والميكروفون</string>
-    <string name="set_sec_headunit">شاشة السيارة</string>
     <string name="apps_warn_banner">تنبيه! شاهد الفيديو فقط أثناء التوقف.</string>
     <string name="apps_warn_title">الفيديو والقيادة</string>
     <string name="apps_warn_text">لا يحظر Headswap الفيديو أثناء حركة السيارة. السائق مسؤول عن السلامة: لا تشاهد الفيديو أثناء القيادة، واستخدمه عند التوقف فقط.</string>
@@ -125,7 +123,6 @@
     <string name="set_help">المساعدة</string>
     <string name="set_sum_appearance">اللغة: %1$s · السمة: %2$s</string>
     <string name="set_sum_mic">الميكروفون: %1$s</string>
-    <string name="set_sum_headunit">الشهادة %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->

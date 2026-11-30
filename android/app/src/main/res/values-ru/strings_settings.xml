@@ -83,12 +83,11 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Сертификат ГУ</string>
-    <string name="set_cert_hint">Смените, если Android Auto не подключается</string>
 
     <string name="set_car_make">Марка автомобиля</string>
     <string name="set_car_make_default">Без марки (видео и YouTube через Fermata работают)</string>
     <string name="set_car_make_default_short">Без марки</string>
-    <string name="set_car_make_note">Логотип марки на кнопке выхода из Android Auto. С выбранной маркой Android Auto скрывает сторонние видеоприложения (Fermata Auto). Применится при следующем подключении.</string>
+    <string name="set_car_make_sub">Логотип на кнопке выхода. С маркой AA прячет видеоприложения</string>
 
     <string name="set_mic">Микрофон</string>
     <string name="mic_car_title">Машина</string>
@@ -108,7 +107,6 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/support/</string>
     <string name="set_sec_appearance">Внешний вид</string>
     <string name="set_sec_sound">Звук и микрофон</string>
-    <string name="set_sec_headunit">Головное устройство</string>
     <string name="apps_warn_banner">Предупреждаю! Смотрите видео только во время стоянки.</string>
     <string name="apps_warn_title">Видео и движение</string>
     <string name="apps_warn_text">Headswap не блокирует видео в движении. Водитель отвечает за безопасность сам: не смотрите видео за рулём, включайте его только на стоянке.</string>
@@ -130,7 +128,6 @@
     <string name="set_help">Помощь</string>
     <string name="set_sum_appearance">Язык: %1$s · тема: %2$s</string>
     <string name="set_sum_mic">микрофон: %1$s</string>
-    <string name="set_sum_headunit">Сертификат %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->

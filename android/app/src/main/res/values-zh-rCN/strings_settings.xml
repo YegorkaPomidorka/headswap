@@ -78,12 +78,11 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">车机证书</string>
-    <string name="set_cert_hint">如果 Android Auto 无法连接，请更换证书</string>
 
     <string name="set_car_make">汽车品牌</string>
     <string name="set_car_make_default">不选品牌（可通过 Fermata 播放视频和 YouTube）</string>
     <string name="set_car_make_default_short">不选品牌</string>
-    <string name="set_car_make_note">汽车品牌标志会显示在 Android Auto 的退出按钮上。选择品牌后，Android Auto 会隐藏第三方视频应用（Fermata Auto）。下次连接时生效。</string>
+    <string name="set_car_make_sub">退出按钮上的徽标。选择品牌后，AA 会隐藏视频应用</string>
 
     <string name="set_mic">麦克风</string>
     <string name="mic_car_title">车机</string>
@@ -103,7 +102,6 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">外观</string>
     <string name="set_sec_sound">声音和麦克风</string>
-    <string name="set_sec_headunit">车机</string>
     <string name="apps_warn_banner">注意！请仅在停车时观看视频。</string>
     <string name="apps_warn_title">视频与驾驶</string>
     <string name="apps_warn_text">Headswap 不会在车辆行驶时屏蔽视频。安全由驾驶员负责：请勿在驾驶时观看视频，仅在停车时使用。</string>
@@ -125,7 +123,6 @@
     <string name="set_help">帮助</string>
     <string name="set_sum_appearance">语言：%1$s · 主题：%2$s</string>
     <string name="set_sum_mic">麦克风：%1$s</string>
-    <string name="set_sum_headunit">证书 %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- 视频模式（VideoMode） -->

@@ -114,7 +114,6 @@ enum class SettingsSection(val key: String, val titleRes: Int, val iconRes: Int)
 
     /** Эквалайзер: вход из «Звук и микрофон», на главном экране своей строки нет. */
     EQ("eq", R.string.eq_title, R.drawable.ic_equalizer),
-    HEADUNIT("headunit", R.string.set_sec_headunit, R.drawable.ic_car),
 
     /** Беспровод: только в сборке с BuildConfig.WIRELESS_BETA. */
     WIRELESS("wireless", R.string.wl_title, R.drawable.ic_wifi),
@@ -305,8 +304,6 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
             set(SettingsSection.SOUND, listOfNotNull(if (aa.usbAudio) c.getString(R.string.set_usb_audio_title) else null, eq, mic).joinToString(" · "))
         }
 
-        set(SettingsSection.HEADUNIT, c.getString(R.string.set_sum_headunit, aa.certSet.uppercase()))
-
         val (upd, color) = c.updateStatus()
         set(SettingsSection.UPDATES, upd, color)
 
@@ -365,7 +362,7 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
 }
 
 /** Переключатель из нескольких кнопок в рамке; выбранная залита pric и помечена «✓». */
-private class Segmented(val ctx: Context, private val labels: List<String>, sp: Float, val onPick: (Int) -> Unit) {
+class Segmented(val ctx: Context, private val labels: List<String>, sp: Float, val onPick: (Int) -> Unit) {
     private val buttons = ArrayList<TextView>()
     val view: LinearLayout = ctx.hbox().apply {
         background = ctx.shape(0, 24, ctx.clr(R.color.line), 1.5f)
@@ -450,7 +447,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var densityPlus: View? = null
     private var densityAuto: TextView? = null
     private var fpsNote: TextView? = null
-    private var certSeg: Segmented? = null
     private var micNote: TextView? = null
     private val eqPresetBtns = ArrayList<Pair<TextView, EqPreset>>()
     private val eqBars = ArrayList<SeekBar>()
@@ -507,7 +503,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             SettingsSection.VIDEO -> buildVideo()
             SettingsSection.SOUND -> buildSound()
             SettingsSection.EQ -> buildEq()
-            SettingsSection.HEADUNIT -> buildHeadunit()
             SettingsSection.UPDATES -> body.addView(updateCard(), lp(MATCH, WRAP).margins(ctx, 0, 8, 0, 0))
             SettingsSection.WIRELESS -> body.addView(wirelessCard(), lp(MATCH, WRAP).margins(ctx, 0, 8, 0, 0))
         }
@@ -2330,13 +2325,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         usbNote.visibility = if (aa.usbAudio) View.GONE else View.VISIBLE
     }
 
-    // --- головное устройство ---
+    // --- марка автомобиля (на экране «Режим», в режиме Android Auto) ---
 
-    private fun buildHeadunit() {
+    /** Строка-переход «Марка автомобиля · значение» и короткая подпись под ней. */
+    private fun carMakeBlock(): View {
         val c = ctx
-        body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
-        body.addView(certCard())
-        body.addView(c.sectionTitle(c.getString(R.string.set_car_make)))
         val value = c.text("", 13f, 400, c.clr(R.color.on2))
         makeValue = value
         val row = c.hbox(14).apply {
@@ -2350,9 +2343,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             addView(c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2)))
             layoutParams = c.lpDp(MATCH, 56)
         }
-        body.addView(c.card().apply { addView(row) }, lp(MATCH, WRAP))
-        note(c.getString(R.string.set_car_make_note))
         refreshCarMake()
+        return c.vbox(6).apply {
+            addView(c.card().apply { addView(row) }, lp(MATCH, WRAP))
+            addView(c.text(c.getString(R.string.set_car_make_sub), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 0, 8, 0))
+        }
     }
 
     private fun pickCarMake() {
@@ -2373,30 +2368,13 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         makeValue?.text = aa.carMake ?: ctx.getString(R.string.set_car_make_default_short)
     }
 
-    private fun certCard(): View {
-        val c = ctx
-        val card = c.vbox(8).apply {
-            background = c.shape(c.clr(R.color.surf), 20)
-            pad(c, 12, 12, 12, 12)
-        }
-        val sets = listOf("jvc", "hur")
-        val seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
-            aa.certSet = sets[it]
-            certSeg?.setSelected(it)
-        }
-        certSeg = seg
-        seg.setSelected(sets.indexOf(aa.certSet))
-        card.addView(seg.view, lp(MATCH, WRAP))
-        card.addView(c.text(c.getString(R.string.set_cert_hint), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
-        return card
-    }
-
     // --- приложения для просмотра видео (на экране «Режим», в режиме Android Auto) ---
 
     /** Заголовок, предупреждение про стоянку, карточка приложений и подсказка «не отображается в АА». */
     private fun buildAppsBox(): LinearLayout {
         val c = ctx
         val box = c.vbox(16)
+        box.addView(carMakeBlock())
         box.addView(c.sectionTitle(c.getString(R.string.apps_title)))
         box.addView(c.hbox(8).apply {
             addView(c.icon(R.drawable.ic_alert, 18, c.clr(R.color.warn)))

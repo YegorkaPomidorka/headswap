@@ -83,12 +83,11 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Head unit certificate</string>
-    <string name="set_cert_hint">Change it if Android Auto does not connect</string>
 
     <string name="set_car_make">Car make</string>
     <string name="set_car_make_default">No make (video and YouTube via Fermata work)</string>
     <string name="set_car_make_default_short">No make</string>
-    <string name="set_car_make_note">Car make logo on the Android Auto exit button. With a make selected, Android Auto hides third-party video apps (Fermata Auto). Applies on next connection.</string>
+    <string name="set_car_make_sub">Logo on the exit button. With a make set, AA hides video apps</string>
 
     <string name="set_mic">Microphone</string>
     <string name="mic_car_title">Car</string>
@@ -108,7 +107,6 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">Appearance</string>
     <string name="set_sec_sound">Sound and microphone</string>
-    <string name="set_sec_headunit">Head unit</string>
     <string name="apps_warn_banner">Warning! Watch video only while parked.</string>
     <string name="apps_warn_title">Video and driving</string>
     <string name="apps_warn_text">Headswap does not block video while the car is moving. The driver is responsible for safety: do not watch video while driving, use it only when parked.</string>
@@ -130,7 +128,6 @@
     <string name="set_help">Help</string>
     <string name="set_sum_appearance">Language: %1$s · theme: %2$s</string>
     <string name="set_sum_mic">microphone: %1$s</string>
-    <string name="set_sum_headunit">Certificate %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
