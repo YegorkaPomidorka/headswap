@@ -402,7 +402,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun childProducerLifetime(childToken: IBinder): IBinder {
         enforceClient()
-        return serialized(INPUT_TIMEOUT_MS) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
             requireChild(childToken)
             producerLifetime
         }
