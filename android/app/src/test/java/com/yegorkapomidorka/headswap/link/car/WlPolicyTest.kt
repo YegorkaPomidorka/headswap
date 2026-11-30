@@ -65,4 +65,18 @@ class WlPolicyTest {
         assertTrue(WlPolicy.boxAutoStart(muted = true, prevSeenMs = now - BOX_MUTE_GAP_MS, nowMs = now))      // новая поездка
         assertTrue(WlPolicy.boxAutoStart(muted = true, prevSeenMs = 0L, nowMs = now))      // событий ещё не было
     }
+
+    @Test
+    fun boxStartsOnAppOpenOnlyWhenIdle() {
+        val now = 10_000_000L
+        fun go(mode: WlMode = WlMode.BOX, set: Boolean = true, working: Boolean = false, muted: Boolean = false, seen: Long = now - 1_000) =
+            WlPolicy.boxOpenStart(mode, set, working, muted, seen, now)
+        assertTrue(go())
+        assertFalse(go(mode = WlMode.P2P))
+        assertFalse(go(mode = WlMode.NONE))
+        assertFalse(go(set = false))
+        assertFalse(go(working = true))
+        assertFalse(go(muted = true))      // «Стоп», ACL-события бокса ещё идут
+        assertTrue(go(muted = true, seen = now - BOX_MUTE_GAP_MS))
+    }
 }
