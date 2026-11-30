@@ -8,9 +8,13 @@ import android.os.Build
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.BridgeService
 import com.yegorkapomidorka.headswap.BuildConfig
+import com.yegorkapomidorka.headswap.link.bt.CarBtState
 import com.yegorkapomidorka.headswap.link.diag.WLog
 
-/** Автостарт беспровода сервисом: общий путь ACL-ресивера ([CarAclReceiver]) и открытия приложения ([onOpen]). */
+/**
+ * Автостарт беспровода сервисом: общий путь ACL-ресивера ([CarAclReceiver]) и открытия приложения ([onOpen]; во всех
+ * режимах, бокс сразу, остальные - если машина на связи по Bluetooth).
+ */
 object CarAutoStart {
     /** [action] - [BridgeService.ACTION_BOX_AUTO] или [BridgeService.ACTION_WIFI_B_AUTO]. */
     fun send(context: Context, action: String) {
@@ -23,17 +27,29 @@ object CarAutoStart {
     }
 
     /**
-     * Из MainActivity.onResume (на переднем плане). После force stop ACL бокса второй раз не приходит: он рвёт Bluetooth
-     * сразу после подъёма Wi-Fi. «Не работает» = сервиса нет ([BridgeService.alive]): [BridgeService.onBoxAuto] при идущем
-     * подключении или сессии и так ничего не рвёт, но при живом сервисе в паузе перевзвода обнулил бы счётчик неудач.
+     * Из MainActivity.onResume (на переднем плане). После force stop ACL второй раз не приходит. Бокс: он рвёт Bluetooth
+     * сразу после подъёма Wi-Fi, поэтому сразу шлём [BridgeService.ACTION_BOX_AUTO]. «Не работает» = сервиса нет
+     * ([BridgeService.alive]): [BridgeService.onBoxAuto] при идущем подключении или сессии и так ничего не рвёт, но при
+     * живом сервисе в паузе перевзвода обнулил бы счётчик неудач. Остальные режимы: машина подключена по Bluetooth
+     * ([CarBtState.check]) - шлём [BridgeService.ACTION_WIFI_B_AUTO], как по ACL_CONNECTED; иначе ничего.
      */
     fun onOpen(context: Context) {
         if (!BuildConfig.WIRELESS_BETA) return
         val prefs = WlModePrefs(context)
-        if (!WlPolicy.boxOpenStart(prefs.mode, CarProfile(context).isSet, BridgeService.alive, prefs.boxMuted)) return
-        if (!permissionsGranted(context)) return
-        WLog.ev(WLog.TRIGGER, "box-auto-open")
-        send(context, BridgeService.ACTION_BOX_AUTO)
+        val car = CarProfile(context)
+        if (WlPolicy.boxOpenStart(prefs.mode, car.isSet, BridgeService.alive, prefs.boxMuted)) {
+            if (!permissionsGranted(context)) return
+            WLog.ev(WLog.TRIGGER, "box-auto-open")
+            send(context, BridgeService.ACTION_BOX_AUTO)
+        } else if (WlPolicy.carOpenCheck(prefs.mode, car.isSet, BridgeService.alive)) {
+            // BLUETOOTH_CONNECT проверяет сам CarBtState (без него near=false); вход в Wi-Fi машины для старта ожидания не нужен
+            val app = context.applicationContext
+            CarBtState.check(app, car.btMac) { near ->
+                WLog.ev(WLog.TRIGGER, "car-auto-open", "near" to near)
+                // пока проверяли, мог прийти ACL или кабель: живой сервис не трогаем
+                if (near && !BridgeService.alive) send(app, BridgeService.ACTION_WIFI_B_AUTO)
+            }
+        }
     }
 
     /** Те же, что просит кнопка «Подключить»: BLUETOOTH_CONNECT (31+) и вход в Wi-Fi бокса. */

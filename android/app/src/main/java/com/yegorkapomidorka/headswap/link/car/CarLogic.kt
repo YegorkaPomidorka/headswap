@@ -192,6 +192,12 @@ object WlPolicy {
     fun boxOpenStart(mode: WlMode, boxSet: Boolean, working: Boolean, muted: Boolean): Boolean =
         mode == WlMode.BOX && boxSet && !working && !muted
 
+    /**
+     * Проверять ли при открытии приложения, что машина рядом по Bluetooth (и ждать её по Wi-Fi): любой режим, кроме BOX
+     * (там [boxOpenStart]), машина выбрана, сервиса нет ([working] = BridgeService.alive). Тот же [AclCmd.CAR_AUTO], что и по ACL.
+     */
+    fun carOpenCheck(mode: WlMode, carSet: Boolean, working: Boolean): Boolean = mode != WlMode.BOX && carSet && !working
+
     /** Сохранённую сеть машины ([CarWifi]) просим только в режимах «Wi-Fi машины» и «не выбран». */
     fun useCarWifi(mode: WlMode): Boolean = mode == WlMode.NONE || mode == WlMode.CAR_WIFI
 
