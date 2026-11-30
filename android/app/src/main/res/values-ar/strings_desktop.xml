@@ -50,6 +50,11 @@
     <string name="pa_hint">كرّر التفعيل بعد إعادة تشغيل الهاتف.</string>
     <string name="pa_button">تفعيل</string>
     <string name="pa_button_again">تفعيل مرة أخرى</string>
+    <string name="pa_again">تفعيل من جديد</string>
+    <string name="pa_card_title">التفعيل</string>
+    <string name="pa_card_port_main">منفذ الاقتران (5 أرقام بعد : في النافذة الرئيسية)</string>
+    <string name="pa_card_code">رمز الاتصال (6 أرقام)</string>
+    <string name="pa_card_port_popup">منفذ الاتصال (5 أرقام بعد : في النافذة المنبثقة)</string>
     <string name="pa_cancel">إلغاء</string>
     <string name="pa_manual_toggle">إدخال المنفذ والرمز يدويًا</string>
     <string name="pa_manual_hint">المنفذ والرمز من نافذة الإقران. بعد الإقران يكفي منفذ تصحيح الأخطاء.</string>

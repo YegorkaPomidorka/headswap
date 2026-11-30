@@ -227,7 +227,7 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("serverWorked", false)
         set(v) = sp.edit().putBoolean("serverWorked", v).apply()
 
-    /** Предупреждение про видео в движении в разделе «Приложения для магнитолы» уже показано (один раз). */
+    /** Предупреждение про видео в движении на экране «Режим» уже показано (один раз). */
     var appsWarningShown: Boolean
         get() = sp.getBoolean("appsWarningShown", false)
         set(v) = sp.edit().putBoolean("appsWarningShown", v).apply()

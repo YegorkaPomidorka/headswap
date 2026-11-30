@@ -74,7 +74,7 @@
         <intent>
             <action android:name="androidx.car.app.CarAppService" />
         </intent>
-        <!-- раздел «Приложения для магнитолы»: статус установки и запуск каталога (Fermata Auto, ParkedTube, AABrowser) -->
+        <!-- «Режим» › Android Auto, блок «Приложения для просмотра видео»: статус установки и запуск каталога (Fermata Auto, ParkedTube, AABrowser) -->
         <package android:name="me.aap.fermata.auto.dear.google.why" />
         <package android:name="dev.codex.aaparkedyoutube" />
         <package android:name="com.kododake.aabrowser" />

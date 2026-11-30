@@ -51,6 +51,11 @@
     <string name="pa_hint">Repeat the activation after the phone reboots.</string>
     <string name="pa_button">Activate</string>
     <string name="pa_button_again">Activate again</string>
+    <string name="pa_again">Activate again</string>
+    <string name="pa_card_title">Activation</string>
+    <string name="pa_card_port_main">Pairing port (5 digits after : in the main window)</string>
+    <string name="pa_card_code">Connection code (6 digits)</string>
+    <string name="pa_card_port_popup">Connection port (5 digits after : in the pop-up window)</string>
     <string name="pa_cancel">Cancel</string>
     <string name="pa_manual_toggle">Enter the port and code by hand</string>
     <string name="pa_manual_hint">Port and code from the pairing dialog. Once paired, the debugging port is enough.</string>

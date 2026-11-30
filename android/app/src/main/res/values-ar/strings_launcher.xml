@@ -99,9 +99,10 @@
     <string name="l_set_apps_empty">القائمة فارغة</string>
 
     <!-- Settings (phone UI): Mode / Desktop -->
-    <string name="l_perm_button">السماح بالوصول إلى الهاتف والمكالمات</string>
-    <string name="l_perm_summary">المكالمات وجهات الاتصال والرد من شاشة السيارة</string>
     <string name="l_perm_granted">تم منح كل الأذونات</string>
+    <string name="l_perm_title">المكالمات وجهات الاتصال</string>
+    <string name="l_perm_sub">الرد على المكالمات من شاشة السيارة</string>
+    <string name="l_perm_allow">سماح</string>
     <string name="l_home">الرئيسية</string>
     <string name="l_recents">الأخيرة</string>
     <string name="l_recents_empty">لم يتم فتح أي تطبيق بعد</string>
