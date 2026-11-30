@@ -65,4 +65,16 @@ class WlPolicyTest {
         assertTrue(WlPolicy.boxAutoStart(muted = true, prevSeenMs = now - BOX_MUTE_GAP_MS, nowMs = now))      // новая поездка
         assertTrue(WlPolicy.boxAutoStart(muted = true, prevSeenMs = 0L, nowMs = now))      // событий ещё не было
     }
+
+    @Test
+    fun boxStartsOnAppOpenOnlyWhenIdle() {
+        fun go(mode: WlMode = WlMode.BOX, set: Boolean = true, working: Boolean = false, muted: Boolean = false) =
+            WlPolicy.boxOpenStart(mode, set, working, muted)
+        assertTrue(go())
+        assertFalse(go(mode = WlMode.P2P))
+        assertFalse(go(mode = WlMode.NONE))
+        assertFalse(go(set = false))
+        assertFalse(go(working = true))
+        assertFalse(go(muted = true))      // «Стоп» снимает только новый ACL бокса или кнопка
+    }
 }

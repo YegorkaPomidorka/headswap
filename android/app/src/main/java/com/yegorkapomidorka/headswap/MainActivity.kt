@@ -23,6 +23,7 @@ import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.PhoneActivation
+import com.yegorkapomidorka.headswap.link.car.CarAutoStart
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
 import com.yegorkapomidorka.headswap.ui.Actions
@@ -144,6 +145,7 @@ class MainActivity : Activity() {
         Updater.maybeCheck(this)
         applyHideFromRecents()
         PhoneActivation.maybeAutoReactivate(this)
+        CarAutoStart.onOpen(this)
     }
 
     /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
