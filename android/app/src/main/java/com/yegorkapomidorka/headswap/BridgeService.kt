@@ -834,6 +834,7 @@ class BridgeService : Service() {
 
     private fun onCarNetAvailable(@Suppress("UNUSED_PARAMETER") network: Network) {
         markCarSeen()
+        carNetFails = 0      // после потери сети повтор снова с 5 с, не с 20
         if (wifiBMode && session == null && !stopRequested) CarLifeState.wlStage = WlStage.LINK      // телефон в сети машины
         restartForCarNet()
     }
