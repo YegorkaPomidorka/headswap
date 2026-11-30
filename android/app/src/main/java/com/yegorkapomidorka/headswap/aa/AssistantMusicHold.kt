@@ -1,10 +1,10 @@
 package com.yegorkapomidorka.headswap.aa
 
 /**
- * Звук по Bluetooth: пауза плеера на время помощника AA (ADR 0077). AA играет на телефоне сама и на время микрофона
- * отнимает у плеера фокус только кратковременно, а ответ помощника играет как подсказку (MAY_DUCK) - плеер
- * возвращается посреди ответа. Мост ставит плеер на паузу клавишей при открытии микрофона и возвращает,
- * когда речь кончилась. Без Android и потоков: время снаружи, вызовы под блокировкой ядра.
+ * Звук не через Headswap (Bluetooth): ГУ не видит голосового канала и музыку не останавливает (ADR 0077). Мост ставит
+ * плеер телефона на паузу, пока говорит помощник (AA: микрофон AA, ответ - подсказка MAY_DUCK, плеер возвращался
+ * посреди ответа; рабочий стол: Алиса/Gemini) и, в режиме подсказок VR, навигатор. Музыку возвращает, когда речь
+ * кончилась. Без Android и потоков: время снаружи, вызовы под блокировкой ядра.
  */
 class AssistantMusicHold(
     private val tailMs: Long = TAIL_MS,
@@ -29,6 +29,18 @@ class AssistantMusicHold(
         held = true
         heldSince = now
         repaused = false
+        return true
+    }
+
+    /** Подсказка навигатора в режиме VR (ГУ на ней останавливает музыку): true = пауза до конца фразы. */
+    fun navStarted(btAudio: Boolean, playing: Boolean, now: Long): Boolean {
+        if (held || !btAudio || !playing) return false
+        held = true
+        heldSince = now
+        repaused = false
+        micOpen = false
+        speaking = true
+        spoke = true
         return true
     }
 

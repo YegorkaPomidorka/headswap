@@ -13,6 +13,8 @@ import java.util.concurrent.TimeUnit
 /** Плеер телефона в режиме рабочего стола (реализует dex.DesktopMediaControl). */
 interface DesktopMedia {
     fun isPlaying(): Boolean
+    /** Играет медиасессия (без общего «звучит музыка»: речь помощника по USAGE_MEDIA не считается). */
+    fun sessionPlaying(): Boolean = isPlaying()
     fun pause()
     fun resume()
     /** Громкость медиа телефона на steps шагов (+ громче); вернуть новый уровень для лога. */
@@ -621,40 +623,57 @@ class AaBridgeCore(
     )
 
     override fun onMicOpen(): Boolean {
-        assistantMic(open = true)
+        assistantActive(true, "микрофон AA")
         return mic.open()
     }
 
     override fun onMicClose(why: String) {
         mic.close(why)
-        assistantMic(open = false)
+        assistantActive(false, "микрофон AA")
     }
 
-    // --- звук по BT: плеер на паузе, пока говорит помощник AA (ADR 0077) ---
+    // --- звук не через Headswap: плеер телефона на паузе, пока говорит помощник / навигатор в режиме VR (ADR 0077) ---
     private val assistantHold = AssistantMusicHold()
     private val assistantHoldTimer = AudioTimer()
 
+    /** Звук идёт к ГУ через Headswap (CarLife): паузы на голосе ставит сама ГУ. Рабочий стол: идёт захват звука. */
+    @Volatile var audioViaHuProvider: () -> Boolean = { audioViaUsb }
+
+    /** Плеер телефона: на рабочем столе - медиасессии, в AA - плеер AA (клавиши через AA). */
+    private fun playerControllable() = desktopMedia != null || peer != null
+    private fun playerPlaying() = desktopMedia?.sessionPlaying() ?: meta.playing
+    private fun pausePlayer() {
+        val d = desktopMedia
+        if (d != null) { lastPauseKeyMs = clockMs(); d.pause() } else peer?.let { sendPauseKey(it) }
+    }
+
+    /** Помощник слушает (true) / перестал слушать. AA: микрофон AA; рабочий стол: плашка Алисы/Gemini (AliceVoice). */
     @Synchronized
-    private fun assistantMic(open: Boolean) {
+    fun assistantActive(active: Boolean, what: String) {
         val now = clockMs()
-        if (!open) {
+        if (!active) {
             assistantHold.micClosed(now)
             assistantHoldCheck()
             return
         }
         assistantHoldTimer.cancel()
-        val p = peer
-        if (assistantHold.micOpened(btAudio = !audioViaUsb && p != null, playing = meta.playing, now = now) && p != null) {
-            log("BRIDGE помощник AA, звук по BT: музыка играла - AA KEYCODE $KEYCODE_MEDIA_PAUSE, верну после ответа", true)
-            sendPauseKey(p)
+        if (assistantHold.micOpened(btAudio = !audioViaHuProvider() && playerControllable(), playing = playerPlaying(), now = now)) {
+            log("BRIDGE $what, звук не через Headswap: музыка играла - пауза плеера, верну после ответа", true)
+            pausePlayer()
         }
     }
 
-    /** Телефон играет речь (подсказку или ответ помощника, CONTENT_TYPE_SPEECH); с AudioPlaybackCallback сервиса. */
+    /** Телефон играет речь (CONTENT_TYPE_SPEECH); [nav] - среди неё подсказка навигатора. С AudioPlaybackCallback сервиса. */
     @Synchronized
-    fun onPhoneSpeech(active: Boolean) {
+    fun onPhoneSpeech(active: Boolean, nav: Boolean) {
+        val now = clockMs()
+        if (active && nav && navChannelProvider() == NavChannel.VR &&
+            assistantHold.navStarted(btAudio = !audioViaHuProvider() && playerControllable(), playing = playerPlaying(), now = now)) {
+            log("BRIDGE подсказка навигатора (режим VR), звук не через Headswap: пауза плеера на время фразы", true)
+            pausePlayer()
+        }
         if (!assistantHold.held) return
-        assistantHold.speech(active, clockMs())
+        assistantHold.speech(active, now)
         if (active) assistantHoldTimer.cancel() else assistantHoldCheck()
     }
 
@@ -663,14 +682,14 @@ class AaBridgeCore(
             null -> assistantHoldTimer.cancel()
             0L -> {
                 assistantHoldTimer.cancel()
+                val d = desktopMedia
                 val p = peer
                 when {
-                    p == null -> log("BRIDGE помощник AA договорил, но AA уже нет: музыку не возвращаю", true)
-                    meta.playing -> log("BRIDGE помощник AA договорил, музыка уже играет", true)
-                    else -> {
-                        log("BRIDGE помощник AA договорил: AA KEYCODE $KEYCODE_MEDIA_PLAY", true)
-                        p.sendKey(KEYCODE_MEDIA_PLAY)
-                    }
+                    !playerControllable() -> log("BRIDGE голос договорил, но плеера уже нет: музыку не возвращаю", true)
+                    huPausedAa -> log("BRIDGE голос договорил, ГУ на своём источнике: музыку не возвращаю", true)
+                    playerPlaying() -> log("BRIDGE голос договорил, музыка уже играет", true)
+                    d != null -> { log("BRIDGE голос договорил: play плееру телефона", true); d.resume() }
+                    p != null -> { log("BRIDGE голос договорил: AA KEYCODE $KEYCODE_MEDIA_PLAY", true); p.sendKey(KEYCODE_MEDIA_PLAY) }
                 }
             }
             else -> assistantHoldTimer.start(wait) { assistantHoldCheck() }
@@ -2139,10 +2158,8 @@ class AaBridgeCore(
     private fun musicByState(playing: Boolean) {
         if (playing) synchronized(this) {
             if (assistantHold.held && assistantHold.playerStarted(lastUserInputMs)) {
-                peer?.let {
-                    log("BRIDGE помощник AA ещё говорит, плеер вернулся сам: снова KEYCODE $KEYCODE_MEDIA_PAUSE", true)
-                    sendPauseKey(it)
-                }
+                log("BRIDGE голос ещё звучит, плеер AA вернулся сам: снова пауза", true)
+                pausePlayer()
             } else if (!assistantHold.held) assistantHoldTimer.cancel()
         }
         if (playing) releaseHuPause("AA заиграл")

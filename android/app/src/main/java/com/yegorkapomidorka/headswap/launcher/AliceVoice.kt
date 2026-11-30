@@ -97,10 +97,16 @@ object AliceVoice {
         if (phase != Phase.ROUTE) set(Phase.HIDDEN)
     }
 
+    /** Помощник слушает, думает или говорит (true) / закончил: мост держит музыку на паузе при звуке по BT (ADR 0077). */
+    @Volatile var onActive: ((Boolean) -> Unit)? = null
+    private fun Phase.busy() = this == Phase.LISTENING || this == Phase.THINKING || this == Phase.SPEAKING
+
     private fun set(p: Phase) {
         if (phase == p) return
         AppLog.i("ASSIST плашка: $phase -> $p", false)
+        val was = phase.busy()
         phase = p
+        if (p.busy() != was) onActive?.invoke(p.busy())
     }
 
     private val tick = object : Runnable {

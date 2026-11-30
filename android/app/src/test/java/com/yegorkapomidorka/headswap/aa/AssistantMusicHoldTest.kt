@@ -9,9 +9,10 @@ import org.junit.Test
 class AssistantMusicHoldTest {
     private val h = AssistantMusicHold(tailMs = 1_500, noSpeechMs = 8_000, maxMs = 60_000)
 
-    @Test fun `no pause over USB or when music is not playing`() {
+    @Test fun `no pause when audio goes through Headswap or music is not playing`() {
         assertFalse(h.micOpened(btAudio = false, playing = true, now = 0))
         assertFalse(h.micOpened(btAudio = true, playing = false, now = 0))
+        assertFalse(h.navStarted(btAudio = false, playing = true, now = 0))
         assertNull(h.resumeInMs(0))
     }
 
@@ -35,6 +36,14 @@ class AssistantMusicHoldTest {
         assertTrue(h.held)
         h.micClosed(5_000)
         assertEquals(8_000L, h.resumeInMs(5_000))           // ответа на второй вопрос ещё не было
+    }
+
+    @Test fun `nav prompt in VR mode holds until the phrase ends`() {
+        assertTrue(h.navStarted(true, true, 0))
+        assertFalse(h.navStarted(true, true, 100))           // вторая фраза внутри удержания
+        assertEquals(60_000L, h.resumeInMs(0))
+        h.speech(false, 3_000)
+        assertEquals(0L, h.resumeInMs(4_500))
     }
 
     @Test fun `player back by focus is paused once, user play releases`() {

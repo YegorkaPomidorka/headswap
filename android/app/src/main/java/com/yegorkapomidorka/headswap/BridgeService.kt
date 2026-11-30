@@ -257,7 +257,9 @@ class BridgeService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel_bridge), NotificationManager.IMPORTANCE_LOW))
         registerReceiver(detachReceiver, IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED), Context.RECEIVER_EXPORTED)
-        audioDiag.onSpeech = { on -> host?.core?.onPhoneSpeech(on) }   // звук по BT: музыка ждёт конца ответа помощника AA
+        // звук не через Headswap: музыка на паузе, пока говорит помощник / навигатор в режиме VR (ADR 0077)
+        audioDiag.onSpeech = { on, nav -> host?.core?.onPhoneSpeech(on, nav) }
+        com.yegorkapomidorka.headswap.launcher.AliceVoice.onActive = { on -> host?.core?.assistantActive(on, "помощник рабочего стола") }
         audioDiag.start(this)
     }
 
@@ -1389,6 +1391,7 @@ class BridgeService : Service() {
             core.micModeProvider = { MicMode.CAR }
             core.phoneMic = null
             core.usbAudioEnabled = false
+            core.audioViaHuProvider = { DesktopAudioState.running }   // звук рабочего стола к ГУ идёт захватом
             core.mapHomeKey = true
             core.desktopInputEnabled = true
             core.volumeSwipeProvider = { aaPrefs.volumeSwipe }
