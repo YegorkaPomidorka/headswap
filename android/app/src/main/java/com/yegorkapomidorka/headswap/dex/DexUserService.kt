@@ -368,7 +368,7 @@ class DexUserService private constructor(private val context: Context,
     override fun childTaskState(childToken: IBinder, packageName: String): Int {
         enforceClient()
         EmbeddedDisplayPolicy.requirePackage(packageName)
-        return serialized(INPUT_TIMEOUT_MS) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
             val (_, child) = requireChild(childToken)
             // A fresh slot is empty. Packages not launched into this slot are absent;
             // do not query unrelated apps or any other display to answer this check.
@@ -384,7 +384,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun childTaskPackages(childToken: IBinder): Array<String>? {
         enforceClient()
-        return serialized(INPUT_TIMEOUT_MS) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
             val (_, child) = requireChild(childToken)
             checkNotNull(runtime).childTaskPackages(checkNotNull(child.display).display.displayId)?.toTypedArray()
         }
@@ -393,7 +393,7 @@ class DexUserService private constructor(private val context: Context,
     override fun childFullscreen(childToken: IBinder, packageName: String): Int {
         enforceClient()
         EmbeddedDisplayPolicy.requirePackage(packageName)
-        return serialized(INPUT_TIMEOUT_MS) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
             val (_, child) = requireChild(childToken)
             if (child.launchedPackage != packageName) return@serialized 0
             checkNotNull(runtime).childFullscreen(checkNotNull(child.display).display.displayId, packageName)
@@ -402,7 +402,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun childProducerLifetime(childToken: IBinder): IBinder {
         enforceClient()
-        return serialized(INPUT_TIMEOUT_MS) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
             requireChild(childToken)
             producerLifetime
         }
@@ -569,7 +569,9 @@ class DexUserService private constructor(private val context: Context,
         serialized(STOP_TIMEOUT_MS, front = true, cancelOnTimeout = false) { releaseCurrent() }
     }
 
-    private fun <T> serialized(timeout: Long, front: Boolean = false, cancelOnTimeout: Boolean = true, block: () -> T): T {
+    /** softTimeout: опрос только на чтение; таймаут бросает ошибку, стол не трогает (h1488: MIUI getRunningTasks 3,4 с). */
+    private fun <T> serialized(timeout: Long, front: Boolean = false, cancelOnTimeout: Boolean = true,
+        softTimeout: Boolean = false, block: () -> T): T {
         val task = FutureTask(block)
         check(if (front) handler.postAtFrontOfQueue(task) else handler.post(task)) { "UserService уже завершён" }
         try {
@@ -584,6 +586,7 @@ class DexUserService private constructor(private val context: Context,
         } catch (e: Exception) {
             if (e !is TimeoutException && e !is InterruptedException) throw e
             task.cancel(false)
+            if (softTimeout && e is TimeoutException) throw IllegalStateException("Системная служба DeX не ответила за $timeout мс", e)
             generation.incrementAndGet()
             if (cancelOnTimeout) {
                 val cleanup = FutureTask { releaseCurrent() }
