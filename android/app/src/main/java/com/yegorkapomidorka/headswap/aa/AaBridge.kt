@@ -13,6 +13,8 @@ import java.util.concurrent.TimeUnit
 /** Плеер телефона в режиме рабочего стола (реализует dex.DesktopMediaControl). */
 interface DesktopMedia {
     fun isPlaying(): Boolean
+    /** Играет медиасессия (без общего «звучит музыка»: речь помощника по USAGE_MEDIA не считается). */
+    fun sessionPlaying(): Boolean = isPlaying()
     fun pause()
     fun resume()
     /** Громкость медиа телефона на steps шагов (+ громче); вернуть новый уровень для лога. */
@@ -324,6 +326,7 @@ class AaBridgeCore(
     private var encCsd: ByteArray? = null
     private var outGotIdr = false
     private val idrThrottle = IdrThrottle()            // запросы IDR при переполнении очереди CarLife
+    private val hondaIdrGuard = IdrSizeGuard(HONDA_20772122_IDR_HARD_LIMIT)   // Honda 20772122: слишком большой IDR в ГУ не шлём
     private var overflowIdrRequests = 0L
     private var lastStatsIdrRequests = 0L
     private var outputEnabled = false
@@ -619,9 +622,79 @@ class AaBridgeCore(
         nowUs = clockUs,
     )
 
-    override fun onMicOpen(): Boolean = mic.open()
+    override fun onMicOpen(): Boolean {
+        assistantActive(true, "микрофон AA")
+        return mic.open()
+    }
 
-    override fun onMicClose(why: String) = mic.close(why)
+    override fun onMicClose(why: String) {
+        mic.close(why)
+        assistantActive(false, "микрофон AA")
+    }
+
+    // --- звук не через Headswap: плеер телефона на паузе, пока говорит помощник / навигатор в режиме VR (ADR 0077) ---
+    private val assistantHold = AssistantMusicHold()
+    private val assistantHoldTimer = AudioTimer()
+
+    /** Звук идёт к ГУ через Headswap (CarLife): паузы на голосе ставит сама ГУ. Рабочий стол: идёт захват звука. */
+    @Volatile var audioViaHuProvider: () -> Boolean = { audioViaUsb }
+
+    /** Плеер телефона: на рабочем столе - медиасессии, в AA - плеер AA (клавиши через AA). */
+    private fun playerControllable() = desktopMedia != null || peer != null
+    private fun playerPlaying() = desktopMedia?.sessionPlaying() ?: meta.playing
+    private fun pausePlayer() {
+        val d = desktopMedia
+        if (d != null) { lastPauseKeyMs = clockMs(); d.pause() } else peer?.let { sendPauseKey(it) }
+    }
+
+    /** Помощник слушает (true) / перестал слушать. AA: микрофон AA; рабочий стол: плашка Алисы/Gemini (AliceVoice). */
+    @Synchronized
+    fun assistantActive(active: Boolean, what: String) {
+        val now = clockMs()
+        if (!active) {
+            assistantHold.micClosed(now)
+            assistantHoldCheck()
+            return
+        }
+        assistantHoldTimer.cancel()
+        if (assistantHold.micOpened(btAudio = !audioViaHuProvider() && playerControllable(), playing = playerPlaying(), now = now)) {
+            log("BRIDGE $what, звук не через Headswap: музыка играла - пауза плеера, верну после ответа", true)
+            pausePlayer()
+        }
+    }
+
+    /** Телефон играет речь (CONTENT_TYPE_SPEECH); [nav] - среди неё подсказка навигатора. С AudioPlaybackCallback сервиса. */
+    @Synchronized
+    fun onPhoneSpeech(active: Boolean, nav: Boolean) {
+        val now = clockMs()
+        if (active && nav && navChannelProvider() == NavChannel.VR &&
+            assistantHold.navStarted(btAudio = !audioViaHuProvider() && playerControllable(), playing = playerPlaying(), now = now)) {
+            log("BRIDGE подсказка навигатора (режим VR), звук не через Headswap: пауза плеера на время фразы", true)
+            pausePlayer()
+        }
+        if (!assistantHold.held) return
+        assistantHold.speech(active, now)
+        if (active) assistantHoldTimer.cancel() else assistantHoldCheck()
+    }
+
+    private fun assistantHoldCheck() {
+        when (val wait = assistantHold.resumeInMs(clockMs())) {
+            null -> assistantHoldTimer.cancel()
+            0L -> {
+                assistantHoldTimer.cancel()
+                val d = desktopMedia
+                val p = peer
+                when {
+                    !playerControllable() -> log("BRIDGE голос договорил, но плеера уже нет: музыку не возвращаю", true)
+                    huPausedAa -> log("BRIDGE голос договорил, ГУ на своём источнике: музыку не возвращаю", true)
+                    playerPlaying() -> log("BRIDGE голос договорил, музыка уже играет", true)
+                    d != null -> { log("BRIDGE голос договорил: play плееру телефона", true); d.resume() }
+                    p != null -> { log("BRIDGE голос договорил: AA KEYCODE $KEYCODE_MEDIA_PLAY", true); p.sendKey(KEYCODE_MEDIA_PLAY) }
+                }
+            }
+            else -> assistantHoldTimer.start(wait) { assistantHoldCheck() }
+        }
+    }
 
     /** PCM микрофона ГУ (VR 0x00058001, тело сообщения) -> AA. */
     fun onCarlifeMicData(pcm: ByteArray) = mic.onHuData(pcm)
@@ -667,6 +740,7 @@ class AaBridgeCore(
         huSemidriveX9 = false                  // STATISTIC_INFO придёт заново в этой сессии
         huBonAuto20362105 = false              // STATISTIC_INFO придёт заново в этой сессии
         huHonda20772122 = false                // STATISTIC_INFO придёт заново в этой сессии
+        hondaIdrGuard.reset()
         huMobisNx4c = false                    // HU_INFO / STATISTIC_INFO придут заново в этой сессии
         huVwCns2Delphi = false                 // STATISTIC_INFO придёт заново в этой сессии
         huVwCns3_20082122 = false              // STATISTIC_INFO придёт заново в этой сессии
@@ -1800,7 +1874,8 @@ class AaBridgeCore(
 
     /**
      * h1318: подсказки навигатора (SPEECH) -> канал VR вместо TTS: VR_INIT 16 кГц моно, VR_DATA. Без MODULE_STATUS NAVI=1 и VR=1,
-     * без пре-ролла и задержки h425: ГУ видит обычный голосовой поток и может отдать кнопкам громкости «голос».
+     * без задержки h425: ГУ видит обычный голосовой поток и может отдать кнопкам громкости «голос». Пре-ролл тишины
+     * после VR_INIT - [NAV_VR_PREROLL_MS] или настройка «Тишина перед подсказкой» (ADR 0078).
      * Свой флаг [navVr], не [vrReply]: голосовая сессия Delphi идёт по прежней ветке.
      */
     private fun sendNavViaVr(chan: Int, pcm: ByteArray) {
@@ -1814,6 +1889,9 @@ class AaBridgeCore(
             navVr = true
             navVrPackets = 0
             log("BRIDGE h1318: подсказка ch$chan -> CarLife VR INIT 16000Гц 1к 16бит", true)
+            // Vezel 30.11: ГУ гасит музыку и открывает голос не сразу - без тишины первые слоги съедались (ADR 0078)
+            val prerollMs = ttsPrerollProvider().ms ?: NAV_VR_PREROLL_MS
+            if (prerollMs > 0) sendTtsPreroll(prerollMs, CarlifeAudio.CH_VR, CarlifeAudio.VR_DATA, "h1318: подсказка VR")
         }
         val chunkMax = voiceChunkMax()
         var off = 0
@@ -1936,19 +2014,19 @@ class AaBridgeCore(
      * тракт на тишине и держат буфер на [ms] впереди до конца фразы. Куски нулей режутся размером пакета
      * голоса, если он задан (настройка или авто-1024 на Delphi), иначе TTS_PREROLL_CHUNK.
      */
-    private fun sendTtsPreroll(ms: Int) {
+    private fun sendTtsPreroll(ms: Int, ch: Int = CarlifeAudio.CH_TTS, type: Int = CarlifeAudio.TTS_DATA, what: String = "TTS") {
         val zeros = ByteArray((ms * TTS_BYTES_PER_SEC / 1000) and 1.inv())
         val chunkMax = voiceChunkOverride() ?: TTS_PREROLL_CHUNK
         var off = 0
         while (off < zeros.size) {
             val n = minOf(chunkMax, zeros.size - off)
-            if (!link.sendAudio(CarlifeAudio.CH_TTS, CarlifeAudio.TTS_DATA, zeros.copyOfRange(off, off + n))) {
-                log("BRIDGE TTS пре-ролл: очередь полна, отправлено ${off * 1000 / TTS_BYTES_PER_SEC} из $ms мс", true)
+            if (!link.sendAudio(ch, type, zeros.copyOfRange(off, off + n))) {
+                log("BRIDGE $what пре-ролл: очередь полна, отправлено ${off * 1000 / TTS_BYTES_PER_SEC} из $ms мс", true)
                 return
             }
             off += n
         }
-        log("BRIDGE TTS пре-ролл $ms мс тишины (${zeros.size} Б) после INIT", true)
+        log("BRIDGE $what пре-ролл $ms мс тишины (${zeros.size} Б) после INIT", true)
     }
 
     /** Таймер [ttsInitTimer] истёк: накопленная речь идёт обычным путём (INIT, пре-ролл, данные), затем отложенный STOP. */
@@ -2085,6 +2163,12 @@ class AaBridgeCore(
 
     /** Плеер AA сменил состояние (ch9). MUSIC по нему - только когда звук не по USB: иначе им владеет MEDIA INIT/PAUSE. */
     private fun musicByState(playing: Boolean) {
+        if (playing) synchronized(this) {
+            if (assistantHold.playerStarted()) {
+                assistantHoldTimer.cancel()
+                log("BRIDGE плеер AA заиграл, пока голос держал паузу («включи музыку» или play): паузу отпускаю", true)
+            }
+        }
         if (playing) releaseHuPause("AA заиграл")
         else {
             val now = clockMs()
@@ -3140,6 +3224,25 @@ class AaBridgeCore(
         }
         val types = AnnexB.nalTypes(data)
         val idr = 5 in types
+        if (huHonda20772122) {
+            when (hondaIdrGuard.decide(data.size, idr)) {
+                IdrSizeGuard.Verdict.SEND -> if (hondaIdrGuard.justRecovered) {
+                    log("BRIDGE Honda 20772122: IDR ${data.size} Б влез в ${HONDA_20772122_IDR_HARD_LIMIT}, пропущено P-кадров ${hondaIdrGuard.lastDroppedP}", true)
+                }
+                IdrSizeGuard.Verdict.DROP -> {
+                    encDropped++
+                    return
+                }
+                IdrSizeGuard.Verdict.DROP_REQUEST_IDR -> {
+                    log("BRIDGE Honda 20772122: IDR ${data.size} Б > ${HONDA_20772122_IDR_HARD_LIMIT}, в ГУ не шлём, запрос нового IDR", true)
+                    outGotIdr = false
+                    encDropped++
+                    link.onEncodedKeyFrame(data.size)     // кадр не ушёл, но потолок битрейта срезать надо
+                    requestIdrOnOverflow()
+                    return
+                }
+            }
+        }
         if (!outGotIdr) {
             if (!idr) {
                 encDropped++
@@ -3370,6 +3473,8 @@ class AaBridgeCore(
          * 400 мс взяты без измерений (шипение начала подсказки на CNS3), длительность подбирается настройкой [TtsPreroll].
          */
         const val TTS_PREROLL_MS = 400
+        /** «Тишина перед подсказкой» = Авто для подсказок в канале VR: на всех ГУ (ADR 0078). */
+        const val NAV_VR_PREROLL_MS = 400
         /** h425 (лог 24.10 18:34:09): NAVI=1 и TTS_INIT в одну миллисекунду - первая подсказка сессии молчит. 300 мс без измерений. */
         const val TTS_INIT_AFTER_NAVI_MS = 300L
         private const val TTS_BYTES_PER_SEC = 16000 * 2
@@ -3454,8 +3559,12 @@ class AaBridgeCore(
         /** Bon-Auto (Mitsubishi Outlander, h1063/h1111): низ кадра - каша при любом разрешении, EIO; гипотеза - ГУ не переваривает большие кадры. */
         const val HONDA_20772122_CHANNEL = "20772122"     // Honda XR-V 2022 (h383/h864/h1235): сброс USB на IDR ≥ ~600 КиБ
         const val HONDA_20772122_CEILING_BPS = 6_000_000  // на 6 Мбит/с (тепловая ступень WARM) IDR ~440 КиБ, обрывов не было
-        const val HONDA_20772122_MIN_BPS = 3_000_000
+        const val HONDA_20772122_MIN_BPS = 1_500_000      // на 3 Мбит/с карта всё равно давала IDR 588-621 КБ (4.3.4), см. IDR_HARD_LIMIT
         const val HONDA_20772122_IDR_LIMIT = 450_000      // выжившие IDR ≤ 597 КиБ, обрывы после 605-699 КиБ
+        const val HONDA_20772122_IDR_HARD_LIMIT = 580_000 // IDR больше в ГУ не отправляем (запас до ~600 КиБ = 614400 Б)
+        const val HONDA_20772122_I_QP_MIN = 30            // KEY_VIDEO_QP_I_MIN энкодера: IDR не раздувается на сложной картинке
+        /** Выученный потолок Honda живёт до конца процесса: после реконнекта не стартуем снова с 6 Мбит/с. */
+        @Volatile var hondaLearnedCeilingBps = HONDA_20772122_CEILING_BPS
         const val BONAUTO_20362105_CHANNEL = "20362105"
         const val BONAUTO_20362105_CEILING_BPS = 1_000_000
         const val KIA_20032131_CHANNEL = "20032131"       // Kia Seltos 2026 Китай, QTI sm6150_au madison (h672)

@@ -66,6 +66,7 @@
     <string name="set_custom_res_active">Действует своё разрешение %1$s (%2$s)</string>
 
     <string name="set_music_rate">Частота музыки</string>
+    <string name="set_nav_prompts">Подсказки навигатора</string>
     <string name="set_music_rate_note">Ниже частота — меньше нагрузка на USB и слабое ГУ, но хуже качество. Авто: 48 кГц, для ГУ Hyundai CN7 — 32 кГц. Применится при следующем подключении.</string>
     <string name="set_fps">Частота кадров</string>
     <string name="set_fps_note">Применится при следующем подключении. В прямом пробросе частота не регулируется.</string>
@@ -82,12 +83,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Сертификат ГУ</string>
-    <string name="set_cert_hint">Смените, если Android Auto не подключается</string>
 
     <string name="set_car_make">Марка автомобиля</string>
-    <string name="set_car_make_default">Без марки (видео и YouTube через Fermata работают)</string>
-    <string name="set_car_make_default_short">Без марки</string>
-    <string name="set_car_make_note">Логотип марки на кнопке выхода из Android Auto. С выбранной маркой Android Auto скрывает сторонние видеоприложения (Fermata Auto). Применится при следующем подключении.</string>
+    <string name="set_car_make_default">Без марки</string>
+    <string name="set_car_make_sub">Логотип на кнопку выхода АА. Если выбрана марка, то АА спрячет неофициальные приложения!</string>
 
     <string name="set_mic">Микрофон</string>
     <string name="mic_car_title">Машина</string>
@@ -107,31 +106,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/support/</string>
     <string name="set_sec_appearance">Внешний вид</string>
     <string name="set_sec_sound">Звук и микрофон</string>
-    <string name="set_sec_headunit">Головное устройство</string>
-    <string name="set_sec_apps">Приложения для магнитолы</string>
-    <string name="set_sum_apps">Найдено: %1$d</string>
-    <string name="apps_warn_banner">Видео — только на стоянке. На ходу смотрите на дорогу: используете на свой страх и риск.</string>
+    <string name="apps_warn_banner">Предупреждаю! Смотрите видео только во время стоянки.</string>
     <string name="apps_warn_title">Видео и движение</string>
     <string name="apps_warn_text">Headswap не блокирует видео в движении. Водитель отвечает за безопасность сам: не смотрите видео за рулём, включайте его только на стоянке.</string>
     <string name="apps_warn_ok">Понятно</string>
-    <string name="apps_installed_title">Установлено на телефоне</string>
-    <string name="apps_installed_note">Не из Google Play — видно в Android Auto только с «Неизвестными источниками»</string>
-    <string name="apps_installed_empty">Пока ничего не найдено. Поставьте приложение из списка ниже или любое другое приложение для Android Auto.</string>
-    <string name="apps_recommended_title">Рекомендуем</string>
     <string name="apps_download">Скачать</string>
     <string name="apps_open">Открыть</string>
     <string name="apps_fermata_desc">Видео с телефона, YouTube, зеркало экрана</string>
     <string name="apps_parkedtube_desc">YouTube на весь экран магнитолы, русская клавиатура</string>
     <string name="apps_aabrowser_desc">Браузер на весь экран магнитолы</string>
-    <string name="apps_aabrowser_req">Нужен Android 15+</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">На этом телефоне не пойдёт: нужен Android 15 или новее.</string>
-    <string name="apps_hint_title">Не вижу приложение в Android Auto</string>
-    <string name="apps_hint_text">Проверьте галку «Неизвестные источники» в Android Auto и что в настройке «Марка автомобиля» выбрано «Без марки» — с выбранной маркой Android Auto скрывает видеоприложения. Затем перезапустите сервер ГУ. После обновления Android Auto приложения иногда пропадают — это на стороне Google.</string>
+    <string name="apps_hint_title">Приложение не отображается в АА?</string>
+    <string name="apps_title">Приложения для просмотра видео</string>
+    <string name="apps_hint_step1">В Android Auto включите «Неизвестные источники»</string>
+    <string name="apps_hint_step2">Марка автомобиля — «Без марки»</string>
+    <string name="bm_banner_on">Лаунчер активирован</string>
+    <string name="bm_banner_off">Лаунчер не активирован</string>
     <string name="set_mode">Режим</string>
     <string name="set_help">Помощь</string>
     <string name="set_sum_appearance">Язык: %1$s · тема: %2$s</string>
     <string name="set_sum_mic">микрофон: %1$s</string>
-    <string name="set_sum_headunit">Сертификат %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
@@ -190,9 +185,13 @@
     <string name="tpreroll_200">200 мс</string>
     <string name="tpreroll_400">400 мс</string>
 
-    <!-- Канал подсказок навигации (NavChannel) -->
-    <string name="navch_vr">VR (голосовой канал)</string>
-    <string name="navch_tts">TTS (канал навигации)</string>
+    <!-- Подсказки навигатора (NavChannel): три режима, ADR 0071 -->
+    <string name="navch_vr">Музыка на паузе</string>
+    <string name="navch_vr_sub">Музыка на паузе, пока говорит навигатор или голосовой ассистент</string>
+    <string name="navch_tts">Приглушать музыку</string>
+    <string name="navch_tts_sub">Музыка приглушается, пока говорит навигатор, на паузе, пока говорит голосовой ассистент</string>
+    <string name="navch_mix">Не приглушать музыку</string>
+    <string name="navch_mix_sub">Музыка не приглушается, пока говорит навигатор, на паузе, пока говорит голосовой ассистент. Навигатор не должен приглушать музыку сам: в Яндекс Навигаторе — «При оповещениях: ничего не менять», с Google Картами не работает</string>
 
     <!-- Прореживание тача (TouchDecimation) -->
     <string name="tdec_off">Выкл</string>
@@ -215,34 +214,77 @@
 
     <!-- Беспровод (ветка B) -->
     <string name="wl_title">По воздуху</string>
-    <string name="wl_note">Для машин с беспроводным CarLife. Включите точку доступа на телефоне, подключите к ней ГУ (в меню ГУ: Wi-Fi), откройте CarLife на ГУ и нажмите кнопку ниже. Кабель не нужен; если вставить кабель, побеждает USB.</string>
     <string name="wl_start">Ждать машину по Wi-Fi</string>
-    <string name="dongle_start">Ждать свисток (USB через Wi-Fi)</string>
-    <string name="dongle_stop">Остановить свисток</string>
-    <string name="dongle_note">Стик в USB машины, телефон раздаёт точку 2,4 ГГц</string>
-    <string name="wl_status_line">Состояние: %1$s</string>
+    <string name="box_stop">Остановить бокс</string>
+    <string name="box_connecting">Бокс: рукопожатие…</string>
+    <string name="box_connected">Бокс подключён (%1$s)</string>
+    <string name="box_failed">Бокс не вышел: %1$s</string>
     <string name="wl_off">выключено</string>
     <string name="wl_no_permission">Без разрешения “Устройства поблизости” машина не сможет подключиться по Wi-Fi</string>
-    <string name="wl_report">Отправить отчёт о связи по воздуху</string>
     <string name="wl_car_line">Машина: %1$s</string>
-    <string name="wl_car_none">не выбрана</string>
-    <string name="wl_car_note">Когда телефон подключится к этой машине по Bluetooth, Headswap сам начнёт ждать её по Wi-Fi</string>
     <string name="wl_car_pick">Выбрать машину</string>
-    <string name="wl_car_forget">Забыть машину</string>
     <string name="wl_car_no_permission">Без разрешения “Устройства поблизости” события Bluetooth от машины не доходят</string>
     <string name="wl_car_unavailable">Этот телефон не умеет привязывать машину (нет companion device setup)</string>
-    <string name="wl_cw_note">Если телефон держится за другую сеть Wi-Fi (например, домашнюю), Headswap сам войдёт в точку доступа машины: интернет остаётся на основной сети. Введите имя и пароль, которые показывает ГУ.</string>
-    <string name="wl_cw_line">Wi-Fi машины: %1$s</string>
-    <string name="wl_cw_none">не задан</string>
-    <string name="wl_cw_set">задан: %1$s</string>
-    <string name="wl_cw_ssid_hint">Имя сети (SSID)</string>
-    <string name="wl_cw_pass_hint">Пароль (пусто — открытая сеть)</string>
+    <string name="wl_cw_ssid_hint">Как на экране машины</string>
+    <string name="wl_cw_pass_hint">Пусто, если сеть открытая</string>
     <string name="wl_cw_save">Сохранить и проверить</string>
-    <string name="wl_cw_forget">Удалить</string>
     <string name="wl_cw_need_ssid">Введите имя сети</string>
     <string name="wl_cw_checking">Подключаюсь к Wi-Fi машины… подтвердите системный запрос</string>
     <string name="wl_cw_ok">Подключилась к Wi-Fi машины</string>
     <string name="wl_cw_fail">Не подключилась: машина вне зоны, неверный пароль или отказ в запросе</string>
+    <string name="wl_choose_title">Выберите способ подключения</string>
+    <string name="wl_mode_label">Способ подключения</string>
+    <string name="wl_change">Сменить</string>
+    <string name="wl_mode_p2p">Wi-Fi Direct</string>
+    <string name="wl_mode_p2p_sub">Машина сама зовёт телефон по Bluetooth. Например, Mazda</string>
+    <string name="wl_mode_cw">Wi-Fi машины</string>
+    <string name="wl_mode_cw_sub">Машина раздаёт Wi-Fi, телефон входит в её сеть. Например, Volkswagen</string>
+    <string name="wl_mode_hotspot">Точка доступа на телефоне</string>
+    <string name="wl_mode_hotspot_sub">Телефон раздаёт Wi-Fi, машина подключается к нему</string>
+    <string name="wl_mode_box">Бокс в USB</string>
+    <string name="wl_mode_box_sub">Адаптер в USB-порту машины вместо кабеля</string>
+    <string name="wl_cable_title">Кабель главнее</string>
+    <string name="wl_cable_sub">Вставите кабель — Headswap сразу перейдёт на USB</string>
+    <string name="wl_setup_title">Настройте один раз</string>
+    <string name="wl_p2p_s1">Подключите телефон к Bluetooth машины</string>
+    <string name="wl_p2p_s2">Включите Wi-Fi, выключите точку доступа</string>
+    <string name="wl_p2p_s3">Выберите машину</string>
+    <string name="wl_hs_s1">Включите точку доступа на телефоне</string>
+    <string name="wl_hs_s2">Подключите к ней машину по Wi-Fi</string>
+    <string name="wl_box_s1">Вставьте бокс в USB машины</string>
+    <string name="wl_box_s2">Подключитесь к боксу по Bluetooth</string>
+    <string name="wl_box_s4">Выберите бокс</string>
+    <string name="wl_box_supported">Поддерживается бокс «Wired to Wireless 2 in 1» (smartBox): процессор Anyka AK3918AN, Wi-Fi 5 ГГц. Боксы на других процессорах прошивальщик не тронет.</string>
+    <string name="wl_box_buy">Купить на AliExpress</string>
+    <string name="wl_box_aa_hint">Для режима AA: в настройках Android Auto нажмите ⋮ и включите «Беспроводная связь с Android Auto» ›</string>
+    <string name="wl_box_pick">Выбрать бокс</string>
+    <string name="wl_forget">Забыть</string>
+    <string name="wl_row_car">Машина запомнена</string>
+    <string name="wl_row_net">Сеть запомнена</string>
+    <string name="wl_row_box">Бокс запомнен</string>
+    <string name="wl_cw_ssid_label">Имя сети машины</string>
+    <string name="wl_cw_pass_label">Пароль</string>
+    <string name="wl_t_waiting">Жду машину</string>
+    <string name="wl_t_connected">Подключено</string>
+    <string name="wl_t_connecting">Подключаюсь</string>
+    <string name="wl_t_hotspot_off">Точка доступа выключена</string>
+    <string name="wl_t_no_box_wifi">Нет Wi-Fi бокса</string>
+    <string name="wl_t_box_wait">Жду бокс</string>
+    <string name="wl_t_box_auto">Подключаюсь автоматически</string>
+    <string name="wl_st_bt_car">Bluetooth машины</string>
+    <string name="wl_st_wifi_direct">Wi-Fi Direct</string>
+    <string name="wl_st_join_cw">Вхожу в Wi-Fi машины</string>
+    <string name="wl_st_hotspot">Точка доступа</string>
+    <string name="wl_st_hotspot_on">Точка доступа включена</string>
+    <string name="wl_st_off">выключена</string>
+    <string name="wl_st_car_in_net">Машина в сети телефона</string>
+    <string name="wl_st_bt_box">Bluetooth бокса</string>
+    <string name="wl_st_wifi_box">Wi-Fi бокса</string>
+    <string name="wl_st_car_live">Машина на связи</string>
+    <string name="wl_btn_connect">Подключить</string>
+    <string name="wl_btn_hotspot_on">Включить точку доступа</string>
+    <string name="wl_btn_open_wifi">Открыть Wi-Fi</string>
+    <string name="wl_btn_stop">Остановить</string>
 
     <!-- Мой автомобиль (CarPreset) -->
     <string name="car_title">Мой автомобиль</string>
@@ -294,7 +336,11 @@
     <string name="bm_title">Режим</string>
     <string name="bm_aa_note">Магнитола показывает Android Auto с телефона.</string>
     <string name="bm_own_launcher">Свой лаунчер</string>
-    <string name="bm_launcher_title">Лаунчер</string>
+    <string name="bm_launcher_title">Выберите лаунчер</string>
+    <string name="bm_hide_recents_title">Скрыть Headswap из Недавних</string>
+    <string name="bm_hide_recents_sub">Карточку не смахнуть случайно. Открывать по значку</string>
+    <string name="bm_auto_react_title">Восстанавливать активацию</string>
+    <string name="bm_auto_react_sub">Слетела — Headswap активируется сам при открытии, до перезагрузки и без Wi-Fi. Нужна «Отладка по USB»</string>
     <string name="bm_need_13">Нужен Android 13+</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
     <string name="bm_act_on">Активировано</string>
@@ -308,4 +354,46 @@
     <string name="about_author_ildar">Ильдар Садыков</string>
     <string name="about_open_project">Страница проекта</string>
     <string name="about_license_unavailable">Текст лицензии недоступен. Смотрите страницу проекта.</string>
+    <string name="wl_box_sflash">Прошейте бокс</string>
+    <string name="wl_box_flash">Прошить бокс</string>
+    <string name="wl_box_already">Бокс уже прошит</string>
+    <string name="wl_box_restore">Вернуть заводскую</string>
+    <string name="wl_row_flashed">Бокс прошит · %1$s</string>
+    <string name="wl_row_flashed_noname">Бокс прошит</string>
+    <string name="fl_no_permission">Без разрешений «Устройства поблизости» и «Локальная сеть» бокс не прошить</string>
+    <string name="fl_t_search">Ищу бокс</string>
+    <string name="fl_t_search_sub">Включите бокс в любой USB</string>
+    <string name="fl_st_downloaded">Прошивка скачана · GitHub</string>
+    <string name="fl_st_join">Вхожу в Wi-Fi бокса</string>
+    <string name="fl_found">Бокс найден · %1$s</string>
+    <string name="fl_found_noname">Бокс найден</string>
+    <string name="fl_t_confirm">Прошить бокс?</string>
+    <string name="fl_confirm_sub">CarPlay станет недоступен. Вернуть его можно в любой момент, откатившись на заводскую прошивку.</string>
+    <string name="fl_btn_flash">Прошить</string>
+    <string name="fl_t_confirm_stock">Вернуть заводскую?</string>
+    <string name="fl_confirm_stock_sub">Бокс снова станет заводским, Headswap через него работать не будет.</string>
+    <string name="fl_btn_restore">Вернуть</string>
+    <string name="fl_t_flashing">Прошиваю</string>
+    <string name="fl_flashing_sub">Не отключайте питание бокса</string>
+    <string name="fl_st_upload">Передаю в бокс %1$d %%</string>
+    <string name="fl_st_install">Установка</string>
+    <string name="fl_st_reboot">Перезагрузка</string>
+    <string name="fl_t_fail_upload">Прошивка не дошла</string>
+    <string name="fl_fail_upload_sub">Бокс не тронут. Проверьте питание и повторите.</string>
+    <string name="fl_btn_retry">Повторить</string>
+    <string name="fl_t_fail_net">Прошивка не скачалась</string>
+    <string name="fl_fail_net_sub">Нужен интернет на телефоне. Бокс не тронут.</string>
+    <string name="fl_t_wrong">Бокс не подходит</string>
+    <string name="fl_wrong_sub">Прошивка только для бокса на чипе Anyka AK3918AN с прошивкой Suding. Этот бокс не трогаю.</string>
+    <string name="fl_col_need">Нужен</string>
+    <string name="fl_col_this">Этот бокс</string>
+    <string name="fl_row_chip">Чип</string>
+    <string name="fl_row_fw">Прошивка</string>
+    <string name="fl_row_ver">Версия</string>
+    <string name="fl_row_wifi">Wi-Fi</string>
+    <string name="fl_no_answer">не отвечает</string>
+    <string name="fl_btn_close">Закрыть</string>
+    <string name="fl_t_lost">Бокс не вернулся</string>
+    <string name="fl_lost_sub">Прошивка записана, но после перезагрузки бокс не появился. Выньте его из USB и вставьте снова.</string>
+    <string name="fl_btn_recheck">Проверить снова</string>
 </resources>

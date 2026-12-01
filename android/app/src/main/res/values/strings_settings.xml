@@ -66,6 +66,7 @@
     <string name="set_custom_res_active">Custom resolution %1$s is in effect (%2$s)</string>
 
     <string name="set_music_rate">Music sample rate</string>
+    <string name="set_nav_prompts">Navigation prompts</string>
     <string name="set_music_rate_note">Lower rate: less load on the USB link and weak head units, but lower quality. Auto: 48 kHz, 32 kHz for Hyundai CN7 head units. Applies on the next connection.</string>
     <string name="set_fps">Frame rate</string>
     <string name="set_fps_note">Applies on the next connection. In direct passthrough the frame rate cannot be changed.</string>
@@ -82,12 +83,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Head unit certificate</string>
-    <string name="set_cert_hint">Change it if Android Auto does not connect</string>
 
     <string name="set_car_make">Car make</string>
-    <string name="set_car_make_default">No make (video and YouTube via Fermata work)</string>
-    <string name="set_car_make_default_short">No make</string>
-    <string name="set_car_make_note">Car make logo on the Android Auto exit button. With a make selected, Android Auto hides third-party video apps (Fermata Auto). Applies on next connection.</string>
+    <string name="set_car_make_default">No make</string>
+    <string name="set_car_make_sub">Logo for the AA exit button. With a make selected, AA hides unofficial apps!</string>
 
     <string name="set_mic">Microphone</string>
     <string name="mic_car_title">Car</string>
@@ -107,31 +106,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">Appearance</string>
     <string name="set_sec_sound">Sound and microphone</string>
-    <string name="set_sec_headunit">Head unit</string>
-    <string name="set_sec_apps">Head unit apps</string>
-    <string name="set_sum_apps">Found: %1$d</string>
-    <string name="apps_warn_banner">Video is for parked use only. While driving, watch the road: use at your own risk.</string>
+    <string name="apps_warn_banner">Warning! Watch video only while parked.</string>
     <string name="apps_warn_title">Video and driving</string>
     <string name="apps_warn_text">Headswap does not block video while the car is moving. The driver is responsible for safety: do not watch video while driving, use it only when parked.</string>
     <string name="apps_warn_ok">Got it</string>
-    <string name="apps_installed_title">Installed on this phone</string>
-    <string name="apps_installed_note">Not from Google Play — shown in Android Auto only with “Unknown sources” enabled</string>
-    <string name="apps_installed_empty">Nothing found yet. Install an app from the list below or any other Android Auto app.</string>
-    <string name="apps_recommended_title">Recommended</string>
     <string name="apps_download">Download</string>
     <string name="apps_open">Open</string>
     <string name="apps_fermata_desc">Phone video, YouTube, screen mirroring</string>
     <string name="apps_parkedtube_desc">Full-screen YouTube on the head unit, Russian keyboard</string>
     <string name="apps_aabrowser_desc">Full-screen browser on the head unit</string>
-    <string name="apps_aabrowser_req">Requires Android 15+</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">Will not work on this phone: Android 15 or newer is required.</string>
-    <string name="apps_hint_title">I do not see the app in Android Auto</string>
-    <string name="apps_hint_text">Check the “Unknown sources” checkbox in Android Auto and that “Car make” is set to “No make”: with a make selected, Android Auto hides video apps. Then restart the head unit server. After an Android Auto update the apps sometimes disappear — that is on Google’s side.</string>
+    <string name="apps_hint_title">App not showing in Android Auto?</string>
+    <string name="apps_title">Apps for watching video</string>
+    <string name="apps_hint_step1">In Android Auto, turn on “Unknown sources”</string>
+    <string name="apps_hint_step2">Car make is “No make”</string>
+    <string name="bm_banner_on">Launcher activated</string>
+    <string name="bm_banner_off">Launcher not activated</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Help</string>
     <string name="set_sum_appearance">Language: %1$s · theme: %2$s</string>
     <string name="set_sum_mic">microphone: %1$s</string>
-    <string name="set_sum_headunit">Certificate %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
@@ -190,9 +185,13 @@
     <string name="tpreroll_200">200 ms</string>
     <string name="tpreroll_400">400 ms</string>
 
-    <!-- Navigation prompts channel (NavChannel) -->
-    <string name="navch_vr">VR (voice channel)</string>
-    <string name="navch_tts">TTS (navigation channel)</string>
+    <!-- Navigation prompts (NavChannel): three modes, ADR 0071 -->
+    <string name="navch_vr">Pause music</string>
+    <string name="navch_vr_sub">Music pauses while navigation or the voice assistant speaks</string>
+    <string name="navch_tts">Lower music</string>
+    <string name="navch_tts_sub">Music is lowered while navigation speaks and pauses while the voice assistant speaks</string>
+    <string name="navch_mix">Don\'t lower music</string>
+    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks. The navigator must not lower the music itself: in Yandex Navigator set alerts to change nothing; does not work with Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Off</string>
@@ -215,34 +214,77 @@
 
     <!-- Wireless (branch B) -->
     <string name="wl_title">Wireless</string>
-    <string name="wl_note">For cars with wireless CarLife. Turn on the hotspot on the phone, connect the head unit to it (head unit menu: Wi-Fi), open CarLife on the head unit and tap the button below. No cable needed; if you plug one in, USB wins.</string>
     <string name="wl_start">Wait for the car over Wi-Fi</string>
-    <string name="dongle_start">Wait for the dongle (USB over Wi-Fi)</string>
-    <string name="dongle_stop">Stop the dongle</string>
-    <string name="dongle_note">Stick in the car\'s USB port, the phone shares a 2.4 GHz hotspot</string>
-    <string name="wl_status_line">State: %1$s</string>
+    <string name="box_stop">Stop the box</string>
+    <string name="box_connecting">Box: handshaking…</string>
+    <string name="box_connected">Box connected (%1$s)</string>
+    <string name="box_failed">Box failed: %1$s</string>
     <string name="wl_off">off</string>
     <string name="wl_no_permission">Without the “Nearby devices” permission the car cannot connect over Wi-Fi</string>
-    <string name="wl_report">Send wireless report</string>
     <string name="wl_car_line">Car: %1$s</string>
-    <string name="wl_car_none">not selected</string>
-    <string name="wl_car_note">When the phone connects to this car over Bluetooth, Headswap starts waiting for it over Wi-Fi by itself</string>
     <string name="wl_car_pick">Select car</string>
-    <string name="wl_car_forget">Forget car</string>
     <string name="wl_car_no_permission">Without the “Nearby devices” permission Bluetooth events from the car are not delivered</string>
     <string name="wl_car_unavailable">This phone cannot pair a car (no companion device setup)</string>
-    <string name="wl_cw_note">If the phone stays on another Wi-Fi (for example at home), Headswap can join the car hotspot by itself: the internet stays on your main network. Enter the name and password the head unit shows.</string>
-    <string name="wl_cw_line">Car Wi-Fi: %1$s</string>
-    <string name="wl_cw_none">not set</string>
-    <string name="wl_cw_set">set: %1$s</string>
-    <string name="wl_cw_ssid_hint">Network name (SSID)</string>
-    <string name="wl_cw_pass_hint">Password (empty: open network)</string>
+    <string name="wl_cw_ssid_hint">As on the car screen</string>
+    <string name="wl_cw_pass_hint">Empty if the network is open</string>
     <string name="wl_cw_save">Save and check</string>
-    <string name="wl_cw_forget">Delete</string>
     <string name="wl_cw_need_ssid">Enter the network name</string>
     <string name="wl_cw_checking">Connecting to the car Wi-Fi… confirm the system prompt</string>
     <string name="wl_cw_ok">Connected to the car Wi-Fi</string>
     <string name="wl_cw_fail">Could not connect: the car is out of range, the password is wrong or the prompt was declined</string>
+    <string name="wl_choose_title">Choose how to connect</string>
+    <string name="wl_mode_label">Connection method</string>
+    <string name="wl_change">Change</string>
+    <string name="wl_mode_p2p">Wi-Fi Direct</string>
+    <string name="wl_mode_p2p_sub">The car calls the phone over Bluetooth. For example, Mazda</string>
+    <string name="wl_mode_cw">Car Wi-Fi</string>
+    <string name="wl_mode_cw_sub">The car shares Wi-Fi, the phone joins its network. For example, Volkswagen</string>
+    <string name="wl_mode_hotspot">Hotspot on the phone</string>
+    <string name="wl_mode_hotspot_sub">The phone shares Wi-Fi, the car connects to it</string>
+    <string name="wl_mode_box">Box in USB</string>
+    <string name="wl_mode_box_sub">An adapter in the car\'s USB port instead of a cable</string>
+    <string name="wl_cable_title">The cable comes first</string>
+    <string name="wl_cable_sub">Plug in a cable and Headswap switches to USB at once</string>
+    <string name="wl_setup_title">Set up once</string>
+    <string name="wl_p2p_s1">Connect the phone to the car\'s Bluetooth</string>
+    <string name="wl_p2p_s2">Turn Wi-Fi on, hotspot off</string>
+    <string name="wl_p2p_s3">Select the car</string>
+    <string name="wl_hs_s1">Turn on the hotspot on the phone</string>
+    <string name="wl_hs_s2">Connect the car to it over Wi-Fi</string>
+    <string name="wl_box_s1">Plug the box into the car\'s USB</string>
+    <string name="wl_box_s2">Connect to the box over Bluetooth</string>
+    <string name="wl_box_s4">Select the box</string>
+    <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors.</string>
+    <string name="wl_box_buy">Buy on AliExpress</string>
+    <string name="wl_box_aa_hint">For AA mode: in Android Auto settings tap ⋮ and turn on “Wireless Android Auto” ›</string>
+    <string name="wl_box_pick">Select box</string>
+    <string name="wl_forget">Forget</string>
+    <string name="wl_row_car">Car remembered</string>
+    <string name="wl_row_net">Network remembered</string>
+    <string name="wl_row_box">Box remembered</string>
+    <string name="wl_cw_ssid_label">Car network name</string>
+    <string name="wl_cw_pass_label">Password</string>
+    <string name="wl_t_waiting">Waiting for the car</string>
+    <string name="wl_t_connected">Connected</string>
+    <string name="wl_t_connecting">Connecting</string>
+    <string name="wl_t_hotspot_off">Hotspot is off</string>
+    <string name="wl_t_no_box_wifi">No box Wi-Fi</string>
+    <string name="wl_t_box_wait">Waiting for the box</string>
+    <string name="wl_t_box_auto">Connecting automatically</string>
+    <string name="wl_st_bt_car">Car Bluetooth</string>
+    <string name="wl_st_wifi_direct">Wi-Fi Direct</string>
+    <string name="wl_st_join_cw">Joining the car Wi-Fi</string>
+    <string name="wl_st_hotspot">Hotspot</string>
+    <string name="wl_st_hotspot_on">Hotspot is on</string>
+    <string name="wl_st_off">off</string>
+    <string name="wl_st_car_in_net">Car in the phone network</string>
+    <string name="wl_st_bt_box">Box Bluetooth</string>
+    <string name="wl_st_wifi_box">Box Wi-Fi</string>
+    <string name="wl_st_car_live">Car is online</string>
+    <string name="wl_btn_connect">Connect</string>
+    <string name="wl_btn_hotspot_on">Turn on hotspot</string>
+    <string name="wl_btn_open_wifi">Open Wi-Fi</string>
+    <string name="wl_btn_stop">Stop</string>
 
     <!-- My car (CarPreset) -->
     <string name="car_title">My car</string>
@@ -296,7 +338,11 @@
     <string name="bm_desktop" translatable="false">Headswap Desktop</string>
     <string name="bm_aa_note">The head unit shows Android Auto from your phone.</string>
     <string name="bm_own_launcher">Own launcher</string>
-    <string name="bm_launcher_title">Launcher</string>
+    <string name="bm_launcher_title">Choose a launcher</string>
+    <string name="bm_hide_recents_title">Hide Headswap from Recents</string>
+    <string name="bm_hide_recents_sub">No card to swipe away by accident. Open Headswap from its icon</string>
+    <string name="bm_auto_react_title">Restore activation</string>
+    <string name="bm_auto_react_sub">If activation is lost, Headswap activates again when opened, without Wi-Fi until a reboot. Needs USB debugging on</string>
     <string name="bm_launcher_own" translatable="false">Headswap</string>
     <string name="bm_need_13">Android 13+ required</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
@@ -311,4 +357,46 @@
     <string name="about_author_ildar">Ildar Sadykov</string>
     <string name="about_open_project">Project page</string>
     <string name="about_license_unavailable">License text is not available. See the project page.</string>
+    <string name="wl_box_sflash">Flash the box</string>
+    <string name="wl_box_flash">Flash box</string>
+    <string name="wl_box_already">Box already flashed</string>
+    <string name="wl_box_restore">Restore factory firmware</string>
+    <string name="wl_row_flashed">Box flashed · %1$s</string>
+    <string name="wl_row_flashed_noname">Box flashed</string>
+    <string name="fl_no_permission">Without the “Nearby devices” and “Local network” permissions the box cannot be flashed</string>
+    <string name="fl_t_search">Looking for the box</string>
+    <string name="fl_t_search_sub">Power the box from any USB port</string>
+    <string name="fl_st_downloaded">Firmware downloaded · GitHub</string>
+    <string name="fl_st_join">Joining the box Wi-Fi</string>
+    <string name="fl_found">Box found · %1$s</string>
+    <string name="fl_found_noname">Box found</string>
+    <string name="fl_t_confirm">Flash the box?</string>
+    <string name="fl_confirm_sub">CarPlay will stop working. You can bring it back at any time by restoring the factory firmware.</string>
+    <string name="fl_btn_flash">Flash</string>
+    <string name="fl_t_confirm_stock">Restore factory firmware?</string>
+    <string name="fl_confirm_stock_sub">The box will be stock again, Headswap will not work through it.</string>
+    <string name="fl_btn_restore">Restore</string>
+    <string name="fl_t_flashing">Flashing</string>
+    <string name="fl_flashing_sub">Do not unplug the box</string>
+    <string name="fl_st_upload">Sending to the box %1$d%%</string>
+    <string name="fl_st_install">Installing</string>
+    <string name="fl_st_reboot">Rebooting</string>
+    <string name="fl_t_fail_upload">Firmware did not arrive</string>
+    <string name="fl_fail_upload_sub">The box is untouched. Check its power and try again.</string>
+    <string name="fl_btn_retry">Try again</string>
+    <string name="fl_t_fail_net">Firmware was not downloaded</string>
+    <string name="fl_fail_net_sub">The phone needs internet. The box is untouched.</string>
+    <string name="fl_t_wrong">Box not supported</string>
+    <string name="fl_wrong_sub">The firmware is only for a box on the Anyka AK3918AN chip with Suding firmware. This box is left alone.</string>
+    <string name="fl_col_need">Needed</string>
+    <string name="fl_col_this">This box</string>
+    <string name="fl_row_chip">Chip</string>
+    <string name="fl_row_fw">Firmware</string>
+    <string name="fl_row_ver">Version</string>
+    <string name="fl_row_wifi">Wi-Fi</string>
+    <string name="fl_no_answer">no answer</string>
+    <string name="fl_btn_close">Close</string>
+    <string name="fl_t_lost">Box did not come back</string>
+    <string name="fl_lost_sub">The firmware is written, but the box did not appear after rebooting. Unplug it from USB and plug it in again.</string>
+    <string name="fl_btn_recheck">Check again</string>
 </resources>

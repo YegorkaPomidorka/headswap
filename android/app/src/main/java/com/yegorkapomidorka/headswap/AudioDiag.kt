@@ -19,6 +19,11 @@ class AudioDiag {
     private var am: AudioManager? = null
     private val main = Handler(Looper.getMainLooper())
     private var lastPlayers: String? = null
+    private var lastSpeech = false
+    private var lastNav = false
+
+    /** Телефон начал / перестал играть речь (active); nav - среди неё подсказка навигатора. Главный поток. */
+    @Volatile var onSpeech: ((active: Boolean, nav: Boolean) -> Unit)? = null
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
@@ -54,6 +59,16 @@ class AudioDiag {
 
     @Suppress("DEPRECATION")
     private fun logPlayers(configs: List<AudioPlaybackConfiguration>) {
+        // Ответ помощника AA на Android 16 - NAVIGATION_GUIDANCE + SPEECH (лог 30.11), Алиса - MEDIA + SPEECH (AliceVoice);
+        // сигналы SONIFICATION не речь
+        val speaking = configs.filter { it.audioAttributes.contentType == AudioAttributes.CONTENT_TYPE_SPEECH }
+        val speech = speaking.any { it.audioAttributes.usage in SPEECH_USAGES }
+        val nav = speaking.any { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE }
+        if (speech != lastSpeech || nav != lastNav) {
+            lastSpeech = speech
+            lastNav = nav
+            onSpeech?.invoke(speech, nav)
+        }
         val summary = if (configs.isEmpty()) "нет" else configs.joinToString("; ") { c ->
             val a = c.audioAttributes
             val dev = if (Build.VERSION.SDK_INT >= 34) c.audioDeviceInfo?.let { ", выход ${typeName(it.type)}" } ?: ", выход ?" else ""
@@ -90,6 +105,11 @@ class AudioDiag {
         AudioAttributes.USAGE_VOICE_COMMUNICATION -> "VOICE_COMMUNICATION"
         AudioAttributes.USAGE_ASSISTANT -> "ASSISTANT"
         else -> usage.toString()
+    }
+
+    private companion object {
+        val SPEECH_USAGES = setOf(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE, AudioAttributes.USAGE_ASSISTANT,
+            AudioAttributes.USAGE_MEDIA)
     }
 
     private fun contentName(type: Int): String = when (type) {

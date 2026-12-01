@@ -34,7 +34,6 @@ import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
 import com.yegorkapomidorka.headswap.aa.MediaChunk
-import com.yegorkapomidorka.headswap.aa.NavChannel
 import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
 import com.yegorkapomidorka.headswap.aa.VoiceChunk
@@ -64,7 +63,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
     private val chunkRows = LinkedHashMap<MediaChunk, RadioRow>()
     private val voiceChunkRows = LinkedHashMap<VoiceChunk, RadioRow>()
     private val ttsPrerollRows = LinkedHashMap<TtsPreroll, RadioRow>()
-    private val navChannelRows = LinkedHashMap<NavChannel, RadioRow>()
     private val touchDecimationRows = LinkedHashMap<TouchDecimation, RadioRow>()
     private val dupDownRows = LinkedHashMap<DupDownFilter, RadioRow>()
 
@@ -144,18 +142,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
         )
         refreshTtsPreroll()
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_nav_channel)))
-        for (m in NavChannel.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setNavChannel(m) }
-            navChannelRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_nav_channel_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshNavChannel()
-
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_touch_decimation)))
         for (m in TouchDecimation.values()) {
             val row = RadioRow(c, c.getString(m.titleRes), "") { setTouchDecimation(m) }
@@ -192,13 +178,16 @@ class DevScreen(host: MainActivity) : Screen(host) {
         )
         body.addView(customResCard())
 
+        body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
+        body.addView(certCard())
+
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_desktop)))
         val desktopRows = mutableListOf(
             row(c.getString(R.string.dev_hide_status_title), c.getString(R.string.dev_hide_status_sub),
                 LauncherPrefs(c).hideStatusBar) { LauncherModel.chooseHideStatusBar(c, it) },
         )
-        // h1091: хост VirtualDevice на Samsung с Android 16 включается вручную, остальным тумблер не нужен
-        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT, Build.MANUFACTURER)) {
+        // h1091, h1541: хост VirtualDevice на Android 16 включается вручную, на 17 он и так есть
+        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT)) {
             desktopRows += row(c.getString(R.string.dev_vdm_host_title), c.getString(R.string.dev_vdm_host_sub),
                 DexPrefs(c).vdmHostOnAndroid16) {
                 DexPrefs(c).vdmHostOnAndroid16 = it
@@ -321,15 +310,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
         for ((m, row) in ttsPrerollRows) row.setSelected(aa.ttsPreroll == m)
     }
 
-    private fun setNavChannel(m: NavChannel) {
-        aa.navChannel = m
-        refreshNavChannel()
-    }
-
-    private fun refreshNavChannel() {
-        for ((m, row) in navChannelRows) row.setSelected(aa.navChannel == m)
-    }
-
     private fun setTouchDecimation(m: TouchDecimation) {
         aa.touchDecimation = m
         refreshTouchDecimation()
@@ -363,6 +343,24 @@ class DevScreen(host: MainActivity) : Screen(host) {
     }
 
     /** Карточка «Своё разрешение»: переключатель и, когда включено, поля ширины/высоты с живым расчётом. */
+    /** Набор сертификатов ГУ для рукопожатия с Android Auto (JVC или HUR), применяется при следующем подключении. */
+    private fun certCard(): View {
+        val c = ctx
+        val sets = listOf("jvc", "hur")
+        lateinit var seg: Segmented
+        seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
+            aa.certSet = sets[it]
+            seg.setSelected(it)
+        }
+        seg.setSelected(sets.indexOf(aa.certSet))
+        return c.vbox(8).apply {
+            background = c.shape(c.clr(R.color.surf), 20)
+            pad(c, 12, 12, 12, 12)
+            addView(seg.view, lp(MATCH, WRAP))
+            addView(c.text(c.getString(R.string.set_apply_next), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
+        }
+    }
+
     private fun customResCard(): LinearLayout {
         val c = ctx
         val card = c.card()
