@@ -119,7 +119,8 @@ class BridgeService : Service() {
     private var lastSessionWasUsb = false
     private var physicalUsbDetached = false
     private val desktopRecovery = DesktopRecoveryPolicy()
-    private data class Recovery(val attempt: DesktopRecoveryPolicy.Attempt, val session: CarLifeSession, val owner: BridgeHost)
+    private data class Recovery(val attempt: DesktopRecoveryPolicy.Attempt, val session: CarLifeSession, val owner: BridgeHost,
+        val reason: DesktopFailure)
     private var pendingDesktopRecovery: Recovery? = null
 
     /** debug tcp6: слушатель ждёт 6/6 (нить debug-tcp6); Стоп его отменяет. */
@@ -1473,6 +1474,18 @@ class BridgeService : Service() {
             }
     }.getOrDefault(false)
 
+    /**
+     * h1598: VDM-хост умер вместе с adbd и уже перезапускается. Его дисплей не зависит от экрана телефона и USB,
+     * поэтому без проверок экрана, блокировки и аксессуара - иначе на vivo по Wi-Fi стол не вернётся никогда.
+     */
+    private fun canRecoverDesktop(current: CarLifeSession, reason: DesktopFailure): Boolean = when (reason) {
+        DesktopFailure.HELPER_UNAVAILABLE -> canRecoverDesktop(current)
+        DesktopFailure.VDM_HOST_RESTARTING -> runCatching {
+            alive && !stopRequested && session === current && DesktopAccess.isReady(this)
+        }.getOrDefault(false)
+        DesktopFailure.OTHER -> false
+    }
+
     private fun onDesktopSourceFailed(owner: BridgeHost, reason: DesktopFailure) {
         if (host !== owner) {
             // переподключение могло уже заменить завершённый хост: закрываем только защёлку старого, её может ждать преемник
@@ -1480,9 +1493,9 @@ class BridgeService : Service() {
             return
         }
         val current = session
-        val attempt = desktopRecovery.begin(reason == DesktopFailure.HELPER_UNAVAILABLE && current != null && canRecoverDesktop(current))
+        val attempt = desktopRecovery.begin(current != null && canRecoverDesktop(current, reason))
         if (attempt != null && current != null) {
-            pendingDesktopRecovery = Recovery(attempt, current, owner)
+            pendingDesktopRecovery = Recovery(attempt, current, owner, reason)
             AppLog.i("DESKTOP recovery planned attempt=${attempt.number}/2; server ready, keep CarLife transport", false)
         }
         // TerminalSource не даёт переиспользовать хост в grace ещё до этого колбэка
@@ -1518,7 +1531,7 @@ class BridgeService : Service() {
         pendingDesktopRecovery = null
         if (host != null || session !== recovery.session || !recovery.owner.isTornDown) return false
         // после паузы проверяем заново: Стоп, отключение, отозванный доступ, смерть сервера или блокировка отменяют восстановление
-        if (!canRecoverDesktop(recovery.session)) {
+        if (!canRecoverDesktop(recovery.session, recovery.reason)) {
             DexState.error = getString(R.string.desk_recovery_stopped)
             AppLog.i("DESKTOP recovery cancelled: current session/access no longer eligible", false)
             return false

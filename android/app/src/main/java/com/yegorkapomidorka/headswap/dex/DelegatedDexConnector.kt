@@ -326,7 +326,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
         error.message?.contains(VdmHostLink.HOST_RESTARTING) == true ||
             error.cause?.message?.contains(VdmHostLink.HOST_RESTARTING) == true -> {
             AppLog.i("DESKTOP: VDM-хост перезапускается, восстанавливаю стол", false)
-            DesktopFailure.HELPER_UNAVAILABLE
+            DesktopFailure.VDM_HOST_RESTARTING
         }
         else -> DesktopFailure.OTHER
     }
