@@ -38,6 +38,7 @@ import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
 import com.yegorkapomidorka.headswap.aa.VoiceChunk
 import com.yegorkapomidorka.headswap.dex.DexPrefs
+import com.yegorkapomidorka.headswap.link.car.CarPlayAuto
 import com.yegorkapomidorka.headswap.dex.VdmDesktop
 import com.yegorkapomidorka.headswap.dex.VdmHostPolicy
 
@@ -192,6 +193,12 @@ class DevScreen(host: MainActivity) : Screen(host) {
                 DexPrefs(c).vdmHostOnAndroid16) {
                 DexPrefs(c).vdmHostOnAndroid16 = it
                 VdmDesktop.hostOnAndroid16 = it
+            }
+        }
+        // CarPlay: пункт в «По воздуху» (ADR 0082), нужен API 33 (NSD с привязкой к сети)
+        if (Build.VERSION.SDK_INT >= 33) {
+            desktopRows += row(c.getString(R.string.dev_carplay_title), c.getString(R.string.dev_carplay_sub), DexPrefs(c).carPlayEnabled) {
+                CarPlayAuto.setEnabled(c, it)
             }
         }
         body.addView(group(desktopRows))

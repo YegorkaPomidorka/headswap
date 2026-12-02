@@ -43,15 +43,22 @@ class CarProfile(ctx: Context) {
     }
 
     companion object {
-        /** Включить/выключить ресивер ACL. Включается, только если машина выбрана и сборка с бетой беспровода. */
-        fun enableTrigger(ctx: Context, on: Boolean) {
-            val enable = on && BuildConfig.WIRELESS_BETA && CarProfile(ctx).isSet
+        /**
+         * Привести ресивер ACL в соответствие с тем, что ему нужно ждать: машина CarLife ([isSet]) или магнитола CarPlay
+         * (режим CARPLAY при включённом тумблере и выбранной конкретной магнитоле). Нужно обоим путям, поэтому «выключить» здесь
+         * нет: после «Забыть» зовут снова, и он остаётся включённым, если кто-то ещё в нём нуждается. Только сборка с бетой беспровода.
+         */
+        fun syncTrigger(ctx: Context) {
+            val enable = BuildConfig.WIRELESS_BETA && (CarProfile(ctx).isSet || carPlayArmed(ctx))
             ctx.packageManager.setComponentEnabledSetting(
                 component(ctx),
                 if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP,
             )
         }
+
+        private fun carPlayArmed(ctx: Context): Boolean =
+            WlModePrefs(ctx).mode == WlMode.CARPLAY && CarPlayAuto.autoStartMac(ctx) != null
 
         /** Состояние ресивера для отчёта. DEFAULT = как в манифесте (enabled=false), то есть выключен. */
         fun triggerEnabled(ctx: Context): Boolean =

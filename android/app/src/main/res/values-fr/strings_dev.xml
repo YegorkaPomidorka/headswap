@@ -106,4 +106,6 @@
         <item quantity="many">%d anciens fichiers supprimés</item>
         <item quantity="other">%d anciens fichiers supprimés</item>
     </plurals>
+    <string name="dev_carplay_title">CarPlay sans fil</string>
+    <string name="dev_carplay_sub">Un choix dans « Sans fil ». Bêta : non testé avec une voiture</string>
 </resources>

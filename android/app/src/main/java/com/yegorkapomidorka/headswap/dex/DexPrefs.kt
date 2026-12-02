@@ -55,6 +55,14 @@ class DexPrefs(context: Context) {
     var phoneBtMac: String?
         get() = prefs.getString("phone_bt_mac", null)
         set(value) { prefs.edit().putString("phone_bt_mac", value).apply() }
+    /** Пункт «Беспроводной CarPlay» в «По воздуху» (Для разработчиков, бета: с машиной не проверено), по умолчанию выключен. */
+    var carPlayEnabled: Boolean
+        get() = prefs.getBoolean("carplay_enabled", false)
+        set(value) { prefs.edit().putBoolean("carplay_enabled", value).apply() }
+    /** Магнитола выбрана как «Найти автоматически»: отличает «не выбрано» от «авто» (в обоих [carPlayTargetMac] = null). */
+    var carPlayTargetAuto: Boolean
+        get() = prefs.getBoolean("carplay_target_auto", false)
+        set(value) { prefs.edit().putBoolean("carplay_target_auto", value).apply() }
     /** CarPlay: MAC сопряжённой ГУ, к которой подключаться; null - автоподбор по сервису …caff. */
     var carPlayTargetMac: String?
         get() = prefs.getString("carplay_target_mac", null)

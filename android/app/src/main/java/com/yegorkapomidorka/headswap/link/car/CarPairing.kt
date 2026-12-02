@@ -129,7 +129,7 @@ object CarPairing {
             }
         }
         profile.clear()
-        CarProfile.enableTrigger(ctx, false)
+        CarProfile.syncTrigger(ctx)
         WLog.ev(WLog.TRIGGER, "forgot", "dev" to WLog.maskMac(mac), "cdm" to id)
     }
 
@@ -161,7 +161,7 @@ object CarPairing {
         }
         // имя из нашего списка надёжнее displayName CDM (у части прошивок там MAC)
         profile.save(mac, pickedName ?: name ?: if (sameMac) profile.btName else null, keepId)
-        CarProfile.enableTrigger(ctx, true)
+        CarProfile.syncTrigger(ctx)
         WLog.ev(WLog.TRIGGER, "paired", "dev" to WLog.maskMac(mac), "cdm" to id)
         observe(ctx, mac)
     }

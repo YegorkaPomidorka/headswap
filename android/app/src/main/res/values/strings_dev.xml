@@ -109,4 +109,6 @@
         <item quantity="one">Deleted %d old file</item>
         <item quantity="other">Deleted %d old files</item>
     </plurals>
+    <string name="dev_carplay_title">Wireless CarPlay</string>
+    <string name="dev_carplay_sub">An item in «Wireless». Beta: not tested with a car</string>
 </resources>

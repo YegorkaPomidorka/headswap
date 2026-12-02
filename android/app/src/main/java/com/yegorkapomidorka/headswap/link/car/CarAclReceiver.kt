@@ -14,7 +14,7 @@ import com.yegorkapomidorka.headswap.link.diag.WLog
 /**
  * Триггер автостарта: ACL_CONNECTED/DISCONNECTED выбранной машины ([CarProfile]) запускают и гасят ожидание по Wi-Fi,
  * в режиме [WlMode.BOX] ACL_CONNECTED запускает подключение к боксу (если не заглушено «Стопом»), ACL_DISCONNECTED ничего не делает.
- * В манифесте выключен (enabled=false), включается [CarProfile.enableTrigger], когда машина выбрана. Чужие устройства игнорируются.
+ * В манифесте выключен (enabled=false), включается [CarProfile.syncTrigger], когда выбрана машина или магнитола CarPlay (там ACL_CONNECTED запускает [com.yegorkapomidorka.headswap.carplay.CarPlayService]). Чужие устройства игнорируются.
  * На Android 12+ без BLUETOOTH_CONNECT система эти рассылки не доставляет.
  */
 class CarAclReceiver : BroadcastReceiver() {
@@ -22,9 +22,14 @@ class CarAclReceiver : BroadcastReceiver() {
         val action = intent.action
         if (action != BluetoothDevice.ACTION_ACL_CONNECTED && action != BluetoothDevice.ACTION_ACL_DISCONNECTED) return
         if (!BuildConfig.WIRELESS_BETA) return
-        val mac = CarProfile(context).btMac ?: return
         AppLog.init(context)      // рассылка может поднять процесс раньше activity и сервиса
         val addr = device(intent)?.address
+        // CarPlay раньше проверки CarProfile: там своя цель (DexPrefs), машины CarLife может не быть вовсе
+        if (WlModePrefs(context).mode == WlMode.CARPLAY) {
+            onCarPlay(context, action, addr)
+            return
+        }
+        val mac = CarProfile(context).btMac ?: return
         if (!CarMac.same(addr, mac)) {
             if (ignoreLog.tryAcquire()) WLog.ev(WLog.TRIGGER, "ignore", "action" to action.substringAfterLast('.'))
             return
@@ -59,6 +64,18 @@ class CarAclReceiver : BroadcastReceiver() {
                 WLog.ev(WLog.TRIGGER, "fgs-fail", "err" to e.javaClass.simpleName, "action" to "off")
             }
         }
+    }
+
+    /** CarPlay: ACL_CONNECTED запомненной магнитолы поднимает сервис. «Автоматически» цели не даёт: автостарта нет. Отбой - ничего. */
+    private fun onCarPlay(context: Context, action: String, addr: String?) {
+        val target = CarPlayAuto.autoStartMac(context) ?: return
+        if (!CarMac.same(addr, target)) {
+            if (ignoreLog.tryAcquire()) WLog.ev(WLog.TRIGGER, "ignore", "action" to action.substringAfterLast('.'), "mode" to "carplay")
+            return
+        }
+        val cmd = WlPolicy.aclCmd(WlMode.CARPLAY, action == BluetoothDevice.ACTION_ACL_CONNECTED)
+        WLog.ev(WLog.TRIGGER, "acl-" + action.substringAfterLast('_').lowercase(), "dev" to WLog.maskMac(addr), "cmd" to cmd?.name)
+        if (cmd == AclCmd.CARPLAY_AUTO) CarPlayAuto.start(context)
     }
 
     @Suppress("DEPRECATION")
