@@ -24,6 +24,7 @@ import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.BridgeMode
+import com.yegorkapomidorka.headswap.carplay.CarPlayService
 import com.yegorkapomidorka.headswap.update.Updater
 
 /**
@@ -242,6 +243,8 @@ class HomeScreen(host: MainActivity) : Screen(host) {
                     DesktopButton.ACTIVATE -> c.primaryButton(c.getString(R.string.home_desk_btn_activate), R.drawable.ic_key).apply { setOnClickListener { activate() } }
                     DesktopButton.STOP -> c.outlineButton(c.getString(R.string.home_desk_btn_stop), R.drawable.ic_stop).apply { setOnClickListener { Actions.stopBridge(c) } }
                     DesktopButton.DIAG -> c.tonalButton(c.getString(R.string.diag_home_btn)).apply { setOnClickListener { host.showDiag() } }
+                    DesktopButton.CARPLAY_STOP -> c.outlineButton(c.getString(R.string.home_desk_btn_stop), R.drawable.ic_stop).apply { setOnClickListener { CarPlayService.stop(c) } }
+                    DesktopButton.CARPLAY_RETRY -> c.primaryButton(c.getString(R.string.carplay_btn_retry), R.drawable.ic_refresh).apply { setOnClickListener { CarPlayService.start(c) } }
                 },
             )
         }
@@ -275,6 +278,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             HeroIcon.REFRESH -> R.drawable.ic_refresh
             HeroIcon.ALERT -> R.drawable.ic_alert
             HeroIcon.KEY -> R.drawable.ic_key
+            HeroIcon.CARPLAY -> R.drawable.ic_carplay
         }
         // слева значок в кружке, справа заголовок в одну строку; подзаголовок ниже на всю ширину
         heroBox.addView(c.hbox(12).apply {

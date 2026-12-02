@@ -1,18 +1,24 @@
 package com.yegorkapomidorka.headswap.link.car
 
-/** Какой вариант раздела «По воздуху» показать. CHOOSE - выбор способа; SETUP - «Настройте один раз»; READY - всё задано, этап OFF; STATE - карточка со ступеньками; BOX_WAIT - компактное «Жду бокс». */
-enum class WlKind { CHOOSE, SETUP, READY, STATE, BOX_WAIT }
+import com.yegorkapomidorka.headswap.carplay.CarPlayStatus
+import com.yegorkapomidorka.headswap.carplay.CarPlayStep
 
-enum class WlTitle { WAITING_CAR, CONNECTED, CONNECTING, HOTSPOT_OFF, NO_BOX_WIFI }
+/**
+ * Какой вариант раздела «По воздуху» показать. CHOOSE - выбор способа; SETUP - «Настройте один раз»; READY - всё задано, этап OFF;
+ * STATE - карточка со ступеньками; BOX_WAIT - компактное «Жду бокс». Только CarPlay: CP_NOACT - лаунчер не активирован, CP_PICK - выбор магнитолы.
+ */
+enum class WlKind { CHOOSE, SETUP, READY, STATE, BOX_WAIT, CP_NOACT, CP_PICK }
+
+enum class WlTitle { WAITING_CAR, CONNECTED, CONNECTING, HOTSPOT_OFF, NO_BOX_WIFI, CP_ERROR }
 
 /** Цвет точки у заголовка: pri / ok / warn. */
 enum class WlDot { PRI, OK, WARN }
 
-enum class WlStep { BT_CAR, WIFI_DIRECT, JOIN_CAR_WIFI, HOTSPOT, CAR_IN_NET, BT_BOX, WIFI_BOX, CAR_LIVE }
+enum class WlStep { BT_CAR, WIFI_DIRECT, JOIN_CAR_WIFI, HOTSPOT, CAR_IN_NET, BT_BOX, WIFI_BOX, CAR_LIVE, CP_WIFI, CP_PAIRING, CP_DESKTOP }
 
 enum class WlStepState { DONE, ACTIVE, WAIT, ERROR }
 
-enum class WlMain { NONE, PICK_CAR, PICK_BOX, FLASH_BOX, SAVE_NET, WAIT_WIFI, CONNECT_BOX, HOTSPOT_ON, OPEN_WIFI }
+enum class WlMain { NONE, PICK_CAR, PICK_BOX, FLASH_BOX, SAVE_NET, WAIT_WIFI, CONNECT_BOX, HOTSPOT_ON, OPEN_WIFI, CP_ACTIVATE, CP_WAIT, CP_RETRY }
 
 /** Обводная кнопка под основной (кроме «Остановить»). */
 enum class WlSecondary { NONE, ALREADY_FLASHED, RESTORE_STOCK }
@@ -33,6 +39,12 @@ data class WlScreen(
     val secondary: WlSecondary = WlSecondary.NONE,
 )
 
+/**
+ * Что экрану режима CARPLAY известно, кроме выбранного режима: [activated] - рабочий стол активирован и настоящий BT-MAC есть,
+ * [chosen] - магнитола выбрана (конкретная или «автоматически»), [alive] - сервис CarPlay поднят, [status] - его шаг и ошибка.
+ */
+class WlCarPlay(val activated: Boolean, val chosen: Boolean, val alive: Boolean, val status: CarPlayStatus)
+
 /** Чистая логика экрана «По воздуху», без android.*: проверяется JVM-тестами. */
 object WlScreenLogic {
     /**
@@ -49,8 +61,10 @@ object WlScreenLogic {
         btNear: Boolean,
         hotspotUp: Boolean,
         flashed: Boolean = false,
+        carPlay: WlCarPlay? = null,
     ): WlScreen {
         if (mode == WlMode.NONE || choosing) return WlScreen(WlKind.CHOOSE, mode)
+        if (mode == WlMode.CARPLAY) return carPlayScreen(carPlay ?: WlCarPlay(false, false, false, CarPlayStatus()))
         val off = stage == WlStage.OFF
         val up = stage == WlStage.UP
         // звено между телефоном и машиной: группа Wi-Fi Direct, сеть машины
@@ -109,6 +123,41 @@ object WlScreenLogic {
                     WlStep.WIFI_BOX to WlStepState.DONE,
                     WlStep.CAR_LIVE to if (up) WlStepState.DONE else WlStepState.ACTIVE,
                 ))
+            }
+        }
+    }
+
+    /** CarPlay: нет активации - выбор магнитолы - «Ждать машину» - карточка шагов (она же с ошибкой и кнопкой «Повторить»). */
+    private fun carPlayScreen(cp: WlCarPlay): WlScreen {
+        val mode = WlMode.CARPLAY
+        val st = cp.status
+        return when {
+            !cp.activated -> WlScreen(WlKind.CP_NOACT, mode, main = WlMain.CP_ACTIVATE)
+            !cp.chosen -> WlScreen(WlKind.CP_PICK, mode)
+            st.fault == null && !cp.alive -> WlScreen(WlKind.READY, mode, deviceRow = true, main = WlMain.CP_WAIT)
+            else -> {
+                val failed = st.fault != null
+                val order = listOf(CarPlayStep.BT, CarPlayStep.WIFI, CarPlayStep.PAIRING, CarPlayStep.DESKTOP)
+                // IDLE при живом сервисе = ждём Bluetooth; RUNNING = все четыре готовы
+                val at = if (st.step == CarPlayStep.RUNNING) order.size else maxOf(order.indexOf(st.step), 0)
+                val steps = listOf(WlStep.BT_CAR, WlStep.CP_WIFI, WlStep.CP_PAIRING, WlStep.CP_DESKTOP).mapIndexed { i, step ->
+                    step to when {
+                        i < at -> WlStepState.DONE
+                        i == at -> if (failed) WlStepState.ERROR else WlStepState.ACTIVE
+                        else -> WlStepState.WAIT
+                    }
+                }
+                val title = when {
+                    failed -> WlTitle.CP_ERROR
+                    st.step == CarPlayStep.RUNNING -> WlTitle.CONNECTED
+                    at == 0 -> WlTitle.WAITING_CAR
+                    else -> WlTitle.CONNECTING
+                }
+                val dot = if (failed) WlDot.WARN else if (st.step == CarPlayStep.RUNNING) WlDot.OK else WlDot.PRI
+                WlScreen(
+                    WlKind.STATE, mode, deviceRow = true, title = title, dot = dot, steps = steps,
+                    main = if (failed) WlMain.CP_RETRY else WlMain.NONE, stop = cp.alive,
+                )
             }
         }
     }

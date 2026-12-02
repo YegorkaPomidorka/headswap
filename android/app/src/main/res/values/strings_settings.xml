@@ -399,4 +399,17 @@
     <string name="fl_t_lost">Box did not come back</string>
     <string name="fl_lost_sub">The firmware is written, but the box did not appear after rebooting. Unplug it from USB and plug it in again.</string>
     <string name="fl_btn_recheck">Check again</string>
+    <!-- CarPlay -->
+    <string name="wl_mode_carplay">Wireless CarPlay</string>
+    <string name="wl_mode_carplay_sub">A head unit with wireless CarPlay sees the phone as an iPhone</string>
+    <string name="wl_beta">beta</string>
+    <string name="wl_cp_pick_title">Choose the head unit</string>
+    <string name="wl_cp_auto">Find automatically</string>
+    <string name="wl_cp_not_listed">Not listed? Pair it in Bluetooth settings</string>
+    <string name="wl_cp_warn">Calls and music through the car are switched off while CarPlay runs</string>
+    <string name="wl_row_cp">Head unit remembered</string>
+    <string name="wl_cp_auto_name">Automatic</string>
+    <string name="wl_cp_wait">Wait for the car</string>
+    <string name="wl_cp_noact">Launcher not activated</string>
+    <string name="wl_st_cp_desktop">Home screen on the display</string>
 </resources>

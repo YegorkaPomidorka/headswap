@@ -4,4 +4,22 @@
     <string name="carplay_need_activation">Le mode CarPlay exige Android 13+ et l\'activation du bureau depuis un PC</string>
     <string name="carplay_no_mac">Pas d\'adresse MAC Bluetooth : activez le bureau depuis un PC</string>
     <string name="carplay_desktop_busy">Le bureau est actif : arrêtez-le avant CarPlay</string>
+    <string name="carplay_step_bt">Attente du Bluetooth de la voiture</string>
+    <string name="carplay_step_wifi">Connexion au Wi-Fi de la voiture</string>
+    <string name="carplay_step_pairing">Appairage avec l\'autoradio</string>
+    <string name="carplay_step_running">Sur l\'écran de la voiture</string>
+    <string name="carplay_err_title">CarPlay n\'a pas pu se connecter</string>
+    <string name="carplay_err_bt">Bluetooth indisponible : vérifiez l\'autorisation et activez le Bluetooth</string>
+    <string name="carplay_err_wifi_join">Impossible de se connecter au Wi-Fi de la voiture</string>
+    <string name="carplay_err_wifi_lost">Le Wi-Fi de la voiture a disparu</string>
+    <string name="carplay_err_not_in_wifi">Le téléphone n\'est pas dans le Wi-Fi de la voiture</string>
+    <string name="carplay_err_setup_rejected">L\'autoradio a refusé l\'appairage. Vérifiez que CarPlay sans fil est activé dans la voiture.</string>
+    <string name="carplay_err_screen_failed">Impossible de lancer le bureau</string>
+    <string name="carplay_err_screen_lost">Le bureau s\'est arrêté</string>
+    <string name="carplay_err_stream_ended">L\'autoradio a fermé l\'écran</string>
+    <string name="carplay_err_audio">L\'autoradio n\'a pas accepté le son. Reconnectez-vous</string>
+    <string name="carplay_home_waiting">Sans fil : attente de la voiture en Bluetooth (%1$s)</string>
+    <string name="carplay_home_waiting_auto">Sans fil : attente de la voiture en Bluetooth</string>
+    <string name="carplay_stage_wait_bt">attente du Bluetooth</string>
+    <string name="carplay_btn_retry">Réessayer</string>
 </resources>

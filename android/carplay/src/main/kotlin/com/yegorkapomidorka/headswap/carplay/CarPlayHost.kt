@@ -98,11 +98,8 @@ interface CarPlayHost {
 
     fun restoreMedia() {}
 
-    /** Для статуса в UI: фаза подключения или причина отказа, одной строкой. Пустая строка — сбросить. */
-    fun onPhase(phase: String) {}
-
-    /** Трансляция закончилась (ГУ закрыла поток, сеть пропала, отказ SETUP). */
-    fun onStreamEnded(reason: String) {}
+    /** Для статуса в UI: шаг подключения или причина отказа ([CarPlayPhase]). Сырой текст ядро пишет в [log]. */
+    fun onPhase(phase: CarPlayPhase) {}
 }
 
 /** Сеть машины: сокеты к ГУ идут через неё ([NetBinding]), интернет остаётся на основной сети. */

@@ -1,5 +1,8 @@
 package com.yegorkapomidorka.headswap.link.car
 
+import com.yegorkapomidorka.headswap.carplay.CarPlayFault
+import com.yegorkapomidorka.headswap.carplay.CarPlayStatus
+import com.yegorkapomidorka.headswap.carplay.CarPlayStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -119,5 +122,76 @@ class WlScreenLogicTest {
         assertFalse(WlScreenLogic.needsBt(WlMode.BOX, true, WlStage.OFF))
         assertFalse(WlScreenLogic.needsBt(WlMode.BOX, true, WlStage.WAIT))
         assertFalse(WlScreenLogic.needsBt(WlMode.HOTSPOT, true, WlStage.WAIT))
+    }
+
+    private fun cp(
+        activated: Boolean = true, chosen: Boolean = true, alive: Boolean = false,
+        step: CarPlayStep = CarPlayStep.IDLE, fault: CarPlayFault? = null,
+    ) = WlScreenLogic.screen(
+        WlMode.CARPLAY, false, WlStage.OFF, false, false, false, false,
+        carPlay = WlCarPlay(activated, chosen, alive, CarPlayStatus(step, fault)),
+    )
+
+    @Test
+    fun carPlayNeedsActivationThenMagnitolaThenWaits() {
+        val noAct = cp(activated = false, chosen = false)
+        assertEquals(WlKind.CP_NOACT, noAct.kind)
+        assertEquals(WlMain.CP_ACTIVATE, noAct.main)
+        val pick = cp(chosen = false)
+        assertEquals(WlKind.CP_PICK, pick.kind)
+        assertFalse(pick.deviceRow)
+        val ready = cp()
+        assertEquals(WlKind.READY, ready.kind)
+        assertEquals(WlMain.CP_WAIT, ready.main)
+        assertTrue(ready.deviceRow)
+        assertFalse(ready.stop)
+    }
+
+    @Test
+    fun carPlayModeIsNeverACarLifeScreen() {
+        // без данных о CarPlay (старые вызовы) режим не превращается в бокс/Wi-Fi Direct
+        val s = WlScreenLogic.screen(WlMode.CARPLAY, false, WlStage.OFF, true, true, true, true, true)
+        assertEquals(WlKind.CP_NOACT, s.kind)
+        assertEquals(WlMain.CP_ACTIVATE, s.main)
+        // выбор способа тоже работает в CARPLAY
+        assertEquals(WlKind.CHOOSE, WlScreenLogic.screen(WlMode.CARPLAY, true, WlStage.OFF, false, false, false, false).kind)
+        assertFalse(WlScreenLogic.needsBt(WlMode.CARPLAY, true, WlStage.WAIT))
+    }
+
+    @Test
+    fun carPlayStepsFollowServiceStep() {
+        val bt = cp(alive = true, step = CarPlayStep.BT)
+        assertEquals(WlTitle.WAITING_CAR, bt.title)
+        assertEquals(
+            listOf(WlStep.BT_CAR to WlStepState.ACTIVE, WlStep.CP_WIFI to WlStepState.WAIT, WlStep.CP_PAIRING to WlStepState.WAIT, WlStep.CP_DESKTOP to WlStepState.WAIT),
+            bt.steps,
+        )
+        assertTrue(bt.stop)
+        val pairing = cp(alive = true, step = CarPlayStep.PAIRING)
+        assertEquals(WlTitle.CONNECTING, pairing.title)
+        assertEquals(
+            listOf(WlStepState.DONE, WlStepState.DONE, WlStepState.ACTIVE, WlStepState.WAIT),
+            pairing.steps.map { it.second },
+        )
+        val on = cp(alive = true, step = CarPlayStep.RUNNING)
+        assertEquals(WlTitle.CONNECTED, on.title)
+        assertEquals(WlDot.OK, on.dot)
+        assertTrue(on.steps.all { it.second == WlStepState.DONE })
+    }
+
+    @Test
+    fun carPlayFaultMarksFailedStepAndOffersRetry() {
+        val failed = cp(alive = true, step = CarPlayStep.WIFI, fault = CarPlayFault.WIFI_JOIN_FAILED)
+        assertEquals(WlTitle.CP_ERROR, failed.title)
+        assertEquals(WlDot.WARN, failed.dot)
+        assertEquals(WlStepState.ERROR, failed.steps[1].second)
+        assertEquals(WlMain.CP_RETRY, failed.main)
+        assertTrue(failed.stop)
+        // отказ старта: сервиса нет, остановить нечего, повторить можно
+        val refused = cp(alive = false, fault = CarPlayFault.DESKTOP_BUSY)
+        assertEquals(WlKind.STATE, refused.kind)
+        assertEquals(WlMain.CP_RETRY, refused.main)
+        assertFalse(refused.stop)
+        assertEquals(WlStepState.ERROR, refused.steps[0].second)
     }
 }

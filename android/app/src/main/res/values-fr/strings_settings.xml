@@ -294,4 +294,17 @@
     <string name="about_author_ildar">Ildar Sadykov</string>
     <string name="about_open_project">Page du projet</string>
     <string name="about_license_unavailable">Le texte de la licence n\'est pas disponible. Consultez la page du projet.</string>
+    <!-- CarPlay -->
+    <string name="wl_mode_carplay">CarPlay sans fil</string>
+    <string name="wl_mode_carplay_sub">Un autoradio avec CarPlay sans fil voit le téléphone comme un iPhone</string>
+    <string name="wl_beta">bêta</string>
+    <string name="wl_cp_pick_title">Choisissez l\'autoradio</string>
+    <string name="wl_cp_auto">Trouver automatiquement</string>
+    <string name="wl_cp_not_listed">Absent de la liste ? Appairez-le dans les réglages Bluetooth</string>
+    <string name="wl_cp_warn">Pendant CarPlay, les appels et la musique via la voiture sont coupés</string>
+    <string name="wl_row_cp">Autoradio mémorisé</string>
+    <string name="wl_cp_auto_name">Automatique</string>
+    <string name="wl_cp_wait">Attendre la voiture</string>
+    <string name="wl_cp_noact">Lanceur non activé</string>
+    <string name="wl_st_cp_desktop">Bureau sur l\'écran</string>
 </resources>

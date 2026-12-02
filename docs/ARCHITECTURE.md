@@ -32,7 +32,14 @@
   к ГУ, вход в Wi-Fi через `CarNetwork` с `exactSec` без короткого пути ADR 0053, NSD с привязкой к `Network`, экран через
   `DelegatedDesktopService` + `AaTranscoder` directSurface, `CarPlayPcm`), `CarPlayService` (FGS connectedDevice, wake/wifi lock).
   Нужны API 33, активация рабочего стола и BT-MAC телефона (читается при активации через UiAutomation shell, `DexPrefs.phoneBtMac`).
-  Одновременно с рабочим столом не работает. Вход пока только debug-командами `--es cmd carplay_*` (MainActivity), UI нет.
+  Одновременно с рабочим столом не работает; кабель главнее: `BridgeService.startDesktopSession` сначала останавливает `CarPlayService`.
+  Вход: пятый способ воздуха `WlMode.CARPLAY` (ADR 0082), виден при тумблере `DexPrefs.carPlayEnabled` («Для разработчиков»,
+  API 33+); выключенный тумблер читается как `NONE` (`WlPolicy.effective` в `WlModePrefs.mode`). Магнитола — `DexPrefs.carPlayTargetMac/Name`
+  (+ `carPlayTargetAuto`), не `CarProfile`/CDM (`CarPlayAuto`). Автостарт: `CarAclReceiver` в режиме CARPLAY по ACL_CONNECTED выбранной
+  магнитолы стартует `CarPlayService`; ресивер включает `CarProfile.syncTrigger`. Debug-команды `--es cmd carplay_*` остались.
+  Статус: ядро шлёт `CarPlayPhase` (шаг BT/WIFI/PAIRING/DESKTOP/RUNNING или ошибка), `CarPlayService.status` (`CarPlayStatus`) читают
+  экран «По воздуху» (`WlScreenLogic`, `WlCarPlay`), главный (`DesktopHomeLogic`, ветка `carPlay`) и уведомление через `CarPlayText`.
+  RUNNING ставит только `FirstFrameGate`: первый ключевой кадр, реально записанный в порт данных ГУ. Сырые строки ядра — в логе `CARPLAY`.
 - **Без AndroidX и Compose.** `MainActivity : android.app.Activity`, экраны строятся кодом (`ui/Kit.kt`, `ui/Screen.kt`).
   Строки: `res/values` (en), `values-ru`, `values-ar`, `values-fr`, `values-zh-rCN` — правятся вместе. Тексты, которые видит
   ГУ (заглушка моста, ошибки рабочего стола), тоже из ресурсов, не литералами в коде.
@@ -82,7 +89,7 @@
 сеть держим без specifier: второе подключение меняет MAC и ГУ заводит новый девайс (ADR 0053). Мгновенный отказ «сети нет»
 у уже знакомой сети повторяем через 5, 10, дальше 20 с (`CarNetPolicy.retryMs`, ADR 0079); (d) «бокс в USB» — адаптер в порту машины
 показывает себя Bluetooth-устройством; телефон делает рукопожатие AA-wireless по RFCOMM, входит в Wi-Fi бокса и подключается
-по TCP (`link/box`). Человек один раз выбирает способ из четырёх (a–d, в настройках «По воздуху», `WlMode`); бокс выбирается
+по TCP (`link/box`). Человек один раз выбирает способ из четырёх (a–d, в настройках «По воздуху», `WlMode`; пятый, CarPlay, виден только при тумблере разработчика); бокс выбирается
 как Bluetooth-устройство, как машина в (a). ADR 0014, 0070.
 
 **3. Сессия CarLife** (`CarLifeSession.onCmd`):

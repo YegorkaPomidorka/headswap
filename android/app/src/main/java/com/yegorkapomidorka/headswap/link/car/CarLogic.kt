@@ -161,7 +161,7 @@ object CarNetPolicy {
 }
 
 /** Способ беспроводного подключения, выбранный человеком ([WlModePrefs]). NONE - ещё не выбирал: всё как раньше. */
-enum class WlMode { NONE, P2P, CAR_WIFI, HOTSPOT, BOX }
+enum class WlMode { NONE, P2P, CAR_WIFI, HOTSPOT, BOX, CARPLAY }
 
 /**
  * Этап беспровода для экрана (CarLifeState.wlStage). OFF - не запущен; WAIT - ждём первый шаг; LINK - промежуточное звено
@@ -170,7 +170,7 @@ enum class WlMode { NONE, P2P, CAR_WIFI, HOTSPOT, BOX }
 enum class WlStage { OFF, WAIT, LINK, UP, NO_LINK }
 
 /** Что ресивер ACL шлёт сервису. */
-enum class AclCmd { CAR_AUTO, CAR_AUTO_OFF, BOX_AUTO }
+enum class AclCmd { CAR_AUTO, CAR_AUTO_OFF, BOX_AUTO, CARPLAY_AUTO }
 
 /** Пауза перед переподключением бокса: после конца сессии, после первых [BOX_FAST_FAILS] неудач подряд и после следующих. */
 const val BOX_REARM_AFTER_SESSION_MS = 2_000L
@@ -184,12 +184,26 @@ const val BOX_MUTE_GAP_MS = 180_000L
 
 /** Чистая логика режимов беспровода, без android.*: проверяется JVM-тестами. */
 object WlPolicy {
-    /** Запомненное устройство - бокс в режиме BOX и машина в остальных: при переходе через BOX его надо забыть. */
+    /**
+     * Режим с учётом тумблера «Для разработчиков»: выключенный CarPlay везде считается «не выбран», что бы ни лежало в prefs.
+     * Единственная точка для всех читателей [WlModePrefs.mode].
+     */
+    fun effective(stored: WlMode, carPlayEnabled: Boolean): WlMode =
+        if (stored == WlMode.CARPLAY && !carPlayEnabled) WlMode.NONE else stored
+
+    /**
+     * Запомненное устройство - бокс в режиме BOX и машина в остальных: при переходе через BOX его надо забыть.
+     * CARPLAY машину CarLife не трогает (цель CarPlay лежит отдельно, ADR 0082): она остаётся для возврата в Wi-Fi Direct.
+     */
     fun forgetOnSwitch(old: WlMode, new: WlMode): Boolean = (old == WlMode.BOX) != (new == WlMode.BOX)
 
-    /** null - ничего не делать: бокс сам рвёт Bluetooth, как только поднялся его Wi-Fi, отбоя по ACL у него нет. */
-    fun aclCmd(mode: WlMode, connected: Boolean): AclCmd? = when {
-        mode == WlMode.BOX -> if (connected) AclCmd.BOX_AUTO else null
+    /**
+     * null - ничего не делать: бокс сам рвёт Bluetooth, как только поднялся его Wi-Fi, отбоя по ACL у него нет;
+     * CarPlay в Э3 по отбою тоже ничего не делает.
+     */
+    fun aclCmd(mode: WlMode, connected: Boolean): AclCmd? = when (mode) {
+        WlMode.BOX -> if (connected) AclCmd.BOX_AUTO else null
+        WlMode.CARPLAY -> if (connected) AclCmd.CARPLAY_AUTO else null
         else -> if (connected) AclCmd.CAR_AUTO else AclCmd.CAR_AUTO_OFF
     }
 
@@ -209,7 +223,7 @@ object WlPolicy {
      * Тот же [AclCmd.CAR_AUTO], что и по ACL.
      */
     fun carOpenCheck(mode: WlMode, carSet: Boolean, working: Boolean, muted: Boolean): Boolean =
-        mode != WlMode.BOX && carSet && !working && !muted
+        mode != WlMode.BOX && mode != WlMode.CARPLAY && carSet && !working && !muted
 
     /** Сохранённую сеть машины ([CarWifi]) просим только в режимах «Wi-Fi машины» и «не выбран». */
     fun useCarWifi(mode: WlMode): Boolean = mode == WlMode.NONE || mode == WlMode.CAR_WIFI

@@ -172,7 +172,7 @@
             android:name=".ui.StopReceiver"
             android:exported="false" />
 
-        <!-- автостарт беспровода: ACL выбранной машины; выключен, пока машина не выбрана (CarProfile.enableTrigger) -->
+        <!-- автостарт беспровода: ACL выбранной машины; выключен, пока машина не выбрана (CarProfile.syncTrigger; ещё CarPlay: цель в DexPrefs) -->
         <receiver
             android:name=".link.car.CarAclReceiver"
             android:enabled="false"

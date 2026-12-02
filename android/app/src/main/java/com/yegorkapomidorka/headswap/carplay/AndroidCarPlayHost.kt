@@ -19,7 +19,7 @@ import io.github.shaonialife.cardeck.transport.DuplexStream
 class AndroidCarPlayHost(
     context: Context,
     private val logSink: (String) -> Unit,
-    private val onStatus: (String) -> Unit,
+    private val onStatus: (CarPlayPhase) -> Unit,
 ) : CarPlayHost {
     private val app = context.applicationContext
     private val network = CarPlayNetwork(app, logSink)
@@ -48,7 +48,10 @@ class AndroidCarPlayHost(
         busy: () -> Boolean,
         onLink: (stream: DuplexStream, peer: String, inbound: Boolean) -> Unit,
     ) {
-        if (!bluetooth.start(busy, onLink)) onPhase("Bluetooth: клиент не запустился (разрешение или адаптер)")
+        if (!bluetooth.start(busy, onLink)) {
+            log("PHASE: Bluetooth: клиент не запустился (разрешение или адаптер)")
+            onPhase(CarPlayPhase.BT_UNAVAILABLE)
+        }
     }
 
     override fun stopBluetooth() = bluetooth.stop()
@@ -71,9 +74,13 @@ class AndroidCarPlayHost(
     override fun screenSpec(displayWidth: Int, displayHeight: Int, displayMaxFps: Int): ScreenSpec =
         CarPlayScreen.screenSpecFor(displayWidth, displayHeight, displayMaxFps, DexPrefs(app).desktopFps.fixed)
 
-    override fun startScreen(spec: ScreenSpec, sink: ScreenSink): ScreenHandle? =
-        CarPlayScreen.startScreen(app, spec, sink, logSink) { reason -> onStreamEnded("экран: $reason") }
-            .also { screen = it }
+    override fun startScreen(spec: ScreenSpec, sink: ScreenSink): ScreenHandle? {
+        CarPlayService.setVideo(spec)
+        return CarPlayScreen.startScreen(app, spec, sink, logSink) { reason ->
+            log("STREAM ENDED: экран: $reason")
+            onPhase(CarPlayPhase.SCREEN_LOST)
+        }.also { screen = it }
+    }
 
     override fun onTouch(slot: Int, x: Int, y: Int, down: Boolean) {
         screen?.touch(slot, x, y, down)
@@ -93,13 +100,5 @@ class AndroidCarPlayHost(
 
     override fun restoreMedia() = log("CarPlay: restoreMedia не реализован")
 
-    override fun onPhase(phase: String) {
-        if (phase.isNotEmpty()) log("PHASE: $phase")
-        onStatus(phase)
-    }
-
-    override fun onStreamEnded(reason: String) {
-        log("STREAM ENDED: $reason")
-        onStatus(reason)
-    }
+    override fun onPhase(phase: CarPlayPhase) = onStatus(phase)
 }

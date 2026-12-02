@@ -1,13 +1,17 @@
 package com.yegorkapomidorka.headswap.link.car
 
 import android.content.Context
+import com.yegorkapomidorka.headswap.dex.DexPrefs
 
 /** Выбранный способ беспроводного подключения ([WlMode]). Отдельный файл prefs: [CarProfile.clear] его не стирает. */
 class WlModePrefs(ctx: Context) {
     private val app = ctx.applicationContext
     private val sp = app.getSharedPreferences("wl_mode", Context.MODE_PRIVATE)
 
-    val mode: WlMode get() = WlMode.entries.firstOrNull { it.name == sp.getString("mode", null) } ?: WlMode.NONE
+    /** Режим с учётом тумблера CarPlay: выключенный CARPLAY читается как NONE ([WlPolicy.effective]). */
+    val mode: WlMode get() = WlPolicy.effective(stored(), DexPrefs(app).carPlayEnabled)
+
+    private fun stored(): WlMode = WlMode.entries.firstOrNull { it.name == sp.getString("mode", null) } ?: WlMode.NONE
 
     /** «Стоп» человеком в режиме BOX: автостарт по ACL бокса молчит ([WlPolicy.boxAutoStart]), пока не снимут ручным стартом. */
     var boxMuted: Boolean
@@ -49,5 +53,6 @@ class WlModePrefs(ctx: Context) {
         if (old == new) return
         if (WlPolicy.forgetOnSwitch(old, new) && CarProfile(app).isSet) CarPairing.forget(app)
         sp.edit().putString("mode", new.name).apply()
+        if (old == WlMode.CARPLAY) CarPlayAuto.forget(app)      // ушли с CarPlay: сервис, цель и автостарт не остаются
     }
 }

@@ -110,4 +110,6 @@
         <item quantity="many">Удалено старых файлов: %d</item>
         <item quantity="other">Удалено старых файлов: %d</item>
     </plurals>
+    <string name="dev_carplay_title">Беспроводной CarPlay</string>
+    <string name="dev_carplay_sub">Пункт в «По воздуху». Бета: с машиной не проверено</string>
 </resources>

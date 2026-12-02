@@ -22,6 +22,7 @@ import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DexState
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Режим CarPlay: держит [CarPlaySession] (телефон прикидывается iPhone для штатной магнитолы) в foreground-сервисе.
@@ -33,6 +34,7 @@ class CarPlayService : Service() {
     private var session: CarPlaySession? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private val retrying = AtomicBoolean(false)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,15 +58,16 @@ class CarPlayService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (session != null) {
-            log("сессия уже идёт, повторный старт игнорирую")
+        val live = session
+        if (live != null) {
+            // «Повторить» после ошибки: сессия жива (BT-клиент ждёт машину), но UI показывает ошибку - начинаем круг заново
+            if (status.fault != null) retry(live) else log("сессия уже идёт, повторный старт игнорирую")
             return START_NOT_STICKY
         }
         val refusal = refusal()
         if (refusal != null) {
-            val msg = text(refusal)
-            log("старт отклонён: $msg")
-            status = msg
+            log("старт отклонён: ${text(CarPlayText.fault(refusal))}")
+            status = CarPlayStatus(fault = refusal)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -72,23 +75,41 @@ class CarPlayService : Service() {
         return START_NOT_STICKY
     }
 
-    /** Причина отказа (строка) или null, если можно стартовать. */
-    private fun refusal(): Int? = when {
-        Build.VERSION.SDK_INT < 33 || !DelegatedDesktopAccess.isReady(this) -> R.string.carplay_need_activation
-        DexState.running || (BridgeService.alive && DexState.desktopSession) -> R.string.carplay_desktop_busy
-        CarPlayIdentity.bluetoothMac(this) == PLACEHOLDER_MAC -> R.string.carplay_no_mac
+    /** Причина отказа или null, если можно стартовать. */
+    private fun refusal(): CarPlayFault? = when {
+        Build.VERSION.SDK_INT < 33 || !DelegatedDesktopAccess.isReady(this) -> CarPlayFault.NEED_ACTIVATION
+        DexState.running || (BridgeService.alive && DexState.desktopSession) -> CarPlayFault.DESKTOP_BUSY
+        CarPlayIdentity.bluetoothMac(this) == PLACEHOLDER_MAC -> CarPlayFault.NO_MAC
         else -> null
+    }
+
+    /** Повтор на живой сессии: disconnect() оставляет её пригодной для start(), нить своя (stop() экрана блокирует). */
+    private fun retry(s: CarPlaySession) {
+        if (!retrying.compareAndSet(false, true)) return
+        log("повтор после ошибки")
+        Thread({
+            // за время disconnect() могли нажать «Остановить»: сессия уже не наша, поднимать BT и mDNS на ней нельзя
+            runCatching { s.disconnect(); if (session === s) s.start() }.onFailure { log("retry: ${it.javaClass.simpleName}: ${it.message}") }
+            retrying.set(false)
+        }, "carplay-retry").apply { isDaemon = true; start() }
     }
 
     private fun startSession(intent: Intent?) {
         if (Build.VERSION.SDK_INT < 33) return      // уже отсечено в refusal(); нужно для проверки lint
         acquireLocks()
-        val host = AndroidCarPlayHost(this, { log(it) }) { line -> onStatus(line) }
+        // нити сессии шлют фазы и после остановки (pairing, join Wi-Fi): чужие сессии на статус не влияют
+        var self: CarPlaySession? = null
+        val host = AndroidCarPlayHost(this, { log(it) }) { phase -> if (session === self) onPhase(phase) }
         val s = CarPlaySession(host)
+        self = s
         host.session = s
         s.audioEnabledForSession = intent?.getBooleanExtra(EXTRA_AUDIO, false) == true
         s.audioPreferCompat = intent?.getBooleanExtra(EXTRA_AUDIO_COMPAT, false) == true
         session = s
+        alive = true
+        audioOn = s.audioEnabledForSession
+        videoLabel = null
+        status = CarPlayStatus()
         log("старт: audio=${s.audioEnabledForSession} compat=${s.audioPreferCompat}")
         s.start()
     }
@@ -97,15 +118,17 @@ class CarPlayService : Service() {
     private fun stopSession(why: String) {
         val s = session
         session = null
+        alive = false
         releaseLocks()
         if (s == null) {
+            status = CarPlayStatus()
             stopSelf()
             return
         }
         log("стоп: $why")
         Thread({
             runCatching { s.disconnect() }.onFailure { log("disconnect: ${it.javaClass.simpleName}: ${it.message}") }
-            status = ""
+            status = CarPlayStatus()
             main.post { stopSelf() }
         }, "carplay-stop").apply { isDaemon = true; start() }
     }
@@ -131,10 +154,10 @@ class CarPlayService : Service() {
         runCatching { wifiLock?.takeIf { it.isHeld }?.release() }
     }
 
-    private fun onStatus(line: String) {
-        status = line
+    private fun onPhase(phase: CarPlayPhase) {
+        val st = report(phase)
         val nm = getSystemService(NotificationManager::class.java)
-        if (session != null) nm.notify(NOTIF_ID, notification(line.ifEmpty { text(R.string.carplay_waiting) }))
+        if (session != null) nm.notify(NOTIF_ID, notification(text(st.fault?.let(CarPlayText::fault) ?: CarPlayText.step(st.step))))
     }
 
     private fun log(line: String) = AppLog.i("CARPLAY: $line", false)
@@ -179,9 +202,28 @@ class CarPlayService : Service() {
         private const val NOTIF_ID = 7
         private const val WAKE_LOCK_MS = 4 * 60 * 60 * 1000L
 
-        /** Последний статус или причина отказа, одной строкой (для будущего экрана). */
-        @Volatile var status: String = ""
+        /** Шаг и ошибка для UI и уведомления; отказы старта (нет активации, идёт рабочий стол, нет MAC) тоже здесь. */
+        @Volatile var status: CarPlayStatus = CarPlayStatus()
             private set
+
+        /** Сессия поднята (между стартом и остановкой). Отказ старта и конец разбора - false. */
+        @Volatile var alive: Boolean = false
+            private set
+
+        /** Звук включён для этой сессии (экран «Звук» на главном). */
+        @Volatile var audioOn: Boolean = false
+            private set
+
+        /** «1280×720» потока, который согласовали с магнитолой; null - ещё нет. */
+        @Volatile var videoLabel: String? = null
+            private set
+
+        @Synchronized
+        private fun report(phase: CarPlayPhase): CarPlayStatus = status.after(phase).also { status = it }
+
+        fun setVideo(spec: ScreenSpec) {
+            videoLabel = "${spec.width}×${spec.height}"
+        }
 
         fun start(ctx: Context, audio: Boolean = false, compat: Boolean = false) {
             ctx.startForegroundService(
@@ -189,8 +231,12 @@ class CarPlayService : Service() {
             )
         }
 
-        /** startService, не foreground: сервис, которого нет, поднимать ради стопа незачем. */
+        /** startService, не foreground. Сервиса нет - поднимать ради стопа незачем, только сбрасываем показанную ошибку. */
         fun stop(ctx: Context) {
+            if (!alive) {
+                status = CarPlayStatus()
+                return
+            }
             ctx.startService(Intent(ctx, CarPlayService::class.java).setAction(ACTION_STOP))
         }
     }

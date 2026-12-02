@@ -11,10 +11,35 @@ class WlPolicyTest {
     fun aclGoesToBoxOnlyInBoxMode() {
         assertEquals(AclCmd.BOX_AUTO, WlPolicy.aclCmd(WlMode.BOX, connected = true))
         assertNull(WlPolicy.aclCmd(WlMode.BOX, connected = false))      // отбоя по ACL у бокса нет
-        for (m in WlMode.entries.filter { it != WlMode.BOX }) {
+        for (m in WlMode.entries.filter { it != WlMode.BOX && it != WlMode.CARPLAY }) {
             assertEquals(AclCmd.CAR_AUTO, WlPolicy.aclCmd(m, connected = true))
             assertEquals(AclCmd.CAR_AUTO_OFF, WlPolicy.aclCmd(m, connected = false))
         }
+    }
+
+    @Test
+    fun aclInCarPlayModeStartsOnlyCarPlay() {
+        assertEquals(AclCmd.CARPLAY_AUTO, WlPolicy.aclCmd(WlMode.CARPLAY, connected = true))
+        assertNull(WlPolicy.aclCmd(WlMode.CARPLAY, connected = false))      // в Э3 по отбою ничего
+    }
+
+    @Test
+    fun carPlayModeFollowsDeveloperSwitch() {
+        assertEquals(WlMode.CARPLAY, WlPolicy.effective(WlMode.CARPLAY, carPlayEnabled = true))
+        assertEquals(WlMode.NONE, WlPolicy.effective(WlMode.CARPLAY, carPlayEnabled = false))
+        for (m in WlMode.entries.filter { it != WlMode.CARPLAY }) {
+            assertEquals(m, WlPolicy.effective(m, carPlayEnabled = false))
+            assertEquals(m, WlPolicy.effective(m, carPlayEnabled = true))
+        }
+    }
+
+    @Test
+    fun carPlayNeverUsesCarLifePaths() {
+        assertFalse(WlPolicy.useCarWifi(WlMode.CARPLAY))
+        // оставшаяся от Wi-Fi Direct машина не должна поднимать BridgeService при открытии приложения
+        assertFalse(WlPolicy.carOpenCheck(WlMode.CARPLAY, carSet = true, working = false, muted = false))
+        assertFalse(WlPolicy.boxOpenStart(WlMode.CARPLAY, boxSet = true, working = false, muted = false))
+        assertNull(WlPolicy.boxRearmMs(WlMode.CARPLAY, wanted = true, afterSession = true, fails = 0))
     }
 
     @Test
@@ -24,6 +49,11 @@ class WlPolicyTest {
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.P2P, WlMode.CAR_WIFI))
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.NONE, WlMode.HOTSPOT))
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.BOX, WlMode.BOX))
+        // CarPlay машину CarLife не забывает ни на входе, ни на выходе
+        assertFalse(WlPolicy.forgetOnSwitch(WlMode.P2P, WlMode.CARPLAY))
+        assertFalse(WlPolicy.forgetOnSwitch(WlMode.CARPLAY, WlMode.P2P))
+        assertFalse(WlPolicy.forgetOnSwitch(WlMode.CARPLAY, WlMode.CARPLAY))
+        assertTrue(WlPolicy.forgetOnSwitch(WlMode.BOX, WlMode.CARPLAY))
     }
 
     @Test
@@ -80,7 +110,7 @@ class WlPolicyTest {
 
     @Test
     fun carChecksBtOnAppOpenOnlyWhenIdle() {
-        for (m in WlMode.entries.filter { it != WlMode.BOX }) {
+        for (m in WlMode.entries.filter { it != WlMode.BOX && it != WlMode.CARPLAY }) {
             assertTrue(WlPolicy.carOpenCheck(m, carSet = true, working = false, muted = false))
             assertFalse(WlPolicy.carOpenCheck(m, carSet = false, working = false, muted = false))
             assertFalse(WlPolicy.carOpenCheck(m, carSet = true, working = true, muted = false))

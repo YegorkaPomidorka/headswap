@@ -102,4 +102,6 @@
     <plurals name="dev_deleted_old_files">
         <item quantity="other">已删除 %d 个旧文件</item>
     </plurals>
+    <string name="dev_carplay_title">无线 CarPlay</string>
+    <string name="dev_carplay_sub">“无线连接”中的选项。测试版：尚未在车上验证</string>
 </resources>
