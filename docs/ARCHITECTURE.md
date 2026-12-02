@@ -28,7 +28,11 @@
 - Gradle-модуль `:app` (`android/`), minSdk 29, target 37, JDK 17. Рядом `:dongle` (свисток) и `:carplay`: чистый JVM без
   Android, протокольное ядро CarPlay-отправителя (iAP2, AirPlay-крипто) из cardeck v0.1.13 под MIT (ADR 0081). Оркестратор
   `CarPlaySession`, платформа (BT, Wi-Fi, mDNS, экран+энкодер, тач, звук, хранилище) — за интерфейсом `CarPlayHost`. Сокеты к ГУ
-  через `NetBinding` сети машины, без `bindProcessToNetwork`. К `:app` пока не подключён.
+  через `NetBinding` сети машины, без `bindProcessToNetwork`. В `:app` пакет `carplay/`: `AndroidCarPlayHost` (RFCOMM-клиент
+  к ГУ, вход в Wi-Fi через `CarNetwork` с `exactSec` без короткого пути ADR 0053, NSD с привязкой к `Network`, экран через
+  `DelegatedDesktopService` + `AaTranscoder` directSurface, `CarPlayPcm`), `CarPlayService` (FGS connectedDevice, wake/wifi lock).
+  Нужны API 33, активация рабочего стола и BT-MAC телефона (читается при активации через UiAutomation shell, `DexPrefs.phoneBtMac`).
+  Одновременно с рабочим столом не работает. Вход пока только debug-командами `--es cmd carplay_*` (MainActivity), UI нет.
 - **Без AndroidX и Compose.** `MainActivity : android.app.Activity`, экраны строятся кодом (`ui/Kit.kt`, `ui/Screen.kt`).
   Строки: `res/values` (en), `values-ru`, `values-ar`, `values-fr`, `values-zh-rCN` — правятся вместе. Тексты, которые видит
   ГУ (заглушка моста, ошибки рабочего стола), тоже из ресурсов, не литералами в коде.

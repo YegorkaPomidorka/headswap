@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarPlayService: режим CarPlay (телефон выступает iPhone для штатной магнитолы) -->
+    <string name="carplay_notif_title" translatable="false">Headswap CarPlay</string>
+    <string name="carplay_waiting">Waiting for the car…</string>
+    <string name="carplay_need_activation">CarPlay mode needs Android 13+ and desktop activation from a PC</string>
+    <string name="carplay_no_mac">No Bluetooth MAC: activate the desktop from a PC</string>
+    <string name="carplay_desktop_busy">The desktop is running: stop it before CarPlay</string>
+</resources>

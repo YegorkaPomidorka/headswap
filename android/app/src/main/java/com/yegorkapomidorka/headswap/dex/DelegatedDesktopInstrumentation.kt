@@ -92,6 +92,8 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
             adoptedHere = true
             check(DelegatedDesktopAccess.hasPermissions(context)) { "Android не предоставил все права рабочего стола и управления музыкой. Повторите явную активацию HeadSwap." }
             check(!requestAudio || DesktopAudioAccess.hasPermission(context)) { "Android не разрешил захват звука приложений" }
+            // BT-MAC для CarPlay: shell-процесс может умереть вместе с ПК, поэтому читаем сразу; сбой активацию не ломает.
+            runCatching { com.yegorkapomidorka.headswap.carplay.CarPlayIdentity.captureBluetoothMac(context, automation) }
             lease = DelegatedDesktopAccess.begin { stop.countDown() }
             ready = true
             // nonce есть только у активации с телефона; onAccessReady его стирает. С ПК adbd не перезапускаем.

@@ -194,6 +194,12 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone" />
 
+        <!-- режим CarPlay: телефон как iPhone для штатной магнитолы; стартует из приложения (в debug/smoke ещё командой carplay_start) -->
+        <service
+            android:name=".carplay.CarPlayService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
         <!-- активация Headswap Desktop с самого телефона: сопряжение с отладкой по Wi-Fi, код вводится в уведомлении -->
         <service
             android:name=".dex.PhoneActivationService"

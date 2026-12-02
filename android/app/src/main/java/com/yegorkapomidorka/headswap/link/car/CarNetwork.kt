@@ -63,11 +63,15 @@ class CarNetwork(ctx: Context, private val onState: (CarNetState) -> Unit = {}) 
         val onAvailable: (Network) -> Unit,
         val onUnavailable: (String) -> Unit,
         val onLost: () -> Unit,
+        val exactSec: String?,
     )
 
     /**
      * Запросить сеть. Уже просим или получили - ничего не делаем. [onAvailable] зовётся, когда известны и сеть, и имя
      * интерфейса; [onUnavailable] - сеть не нашлась, отказ в диалоге или ошибка запроса (reason - короткий код).
+     * [exactSec] ("open"/"wpa2"/"wpa3") - режим CarPlay: ровно эта защита, без повтора WPA3, без пути «держим сеть без
+     * specifier» и без чтения/записи [CarWifi] (FAW-VW включает CarPlay только при входе через specifier по SSID из iAP2,
+     * а подсеть и защита CarLife-сети не должны затираться чужой).
      */
     fun request(
         ssid: String,
@@ -76,11 +80,12 @@ class CarNetwork(ctx: Context, private val onState: (CarNetState) -> Unit = {}) 
         onAvailable: (Network) -> Unit,
         onUnavailable: (String) -> Unit,
         onLost: () -> Unit,
+        exactSec: String? = null,
     ) {
         if (state == CarNetState.REQUESTING || state == CarNetState.AVAILABLE) return
         logStaConcurrency()
-        val p = Params(ssid, pass, timeoutMs, onAvailable, onUnavailable, onLost)
-        val lan = rememberedLan(ssid)
+        val p = Params(ssid, pass, timeoutMs, onAvailable, onUnavailable, onLost, exactSec)
+        val lan = if (exactSec == null) rememberedLan(ssid) else null
         if (lan != null && classify(lan) != Seen.OTHER) {
             hold(p, lan)
             return
@@ -186,7 +191,7 @@ class CarNetwork(ctx: Context, private val onState: (CarNetState) -> Unit = {}) 
     }
 
     private fun specifier(p: Params) {
-        val first = CarSecPolicy.first(rememberedSec(p.ssid), p.pass.isNotEmpty())
+        val first = p.exactSec ?: CarSecPolicy.first(rememberedSec(p.ssid), p.pass.isNotEmpty())
         start(p, Sec.entries.first { it.label == first })
     }
 
@@ -262,8 +267,10 @@ class CarNetwork(ctx: Context, private val onState: (CarNetState) -> Unit = {}) 
             current = network
             ifaceName = name
             state = CarNetState.AVAILABLE
-            CarWifi(app).let { if (it.ssid == p.ssid) it.rememberSec(sec.label) }
-            rememberLan(linkProperties)
+            if (p.exactSec == null) {
+                CarWifi(app).let { if (it.ssid == p.ssid) it.rememberSec(sec.label) }
+                rememberLan(linkProperties)
+            }
             WLog.ev(NET, "car-available", "iface" to name, "sec" to sec.label, "addr" to v4(linkProperties))
             p.onAvailable(network)
         }
@@ -272,7 +279,7 @@ class CarNetwork(ctx: Context, private val onState: (CarNetState) -> Unit = {}) 
             if (stale()) return
             unregister()
             WLog.ev(NET, "car-unavailable", "sec" to sec.label)
-            if (CarSecPolicy.retryWpa3(rememberedSec(p.ssid), sec.label, p.pass.isNotEmpty())) {
+            if (p.exactSec == null && CarSecPolicy.retryWpa3(rememberedSec(p.ssid), sec.label, p.pass.isNotEmpty())) {
                 start(p, Sec.WPA3)      // сеть могла быть WPA3: одна повторная попытка
                 return
             }
