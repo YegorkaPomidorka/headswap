@@ -4,4 +4,22 @@
     <string name="carplay_need_activation">Режиму CarPlay нужны Android 13+ и активация рабочего стола с ПК</string>
     <string name="carplay_no_mac">Нет BT-MAC: активируйте рабочий стол с ПК</string>
     <string name="carplay_desktop_busy">Идёт рабочий стол: остановите его перед CarPlay</string>
+    <string name="carplay_step_bt">Жду Bluetooth машины</string>
+    <string name="carplay_step_wifi">Вхожу в Wi-Fi машины</string>
+    <string name="carplay_step_pairing">Сопряжение с магнитолой</string>
+    <string name="carplay_step_running">На экране машины</string>
+    <string name="carplay_err_title">CarPlay не подключился</string>
+    <string name="carplay_err_bt">Bluetooth недоступен: проверьте разрешение и включите Bluetooth</string>
+    <string name="carplay_err_wifi_join">Не удалось войти в Wi-Fi машины</string>
+    <string name="carplay_err_wifi_lost">Wi-Fi машины пропал</string>
+    <string name="carplay_err_not_in_wifi">Телефон не в Wi-Fi машины</string>
+    <string name="carplay_err_setup_rejected">Магнитола отказала в сопряжении. Проверьте, что в машине включён беспроводной CarPlay.</string>
+    <string name="carplay_err_screen_failed">Не удалось запустить рабочий стол</string>
+    <string name="carplay_err_screen_lost">Рабочий стол остановился</string>
+    <string name="carplay_err_stream_ended">Магнитола закрыла экран</string>
+    <string name="carplay_err_audio">Магнитола не приняла звук. Подключитесь ещё раз</string>
+    <string name="carplay_home_waiting">По воздуху: жду машину по Bluetooth (%1$s)</string>
+    <string name="carplay_home_waiting_auto">По воздуху: жду машину по Bluetooth</string>
+    <string name="carplay_stage_wait_bt">ждём Bluetooth</string>
+    <string name="carplay_btn_retry">Повторить</string>
 </resources>

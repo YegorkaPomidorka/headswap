@@ -4,4 +4,22 @@
     <string name="carplay_need_activation">يتطلب وضع CarPlay نظام Android 13 أو أحدث وتفعيل سطح المكتب من الكمبيوتر</string>
     <string name="carplay_no_mac">لا يوجد عنوان MAC للبلوتوث: فعّل سطح المكتب من الكمبيوتر</string>
     <string name="carplay_desktop_busy">سطح المكتب قيد التشغيل: أوقفه قبل CarPlay</string>
+    <string name="carplay_step_bt">في انتظار بلوتوث السيارة</string>
+    <string name="carplay_step_wifi">الدخول إلى Wi-Fi السيارة</string>
+    <string name="carplay_step_pairing">الاقتران بوحدة الرأس</string>
+    <string name="carplay_step_running">على شاشة السيارة</string>
+    <string name="carplay_err_title">تعذّر اتصال CarPlay</string>
+    <string name="carplay_err_bt">البلوتوث غير متاح: تحقق من الإذن وشغّل البلوتوث</string>
+    <string name="carplay_err_wifi_join">تعذّر الدخول إلى Wi-Fi السيارة</string>
+    <string name="carplay_err_wifi_lost">انقطع Wi-Fi السيارة</string>
+    <string name="carplay_err_not_in_wifi">الهاتف ليس في Wi-Fi السيارة</string>
+    <string name="carplay_err_setup_rejected">رفضت وحدة الرأس الاقتران. تحقق من تفعيل CarPlay اللاسلكي في السيارة.</string>
+    <string name="carplay_err_screen_failed">تعذّر تشغيل سطح المكتب</string>
+    <string name="carplay_err_screen_lost">توقف سطح المكتب</string>
+    <string name="carplay_err_stream_ended">أغلقت وحدة الرأس الشاشة</string>
+    <string name="carplay_err_audio">لم تقبل وحدة الرأس الصوت. اتصل مرة أخرى</string>
+    <string name="carplay_home_waiting">عبر الهواء: في انتظار السيارة عبر البلوتوث (%1$s)</string>
+    <string name="carplay_home_waiting_auto">عبر الهواء: في انتظار السيارة عبر البلوتوث</string>
+    <string name="carplay_stage_wait_bt">في انتظار البلوتوث</string>
+    <string name="carplay_btn_retry">إعادة المحاولة</string>
 </resources>

@@ -6,4 +6,23 @@
     <string name="carplay_need_activation">CarPlay mode needs Android 13+ and desktop activation from a PC</string>
     <string name="carplay_no_mac">No Bluetooth MAC: activate the desktop from a PC</string>
     <string name="carplay_desktop_busy">The desktop is running: stop it before CarPlay</string>
+    <string name="carplay_step_bt">Waiting for the car\'s Bluetooth</string>
+    <string name="carplay_step_wifi">Joining the car\'s Wi-Fi</string>
+    <string name="carplay_step_pairing">Pairing with the head unit</string>
+    <string name="carplay_step_running">On the car screen</string>
+    <string name="carplay_err_title">CarPlay didn\'t connect</string>
+    <string name="carplay_err_bt">Bluetooth is unavailable: check the permission and turn Bluetooth on</string>
+    <string name="carplay_err_wifi_join">Couldn\'t join the car\'s Wi-Fi</string>
+    <string name="carplay_err_wifi_lost">The car\'s Wi-Fi was lost</string>
+    <string name="carplay_err_not_in_wifi">The phone is not in the car\'s Wi-Fi</string>
+    <string name="carplay_err_setup_rejected">The head unit refused to pair. Check that wireless CarPlay is on in the car.</string>
+    <string name="carplay_err_screen_failed">Couldn\'t start the home screen</string>
+    <string name="carplay_err_screen_lost">The home screen stopped</string>
+    <string name="carplay_err_stream_ended">The head unit closed the screen</string>
+    <string name="carplay_err_audio">The head unit didn\'t accept the sound. Connect again</string>
+    <string name="carplay_home_waiting">By air: waiting for the car over Bluetooth (%1$s)</string>
+    <string name="carplay_home_waiting_auto">By air: waiting for the car over Bluetooth</string>
+    <string name="carplay_stage_wait_bt">waiting for Bluetooth</string>
+    <string name="carplay_stage_wifi" translatable="false">CarPlay · Wi-Fi</string>
+    <string name="carplay_btn_retry">Retry</string>
 </resources>
