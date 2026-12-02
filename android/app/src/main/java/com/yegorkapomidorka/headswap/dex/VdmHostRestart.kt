@@ -35,15 +35,17 @@ internal object VdmHostRestart {
      */
     const val FIXED_TCP_PORT = PhoneActivationPolicy.FIXED_TCP_PORT
     /**
-     * Закреплённый порт на Samsung (h768), Honor (h1063) и vivo (h1454, h1598: vivo гасит отладку по Wi-Fi при гашении
-     * экрана и уходе из домашней сети, хост гибнет и без 5555 не поднимается); Pixel adbd при смене USB-режима не перезапускает.
+     * Закреплённый порт на Samsung (h768) и vivo (h1454, h1598: vivo перезапускает adbd на каждом включении и гашении
+     * экрана и гасит отладку по Wi-Fi, хост гибнет и без 5555 не поднимается); Pixel adbd при смене USB-режима не перезапускает.
      */
     private val pinPort = restartsAdbdOnUsb(Build.MANUFACTURER)
 
     /** Производители, у которых shell-хост теряется без закреплённого порта и отладки по USB. */
     fun restartsAdbdOnUsb(maker: String?): Boolean =
-        maker.equals("samsung", ignoreCase = true) || maker.equals("honor", ignoreCase = true) ||
-            maker.equals("vivo", ignoreCase = true)
+        maker.equals("samsung", ignoreCase = true) || isVivo(maker)
+
+    /** vivo (h1598): хост умирает на каждом гашении экрана - стол пересоздаётся на перезапущенном хосте (ADR 0083). */
+    fun isVivo(maker: String?): Boolean = maker.equals("vivo", ignoreCase = true)
     /** На остальных брендах - только по тумблеру «Восстанавливать активацию» (ADR 0073). */
     private fun pins(ctx: Context) = pinPort || DexPrefs(ctx).autoReactivate
     /** Лаунчер активации живёт в cgroup adbd: tcpip до его выхода (READY + 6 с) убил бы активацию. */

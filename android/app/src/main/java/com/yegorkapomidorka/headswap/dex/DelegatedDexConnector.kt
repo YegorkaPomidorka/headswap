@@ -323,8 +323,9 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
     private fun failureKind(error: Throwable): DesktopFailure = when {
         error is DeadObjectException || error.cause is DeadObjectException -> DesktopFailure.HELPER_UNAVAILABLE
         // h1598: хост VirtualDevice умер вместе с adbd; тип исключения через Binder не доходит, ищем текст
-        error.message?.contains(VdmHostLink.HOST_RESTARTING) == true ||
-            error.cause?.message?.contains(VdmHostLink.HOST_RESTARTING) == true -> {
+        VdmHostRestart.isVivo(android.os.Build.MANUFACTURER) &&
+            (error.message?.contains(VdmHostLink.HOST_RESTARTING) == true ||
+                error.cause?.message?.contains(VdmHostLink.HOST_RESTARTING) == true) -> {
             AppLog.i("DESKTOP: VDM-хост перезапускается, восстанавливаю стол", false)
             DesktopFailure.VDM_HOST_RESTARTING
         }

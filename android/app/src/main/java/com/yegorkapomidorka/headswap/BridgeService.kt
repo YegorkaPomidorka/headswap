@@ -1493,7 +1493,8 @@ class BridgeService : Service() {
             return
         }
         val current = session
-        val attempt = desktopRecovery.begin(current != null && canRecoverDesktop(current, reason))
+        val attempt = desktopRecovery.begin(current != null && canRecoverDesktop(current, reason),
+            renew = reason == DesktopFailure.VDM_HOST_RESTARTING)
         if (attempt != null && current != null) {
             pendingDesktopRecovery = Recovery(attempt, current, owner, reason)
             AppLog.i("DESKTOP recovery planned attempt=${attempt.number}/2; server ready, keep CarLife transport", false)
