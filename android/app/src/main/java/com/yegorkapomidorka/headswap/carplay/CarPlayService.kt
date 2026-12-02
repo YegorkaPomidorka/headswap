@@ -88,7 +88,8 @@ class CarPlayService : Service() {
         if (!retrying.compareAndSet(false, true)) return
         log("повтор после ошибки")
         Thread({
-            runCatching { s.disconnect(); s.start() }.onFailure { log("retry: ${it.javaClass.simpleName}: ${it.message}") }
+            // за время disconnect() могли нажать «Остановить»: сессия уже не наша, поднимать BT и mDNS на ней нельзя
+            runCatching { s.disconnect(); if (session === s) s.start() }.onFailure { log("retry: ${it.javaClass.simpleName}: ${it.message}") }
             retrying.set(false)
         }, "carplay-retry").apply { isDaemon = true; start() }
     }
@@ -96,8 +97,11 @@ class CarPlayService : Service() {
     private fun startSession(intent: Intent?) {
         if (Build.VERSION.SDK_INT < 33) return      // уже отсечено в refusal(); нужно для проверки lint
         acquireLocks()
-        val host = AndroidCarPlayHost(this, { log(it) }) { phase -> onPhase(phase) }
+        // нити сессии шлют фазы и после остановки (pairing, join Wi-Fi): чужие сессии на статус не влияют
+        var self: CarPlaySession? = null
+        val host = AndroidCarPlayHost(this, { log(it) }) { phase -> if (session === self) onPhase(phase) }
         val s = CarPlaySession(host)
+        self = s
         host.session = s
         s.audioEnabledForSession = intent?.getBooleanExtra(EXTRA_AUDIO, false) == true
         s.audioPreferCompat = intent?.getBooleanExtra(EXTRA_AUDIO_COMPAT, false) == true

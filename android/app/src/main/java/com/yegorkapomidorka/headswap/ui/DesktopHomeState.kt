@@ -39,6 +39,8 @@ data class DesktopHomeState(
 class CarPlayHome(
     val target: String?,
     val status: CarPlayStatus,
+    /** Сервис CarPlay поднят: шаги чужой (остановленной) сессии без ошибки показываем как «ждёт». */
+    val alive: Boolean,
     /** «1280×720» согласованного потока; null - ещё нет. */
     val videoRes: String? = null,
     val audioOn: Boolean = false,
@@ -164,7 +166,7 @@ object DesktopHomeLogic {
                 ),
                 listOf(DesktopButton.CARPLAY_RETRY),
             )
-            st.step == CarPlayStep.RUNNING -> state(
+            st.step == CarPlayStep.RUNNING && cp.alive -> state(
                 DesktopPhase.WORKING, Tone.OK, HeroIcon.CARPLAY, UiText.res(R.string.home_title_ok),
                 UiText.res(R.string.home_desk_sub_ok, i.desktopName),
                 listOf(
@@ -176,7 +178,7 @@ object DesktopHomeLogic {
                 ),
                 listOf(DesktopButton.CARPLAY_STOP),
             )
-            st.step == CarPlayStep.IDLE || st.step == CarPlayStep.BT -> state(
+            st.step == CarPlayStep.IDLE || st.step == CarPlayStep.BT || !cp.alive -> state(
                 DesktopPhase.WAITING, Tone.PRI, HeroIcon.CARPLAY, UiText.res(R.string.home_title_ready),
                 if (cp.target != null) UiText.res(R.string.carplay_home_waiting, cp.target) else UiText.res(R.string.carplay_home_waiting_auto),
                 listOf(
@@ -234,7 +236,7 @@ object DesktopHomeStatus {
         val p = DexPrefs(ctx)
         return CarPlayHome(
             target = p.carPlayTargetMac?.let { p.carPlayTargetName ?: it },
-            status = CarPlayService.status, videoRes = CarPlayService.videoLabel, audioOn = CarPlayService.audioOn,
+            status = CarPlayService.status, alive = CarPlayService.alive, videoRes = CarPlayService.videoLabel, audioOn = CarPlayService.audioOn,
         )
     }
 

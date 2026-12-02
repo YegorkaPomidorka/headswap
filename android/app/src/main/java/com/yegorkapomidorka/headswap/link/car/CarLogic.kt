@@ -193,10 +193,9 @@ object WlPolicy {
 
     /**
      * Запомненное устройство - бокс в режиме BOX и машина в остальных: при переходе через BOX его надо забыть.
-     * Вход в CARPLAY тоже: машина CarLife там ни к чему, цель CarPlay хранится отдельно (ADR 0082).
+     * CARPLAY машину CarLife не трогает (цель CarPlay лежит отдельно, ADR 0082): она остаётся для возврата в Wi-Fi Direct.
      */
-    fun forgetOnSwitch(old: WlMode, new: WlMode): Boolean =
-        (old == WlMode.BOX) != (new == WlMode.BOX) || (new == WlMode.CARPLAY && old != WlMode.CARPLAY)
+    fun forgetOnSwitch(old: WlMode, new: WlMode): Boolean = (old == WlMode.BOX) != (new == WlMode.BOX)
 
     /**
      * null - ничего не делать: бокс сам рвёт Bluetooth, как только поднялся его Wi-Fi, отбоя по ACL у него нет;

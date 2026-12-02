@@ -12,11 +12,11 @@ class DesktopHomeCarPlayTest {
     private fun inp(
         ready: Boolean = true, running: Boolean = false, error: String? = null,
         step: CarPlayStep = CarPlayStep.IDLE, fault: CarPlayFault? = null, target: String? = "HondaHFT-2B41",
-        audio: Boolean = false, video: String? = null,
+        audio: Boolean = false, video: String? = null, alive: Boolean = true,
     ) = DesktopInputs(
         ready, false, running, false, false, "Рабочий стол не запущен", error,
         desktopName = "Headswap", videoRes = "1920×1080",
-        carPlay = CarPlayHome(target, CarPlayStatus(step, fault), video, audio),
+        carPlay = CarPlayHome(target, CarPlayStatus(step, fault), alive, video, audio),
     )
 
     private fun DesktopHomeState.stage(i: Int) = stages[i].second
@@ -95,6 +95,18 @@ class DesktopHomeCarPlayTest {
         assertEquals(listOf(DesktopButton.CARPLAY_RETRY), s.buttons)
         // отказ старта сервиса доходит так же
         assertEquals(UiText.res(R.string.carplay_desktop_busy), DesktopHomeLogic.compute(inp(fault = CarPlayFault.DESKTOP_BUSY)).sub)
+    }
+
+    @Test
+    fun staleStepOfAStoppedServiceIsWaiting() {
+        // «Остановить» нажали, а поздняя фаза старой сессии успела записать шаг: сервиса нет - значит ждём
+        for (step in listOf(CarPlayStep.WIFI, CarPlayStep.PAIRING, CarPlayStep.DESKTOP, CarPlayStep.RUNNING)) {
+            val s = DesktopHomeLogic.compute(inp(step = step, alive = false))
+            assertEquals(UiText.res(R.string.home_title_ready), s.title)
+            assertEquals(emptyList<DesktopButton>(), s.buttons)
+        }
+        // ошибка при остановленном сервисе остаётся ошибкой (отказ старта)
+        assertEquals(DesktopPhase.ERROR, DesktopHomeLogic.compute(inp(alive = false, fault = CarPlayFault.NO_MAC)).phase)
     }
 
     @Test

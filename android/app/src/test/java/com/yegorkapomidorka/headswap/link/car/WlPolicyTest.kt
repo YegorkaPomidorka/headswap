@@ -49,11 +49,11 @@ class WlPolicyTest {
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.P2P, WlMode.CAR_WIFI))
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.NONE, WlMode.HOTSPOT))
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.BOX, WlMode.BOX))
-        // CarPlay: машина CarLife при входе забывается, при выходе забывать нечего
-        assertTrue(WlPolicy.forgetOnSwitch(WlMode.P2P, WlMode.CARPLAY))
-        assertTrue(WlPolicy.forgetOnSwitch(WlMode.NONE, WlMode.CARPLAY))
+        // CarPlay машину CarLife не забывает ни на входе, ни на выходе
+        assertFalse(WlPolicy.forgetOnSwitch(WlMode.P2P, WlMode.CARPLAY))
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.CARPLAY, WlMode.P2P))
         assertFalse(WlPolicy.forgetOnSwitch(WlMode.CARPLAY, WlMode.CARPLAY))
+        assertTrue(WlPolicy.forgetOnSwitch(WlMode.BOX, WlMode.CARPLAY))
     }
 
     @Test

@@ -325,7 +325,8 @@ class BridgeService : Service() {
     private fun onStickyRestart() {
         AppLog.i("сервис: перезапущен системой после убийства процесса")
         val mac = CarProfile(this).btMac
-        if (!BuildConfig.WIRELESS_BETA || mac == null) {
+        // CARPLAY: оставшаяся от Wi-Fi Direct машина CarLife ожидание не поднимает
+        if (!BuildConfig.WIRELESS_BETA || mac == null || WlModePrefs(this).mode == WlMode.CARPLAY) {
             WLog.ev(WLog.TRIGGER, "sticky-restart", "resume" to false, "why" to "no-car")
             finish()
             return
