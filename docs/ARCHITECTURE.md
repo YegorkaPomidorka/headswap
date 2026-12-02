@@ -26,7 +26,9 @@
 ## Стек и сборка
 
 - Gradle-модуль `:app` (`android/`), minSdk 29, target 37, JDK 17. Рядом `:dongle` (свисток) и `:carplay`: чистый JVM без
-  Android, протокольное ядро CarPlay-отправителя (iAP2, AirPlay-крипто) из cardeck v0.1.13 под MIT (ADR 0081). К `:app` пока не подключён.
+  Android, протокольное ядро CarPlay-отправителя (iAP2, AirPlay-крипто) из cardeck v0.1.13 под MIT (ADR 0081). Оркестратор
+  `CarPlaySession`, платформа (BT, Wi-Fi, mDNS, экран+энкодер, тач, звук, хранилище) — за интерфейсом `CarPlayHost`. Сокеты к ГУ
+  через `NetBinding` сети машины, без `bindProcessToNetwork`. К `:app` пока не подключён.
 - **Без AndroidX и Compose.** `MainActivity : android.app.Activity`, экраны строятся кодом (`ui/Kit.kt`, `ui/Screen.kt`).
   Строки: `res/values` (en), `values-ru`, `values-ar`, `values-fr`, `values-zh-rCN` — правятся вместе. Тексты, которые видит
   ГУ (заглушка моста, ошибки рабочего стола), тоже из ресурсов, не литералами в коде.

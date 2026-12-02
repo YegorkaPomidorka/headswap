@@ -1,5 +1,7 @@
 package io.github.shaonialife.cardeck.airplay
 
+import com.yegorkapomidorka.headswap.carplay.NetBinding
+import com.yegorkapomidorka.headswap.carplay.newUdpSocket
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 
@@ -16,6 +18,7 @@ import java.net.DatagramSocket
  */
 class TimingServer(
     private val log: (String) -> Unit = {},
+    private val net: NetBinding = NetBinding.DEFAULT,
 ) {
     private var socket: DatagramSocket? = null
 
@@ -34,7 +37,7 @@ class TimingServer(
     fun start(): Boolean {
         if (port != 0 && running) return true
         return try {
-            val s = DatagramSocket()
+            val s = net.newUdpSocket()
             s.reuseAddress = true
             socket = s
             running = true
