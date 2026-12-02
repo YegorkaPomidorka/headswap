@@ -40,7 +40,13 @@ class CarPlaySessionTest {
                 }
             }
 
+        val phases = CopyOnWriteArrayList<CarPlayPhase>()
+
         override fun log(line: String) = Unit
+
+        override fun onPhase(phase: CarPlayPhase) {
+            phases += phase
+        }
 
         override fun bluetoothMac(): String = "AA:BB:CC:DD:EE:FF"
 
@@ -149,6 +155,24 @@ class CarPlaySessionTest {
         // повторный disconnect и start после него безопасны
         session.disconnect()
         session.cancelConnecting()
+    }
+
+    @Test
+    fun `start, потеря сети, отмена и disconnect шлют свои коды`() {
+        val host = FakeHost()
+        val session = CarPlaySession(host)
+        session.start()
+        session.onCarNetworkLost()
+        session.cancelConnecting()
+        session.disconnect()
+        // cancelConnecting сначала зовёт disconnect
+        assertEquals(
+            listOf(
+                CarPlayPhase.BT_READY, CarPlayPhase.WIFI_LOST, CarPlayPhase.DISCONNECTED, CarPlayPhase.CANCELLED,
+                CarPlayPhase.DISCONNECTED,
+            ),
+            host.phases.toList(),
+        )
     }
 
     @Test

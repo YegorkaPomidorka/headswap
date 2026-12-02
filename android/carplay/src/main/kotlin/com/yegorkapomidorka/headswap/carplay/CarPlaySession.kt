@@ -105,6 +105,10 @@ class CarPlaySession(
     @Volatile
     private var videoSender: VideoSender? = null
 
+    /** Растёт на каждом [retireSession]: поздние колбэки старого стрима (onEnded, первый кадр) на UI не влияют. */
+    @Volatile
+    private var streamGeneration = 0
+
     /** 当前会话的屏幕句柄槽：与 VideoSender 的 onEnded 共用同一个引用，保证 stop 只发生一次。 */
     @Volatile
     private var currentScreen: AtomicReference<ScreenHandle?>? = null
@@ -210,7 +214,11 @@ class CarPlaySession(
         host.log(if (message.indexOf('\u0000') >= 0) message.replace("\u0000", "␀") else message)
     }
 
-    private fun phase(text: String) = host.onPhase(text)
+    /** Шаг или ошибка в UI кодом; сырой текст остаётся в логе для диагностики. */
+    private fun phase(phase: CarPlayPhase, text: String) {
+        appendLog("PHASE: $text")
+        host.onPhase(phase)
+    }
 
     /** Короткая фоновая задача (замена Bg.run приложения-оригинала): daemon-нить с именем задачи. */
     private fun runBg(
@@ -232,14 +240,14 @@ class CarPlaySession(
         // 不在热点网段时连热点 IP），finally 遥遥无期——用户显式取消即强制解锁，
         // 否则英雄卡永久「正在连接」（旧流程产出已被 retireSession 清理，无冲突）
         sessionStarting.set(false)
-        phase("已取消连接")
+        phase(CarPlayPhase.CANCELLED, "已取消连接")
     }
 
     /** 车机热点（应用专属网络）被系统断开（车机熄火/离开范围）：明确告知，不让状态在「已连接」与失败之间静默摇摆。 */
     fun onCarNetworkLost() {
         val ssid = boundCarSsid
         boundCarSsid = null
-        phase("车机热点已断开（$ssid）")
+        phase(CarPlayPhase.WIFI_LOST, "车机热点已断开（$ssid）")
         appendLog(">>> 车机热点 \"$ssid\" 已断开——本次会话需重新连接")
     }
 
@@ -257,7 +265,7 @@ class CarPlaySession(
      */
     fun start() {
         connectCancelled = false
-        phase("蓝牙就绪，等待车机回连…")
+        phase(CarPlayPhase.BT_READY, "蓝牙就绪，等待车机回连…")
         // 能力发布先于连接（参考实现的做法：ctrl 服务在会话一开始就常驻广播
         // `_carplay-ctrl._tcp`，之后每 1s force_announce，收到车机邀请才建 AirPlay）。
         // 我们此前要等 0x5703 才注册，导致「车机发现手机」这一步总落在热点绑定之后，
@@ -317,7 +325,7 @@ class CarPlaySession(
         // 配对中绝不能断——DiPlay 在隧道 iAP2 就绪前看到 RFCOMM 断开即判
         // bring-up failed 并拆整轮无线栈（含推流中的 AirPlay 会话，2026-10-16 实测）。
         detachActiveBtSessions()
-        phase("")
+        phase(CarPlayPhase.DISCONNECTED, "")
         btStarted = false
         host.stopBluetooth()
         ctrlAdvertiser.stop()
@@ -330,6 +338,7 @@ class CarPlaySession(
 
     /** 会话结束/新周期开始前彻底退役上一代会话（旧管线泄漏会累积编码器/虚拟显示器，最终 dequeueBuffer -19）。 */
     private fun retireSession() {
+        streamGeneration++
         videoSender?.stop()
         videoSender = null
         audioSender?.stop()
@@ -387,7 +396,7 @@ class CarPlaySession(
             appendLog("0x5703 冗余凭据（会话推流中）——保持现有 WiFi 绑定与 ctrl 广播不变")
             return
         }
-        phase("拿到车机热点凭据，绑定 WiFi…")
+        phase(CarPlayPhase.WIFI_CREDENTIALS, "拿到车机热点凭据，绑定 WiFi…")
         appendLog(">>> 拿到车机热点凭据（0x5703）——立即绑定 WiFi + 广播 _carplay-ctrl")
         // ctrl 广播已在 start 时发布（参考实现：连接前保持发布能力在线）。
         // 这里登记 SSID 并让注册对齐一次；加入热点后 joinCarWifi 还会 force
@@ -416,7 +425,7 @@ class CarPlaySession(
      * 原版里这里还有「询问是否清除系统保存的同名热点」和 Shizuku 回退——属于 UI/Shizuku，已随宿主处理。
      */
     private fun joinCarWifi(wifi: Iap2SenderSession.WifiConfiguration): CarNetworkLink? {
-        phase("正在加入车机热点 ${wifi.ssid}…（不影响移动数据）")
+        phase(CarPlayPhase.WIFI_JOINING, "正在加入车机热点 ${wifi.ssid}…（不影响移动数据）")
         appendLog(
             ">>> 以应用专属网络加入 \"${wifi.ssid}\"（不保存为系统 WiFi，其它应用继续走 4G/5G）",
         )
@@ -432,12 +441,12 @@ class CarPlaySession(
             }
         if (link != null) {
             boundCarSsid = wifi.ssid
-            phase("已加入车机热点")
+            phase(CarPlayPhase.WIFI_JOINED, "已加入车机热点")
             // 关键时机：绑定完成后再注册，车机才能看到 ctrl 广播
             ctrlAdvertiser.ensureForNetwork(wifi.ssid, force = true, network = link.id)
             appendLog(">>> WiFi 已加入车机热点（应用专属网络），ctrl 广播已重新注册，等待车机 ctrl 邀请")
         } else if (!connectCancelled) {
-            phase("未能加入车机热点 ${wifi.ssid}——请到 WLAN 设置手动连接")
+            phase(CarPlayPhase.WIFI_JOIN_FAILED, "未能加入车机热点 ${wifi.ssid}——请到 WLAN 设置手动连接")
             appendLog("WIFI: 应用专属网络加入未成功")
         }
         return link
@@ -482,12 +491,12 @@ class CarPlaySession(
             }
         }
         if (bound && !connectCancelled) {
-            phase("已加入车机热点")
+            phase(CarPlayPhase.WIFI_JOINED, "已加入车机热点")
             // 关键时机：绑定完成后再注册，车机才能看到 ctrl 广播
             ctrlAdvertiser.ensureForNetwork(ssid, force = true, network = host.currentCarNetwork()?.id)
             appendLog(">>> WiFi 已绑定车机热点，ctrl 广播已重新注册，等待车机 ctrl 邀请（随后才回 0x4301）")
         } else if (!connectCancelled) {
-            phase("手机不在车机热点——请到 WLAN 设置加入 $ssid")
+            phase(CarPlayPhase.NOT_IN_CAR_WIFI, "手机不在车机热点——请到 WLAN 设置加入 $ssid")
             appendLog(
                 ">>> 等待 ${WIFI_BIND_WAIT_S}s 仍未绑定到 \"$ssid\"——" +
                     "请在 系统设置>WLAN 手动加入该热点后重新连接",
@@ -710,7 +719,7 @@ class CarPlaySession(
      *
      * 注意只在「确实起过音频」时归因；纯视频会话结束不做任何记忆改写。
      */
-    private fun attributeAudioTeardown() {
+    private fun attributeAudioTeardown(report: Boolean = true) {
         val profile = activeAudioProfile ?: return
         val startedAt = activeAudioStartedAt
         val identity = activeAudioReceiverKey
@@ -736,13 +745,12 @@ class CarPlaySession(
                     "下次点「启动连接」会自动换用下一档；也可直接选「开启声音（兼容档）」。"
                 },
         )
-        phase(
-            if (after.disabled) {
-                "本车机音频不兼容，下次连接将自动只推视频"
-            } else {
-                "该音频档位导致断开，已记录；重连会自动换档"
-            },
-        )
+        if (!report) return
+        if (after.disabled) {
+            phase(CarPlayPhase.AUDIO_DISABLED, "本车机音频不兼容，下次连接将自动只推视频")
+        } else {
+            phase(CarPlayPhase.AUDIO_PROFILE_REJECTED, "该音频档位导致断开，已记录；重连会自动换档")
+        }
     }
 
     /** 该车机上「所有可能用到的档位键」——用于判断是否已全部试穿。 */
@@ -780,7 +788,7 @@ class CarPlaySession(
         val needPort = effective.airPlayPort <= 0
         if (!needHost && !needPort) return effective
 
-        phase("mDNS 解析车机地址…")
+        phase(CarPlayPhase.MDNS_RESOLVE, "mDNS 解析车机地址…")
         appendLog(">>> [$source] 0x4301 端点不完整（port=${effective.airPlayPort} ips=${effective.ipAddresses}），取 mDNS 车机 _airplay._tcp…")
         // 用常驻发现器的缓存（绑网时已开始后台发现，通常此时已命中）。
         // 此前现起一次发现并硬重试 3×6s：车机 mDNS 稳定时白等，不稳定时又拖满 18s。
@@ -1034,7 +1042,7 @@ class CarPlaySession(
             ">>> [$source] 拿到接收端热点：SSID=${endpoint.ssid}；" +
                 "密码=${if (endpoint.passphrase.isEmpty()) "(空)" else "已获取"}",
         )
-        phase("蓝牙已连上车机，解析热点地址…")
+        phase(CarPlayPhase.BT_CONNECTED, "蓝牙已连上车机，解析热点地址…")
         // 诊断（老车机排查必看）：地址是 IPv4 还是只有 IPv6、TXT features 是否声明配对能力。
         // 奥迪 4xxx 两种「连不上」都源于这里——旧版日志里完全没有这两项。
         val addresses = endpoint.ipAddresses
@@ -1174,7 +1182,7 @@ class CarPlaySession(
                     // （典型：连着 DiPlay 测试台时不再噪音式探测 Audi）。会话结束/断开时解除。
                     sessionActive = true
                     // 第一阶段：保持 BT 在位直接配对 + SETUP（协议上正确的形态）
-                    phase("AirPlay 配对中…")
+                    phase(CarPlayPhase.PAIRING, "AirPlay 配对中…")
                     var client = newClient()
                     currentClient = client
                     drainPendingEndpoint(client)
@@ -1251,7 +1259,7 @@ class CarPlaySession(
                             pairingUnsupported = client.pairingUnsupported,
                         ).usePlainSession
                     if (plainSession) {
-                        phase("建立明文会话…")
+                        phase(CarPlayPhase.PLAIN_SESSION, "建立明文会话…")
                         appendLog(
                             "AIRPLAY: 配对不可用（${if (client.pairingUnsupported) "接收端不支持" else "配对失败"}）" +
                                 "——改用 et=NONE 明文会话 + AES-CTR 屏幕流（接收端分类 1/2）",
@@ -1265,7 +1273,11 @@ class CarPlaySession(
                     // keys 是 lambda 内的可变捕获变量：Kotlin 无法智能转换，先固化成不可变值。
                     val pairedKeys = keys
                     if (pairedKeys != null || plainSession) {
-                        phase(if (pairedKeys != null) "配对完成，建立 CarPlay 会话…" else "建立明文会话…")
+                        if (pairedKeys != null) {
+                            phase(CarPlayPhase.PAIRED_SETUP, "配对完成，建立 CarPlay 会话…")
+                        } else {
+                            phase(CarPlayPhase.PLAIN_SESSION, "建立明文会话…")
+                        }
                         if (pairedKeys != null) {
                             appendLog(
                                 "AIRPLAY: ✓ 配对完成 writeKey=" +
@@ -1461,6 +1473,8 @@ class CarPlaySession(
                                 // （日志特征：`音频 SETUP 往返 2091ms` 与 `EVENT 读取结束
                                 // - Connection reset` 同一毫秒）。故先建 VideoSender 并
                                 // openDataPort()，再协商音频，最后 RECORD + 启动编码器。
+                                // поколение стрима этого круга: retireSession его двигает, и поздние колбэки отсекаются
+                                val generation = streamGeneration
                                 var pendingSpec: ScreenSpec? = null
                                 var pendingSender: VideoSender? = null
                                 if (receiverHost != null) {
@@ -1499,10 +1513,12 @@ class CarPlaySession(
                                                 appendLog(">>> CarPlay 会话结束（推流终止）——恢复蓝牙探测")
                                                 sessionActive = false
                                                 screenRef.getAndSet(null)?.stop()
-                                                host.onStreamEnded("推流终止")
+                                                // onEnded приходит и после нашего же stop (retireSession): тогда это не ошибка для UI
+                                                val current = generation == streamGeneration
+                                                if (current) phase(CarPlayPhase.STREAM_ENDED, "推流终止")
                                                 // 音频拆链归因：起过音频却很快被拆 → 记下该档位
                                                 // 不兼容，下次连接自动换档（见 attributeAudioTeardown）。
-                                                attributeAudioTeardown()
+                                                attributeAudioTeardown(report = current)
                                             },
                                             keepAliveWithStats = setup.keepAliveSendStatsAsBody,
                                             onKeyFrameRequest = { screenRef.get()?.requestKeyFrame() },
@@ -1525,6 +1541,12 @@ class CarPlaySession(
                                 val spec = pendingSpec
                                 if (sender != null && spec != null && sender.start()) {
                                     val screenRef = currentScreen
+                                    phase(CarPlayPhase.SCREEN_START, "启动屏幕…")
+                                    // «на экране» = первый ключевой кадр реально ушёл в порт данных ГУ
+                                    val firstFrame =
+                                        FirstFrameGate {
+                                            if (generation == streamGeneration) phase(CarPlayPhase.STREAMING, "首个关键帧已发送")
+                                        }
                                     val handle =
                                         host.startScreen(
                                             spec,
@@ -1535,12 +1557,16 @@ class CarPlaySession(
                                                     annexB: ByteArray,
                                                     keyFrame: Boolean,
                                                     ptsUs: Long,
-                                                ) = sender.sendFrame(annexB, keyFrame, ptsUs)
+                                                ) {
+                                                    val before = sender.framesSentTotal
+                                                    sender.sendFrame(annexB, keyFrame, ptsUs)
+                                                    firstFrame.onFrame(keyFrame, before, sender.framesSentTotal)
+                                                }
                                             },
                                         )
                                     appendLog("MODE: 屏幕 ${if (handle != null) "已启动" else "启动失败"}")
                                     if (handle == null) {
-                                        phase("屏幕不可用：宿主未能启动画面")
+                                        phase(CarPlayPhase.SCREEN_FAILED, "屏幕不可用：宿主未能启动画面")
                                     } else {
                                         screenRef?.set(handle)
                                         // 推流在这期间已结束（onEnded 没拿到句柄）——这里补收
@@ -1564,11 +1590,10 @@ class CarPlaySession(
                             // AirPlayClient.runSetup 的 deviceID 说明）。主动关闭控制通道：
                             // 否则接收端要等约 45s 视频超时才拆 BT 链路，用户只看到
                             // 「连上之后自动断开」，无从判断是会话建立失败。
-                            phase("接收端拒绝了会话建立（SETUP 未通过）")
+                            phase(CarPlayPhase.SETUP_REJECTED, "接收端拒绝了会话建立（SETUP 未通过）")
                             appendLog("AIRPLAY: 会话建立失败——主动关闭控制通道，本轮结束")
                             appendLog("接收端拒绝了会话建立（SETUP）——请查看日志中的 deviceID 提示")
                             runCatching { client.close() }
-                            host.onStreamEnded("接收端拒绝了会话建立（SETUP 未通过）")
                         }
                     }
                 } catch (error: Throwable) {
