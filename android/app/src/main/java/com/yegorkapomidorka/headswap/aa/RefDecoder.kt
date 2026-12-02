@@ -160,22 +160,12 @@ class RefDecoder(private val sink: RefPictureSink, private val log: (String) -> 
         codedW = info.codedW
         codedH = info.codedH
         return try {
-            val f = MediaFormat.createVideoFormat(MIME, codedW, codedH)
-            f.setByteBuffer("csd-0", ByteBuffer.wrap(s))
-            f.setByteBuffer("csd-1", ByteBuffer.wrap(p))
-            f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-            f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 1024 * 1024)
-            if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-            // Qualcomm без них держит последний кадр до следующего входа (realme h588): на статичном экране AA молчит, картинки нет.
-            // Чужой декодер незнакомые ключи пропускает
-            for (k in QTI_LOW_LATENCY) f.setInteger(k, 1)
-            val c = MediaCodec.createDecoderByType(MIME)
-            try {
-                c.configure(f, null, null, 0)
-                c.start()
+            // Kirin (h711, h1557) на полном формате: CodecException 0x80001001 при каждом CODEC_CONFIG - пробуем голый
+            val c = try {
+                startDecoder(s, p, full = true)
             } catch (e: Exception) {
-                c.release()
-                throw e
+                log("свой IDR: декодер не принял полный формат (${e.javaClass.simpleName}: ${e.message}), пробую только SPS/PPS")
+                startDecoder(s, p, full = false)
             }
             codec = c
             formatLogged = false
@@ -192,6 +182,29 @@ class RefDecoder(private val sink: RefPictureSink, private val log: (String) -> 
             log("свой IDR: !!!!!! декодер не создан: ${e.javaClass.simpleName}: ${e.message}")
             false
         }
+    }
+
+    private fun startDecoder(s: ByteArray, p: ByteArray, full: Boolean): MediaCodec {
+        val f = MediaFormat.createVideoFormat(MIME, codedW, codedH)
+        f.setByteBuffer("csd-0", ByteBuffer.wrap(s))
+        f.setByteBuffer("csd-1", ByteBuffer.wrap(p))
+        if (full) {
+            f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+            f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 1024 * 1024)
+            if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            // Qualcomm без них держит последний кадр до следующего входа (realme h588): на статичном экране AA молчит, картинки нет.
+            // Чужой декодер незнакомые ключи обычно пропускает
+            for (k in QTI_LOW_LATENCY) f.setInteger(k, 1)
+        }
+        val c = MediaCodec.createDecoderByType(MIME)
+        try {
+            c.configure(f, null, null, 0)
+            c.start()
+        } catch (e: Exception) {
+            c.release()
+            throw e
+        }
+        return c
     }
 
     private fun drain(info: MediaCodec.BufferInfo) {
