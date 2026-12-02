@@ -84,6 +84,16 @@ internal object VdmHostLink {
     private val client = Binder()
     @Volatile private var host: IVdmHost? = null
     private val owned = HashMap<Int, Pair<IBinder, IBinder.DeathRecipient>>()
+    /** Дисплеи, потерянные со смертью хоста (h1598, vivo гасит adbd на каждом SCREEN_ON/OFF); до [release]/[releaseAll]. */
+    private val lost = HashSet<Int>()
+
+    /**
+     * Текст ошибки для обращений к потерянному дисплею. Binder сохраняет только тип и сообщение, поэтому
+     * [DelegatedDexConnector] опознаёт её по этому тексту и ведёт стол на восстановление ([DesktopFailure.HELPER_UNAVAILABLE]).
+     */
+    const val HOST_RESTARTING = "Хост виртуального устройства перезапускается"
+
+    @Synchronized fun isLost(id: Int): Boolean = id in lost
 
     val connected: Boolean get() = host?.asBinder()?.isBinderAlive == true
 
@@ -109,7 +119,7 @@ internal object VdmHostLink {
     }
 
     private fun onHostDied(dead: IVdmHost) {
-        synchronized(this) { if (host === dead) { host = null; owned.clear() } }
+        synchronized(this) { if (host === dead) { host = null; lost.addAll(owned.keys); owned.clear() } }
         AppLog.i("VDM хост завершился; ${debugState()}", false)
         VdmHostRestart.onHostDied(appContext)
     }
@@ -168,11 +178,13 @@ internal object VdmHostLink {
     }
 
     @Synchronized fun resize(id: Int, width: Int, height: Int, density: Int) {
+        check(id !in lost) { HOST_RESTARTING }
         check(owned.containsKey(id)) { "Экран уже закрыт" }
         checkNotNull(host) { "Хост виртуального устройства завершился" }.resizeDisplay(id, width, height, density)
     }
 
     @Synchronized fun release(id: Int) {
+        lost.remove(id)
         val (owner, death) = owned.remove(id) ?: return
         runCatching { owner.unlinkToDeath(death, 0) }
         runCatching { host?.releaseDisplay(id) }
@@ -187,5 +199,5 @@ internal object VdmHostLink {
         for (line in text.split("; ").take(40)) AppLog.i("VDMHOST| ${line.take(300)}", false)
     }
 
-    @Synchronized fun releaseAll() { for (id in owned.keys.toList()) release(id) }
+    @Synchronized fun releaseAll() { for (id in owned.keys.toList()) release(id); lost.clear() }
 }
