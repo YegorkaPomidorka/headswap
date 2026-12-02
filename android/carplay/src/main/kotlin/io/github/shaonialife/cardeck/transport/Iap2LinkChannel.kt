@@ -1,6 +1,8 @@
 package io.github.shaonialife.cardeck.transport
 
+import io.github.shaonialife.cardeck.iap2.Iap2Csm
 import io.github.shaonialife.cardeck.iap2.Iap2LinkEngine
+import io.github.shaonialife.cardeck.iap2.Iap2MessageIds
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -28,6 +30,8 @@ class Iap2LinkChannel(
     /** 原始字节转储预算（每方向每连接），真车字节级对照用。 */
     private var rxDumpBudget = RAW_DUMP_LIMIT
     private var txDumpBudget = RAW_DUMP_LIMIT_TX
+    private val rxDump = CsmDump()
+    private val txDump = CsmDump()
 
     /** 逐帧摘要日志预算（每方向每连接）。 */
     private var rxFrameLogs = 0
@@ -90,6 +94,7 @@ class Iap2LinkChannel(
     ): Boolean {
         synchronized(lock) {
             if (terminated) return false
+            dumpOutbound(bytes)
             val accepted = engine.sendControl(bytes, nowMillis(), awaitAck)
             drainOutputLocked()
             return accepted
@@ -131,7 +136,6 @@ class Iap2LinkChannel(
                 if (count == 0) continue
                 synchronized(lock) {
                     if (terminated) return
-                    dumpInbound(buffer.copyOf(count))
                     engine.feed(buffer.copyOf(count), nowMillis())
                     processEventsLocked()
                     drainOutputLocked()
@@ -144,13 +148,14 @@ class Iap2LinkChannel(
     }
 
     /**
-     * 原始字节抓包（真车字节级对照的唯一手段）：每方向仅转储前
-     * [RAW_DUMP_LIMIT] 字节，防止长期会话日志爆炸。
+     * 控制会话字节抓包（真车字节级对照）：每方向仅转储前 [RAW_DUMP_LIMIT] 字节，
+     * 防止长期会话日志爆炸。按 CSM 消息转储而非链路层原始字节：链路层看不到消息 ID，
+     * 无法可靠屏蔽带热点密码的 0x5703/0x4301（见 [CsmDump]）。链路帧头由 `LINK rx/tx` 摘要覆盖。
      */
     private fun dumpInbound(bytes: ByteArray) {
         if (bytes.isEmpty() || rxDumpBudget <= 0) return
         val shown = minOf(bytes.size, rxDumpBudget)
-        log("RAW rx: " + bytes.copyOf(shown).joinToString(" ") { "%02x".format(it) })
+        rxDump.render(bytes.copyOf(shown)).takeIf { it.isNotEmpty() }?.let { log("RAW rx: $it") }
         rxDumpBudget -= shown
     }
 
@@ -188,6 +193,7 @@ class Iap2LinkChannel(
         while (true) {
             when (val event = engine.pollEvent() ?: return) {
                 is Iap2LinkEngine.Event.Control -> {
+                    dumpInbound(event.bytes)
                     if (!controls.offer(event.bytes)) {
                         engine.feedEof()
                         return
@@ -206,7 +212,6 @@ class Iap2LinkChannel(
     private fun drainOutputLocked() {
         val bytes = engine.takeOutput()
         if (bytes.isEmpty()) return
-        dumpOutbound(bytes)
         try {
             stream.write(bytes)
         } catch (error: IOException) {
@@ -216,9 +221,9 @@ class Iap2LinkChannel(
     }
 
     private fun dumpOutbound(bytes: ByteArray) {
-        if (txDumpBudget <= 0) return
+        if (bytes.isEmpty() || txDumpBudget <= 0) return
         val shown = minOf(bytes.size, txDumpBudget)
-        log("RAW tx: " + bytes.copyOf(shown).joinToString(" ") { "%02x".format(it) })
+        txDump.render(bytes.copyOf(shown)).takeIf { it.isNotEmpty() }?.let { log("RAW tx: $it") }
         txDumpBudget -= shown
     }
 
@@ -264,5 +269,50 @@ class Iap2LinkChannel(
 
         /** 链路终结哨兵；真实控制载荷至少包含一段 CSM 帧，不会为空。 */
         val POISON = ByteArray(0)
+    }
+}
+
+/**
+ * hex-转储一个方向的 CSM 字节流，带消息边界状态（消息可跨链路帧分片）。
+ * 0x5703/0x4301 的体含热点密码，只记长度；字节不是合法 CSM 头时同样只记长度（宁可少记不可泄露）。
+ */
+internal class CsmDump {
+    private val header = ByteArray(Iap2Csm.HEADER_BYTES)
+    private var headerLen = 0
+    private var remaining = 0
+    private var hidden = false
+
+    fun render(bytes: ByteArray): String {
+        val out = StringBuilder()
+        var maskedRun = 0
+        fun flushMasked() {
+            if (maskedRun > 0) out.append("<скрыто ${maskedRun}B> ")
+            maskedRun = 0
+        }
+        for (b in bytes) {
+            if (remaining > 0) {
+                remaining--
+                if (hidden) maskedRun++ else out.append("%02x ".format(b))
+                continue
+            }
+            header[headerLen++] = b
+            if (headerLen < header.size) continue
+            val start = ((header[0].toInt() and 0xFF) shl 8) or (header[1].toInt() and 0xFF)
+            val length = ((header[2].toInt() and 0xFF) shl 8) or (header[3].toInt() and 0xFF)
+            if (start != Iap2Csm.START || length < Iap2Csm.HEADER_BYTES) {
+                maskedRun++ // 失步：丢一字节再对齐
+                header.copyInto(header, 0, 1, header.size)
+                headerLen = header.size - 1
+                continue
+            }
+            val id = ((header[4].toInt() and 0xFF) shl 8) or (header[5].toInt() and 0xFF)
+            flushMasked()
+            header.forEach { out.append("%02x ".format(it)) }
+            remaining = length - Iap2Csm.HEADER_BYTES
+            hidden = id == Iap2MessageIds.ACCESSORY_WIFI_CONFIGURATION || id == Iap2MessageIds.CARPLAY_START_SESSION
+            headerLen = 0
+        }
+        flushMasked()
+        return out.toString().trimEnd()
     }
 }

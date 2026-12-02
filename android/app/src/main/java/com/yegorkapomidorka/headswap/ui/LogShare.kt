@@ -1,10 +1,12 @@
 package com.yegorkapomidorka.headswap.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -21,9 +23,14 @@ import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaDensity
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaState
+import com.yegorkapomidorka.headswap.carplay.CarPlayService
+import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
+import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.link.car.CarProfile
 import com.yegorkapomidorka.headswap.link.car.CarWifi
+import com.yegorkapomidorka.headswap.link.car.WlModePrefs
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
+import com.yegorkapomidorka.headswap.link.diag.WLog
 import com.yegorkapomidorka.headswap.link.wifi.LanIface
 import com.yegorkapomidorka.headswap.update.UpdatePrefs
 import java.io.File
@@ -263,7 +270,26 @@ object LogShare {
             appendLine("  авто: ${if (CarLifeState.carAuto) "да" else "нет"}")
             appendLine("  Wi-Fi машины: ${if (CarWifi(ctx).isSet) "задан" else "не задан"}")      // без SSID и пароля
             appendLine("  сеть машины: ${CarLifeState.carNet}")
+            appendLine()
+            appendCarPlay(ctx)
         }
+    }
+
+    /** CarPlay: режим, цель, состояние сервиса, разрешения. MAC магнитолы и телефона только через [WLog.maskMac]. */
+    private fun StringBuilder.appendCarPlay(ctx: Context) {
+        val dex = DexPrefs(ctx)
+        val wl = WlModePrefs(ctx)
+        fun granted(p: String, minSdk: Int) =
+            if (Build.VERSION.SDK_INT < minSdk) "не требуется (SDK < $minSdk)" else if (ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) "выдано" else "нет"
+        appendLine("CarPlay")
+        appendLine("  способ подключения: сохранён ${wl.stored()}, действует ${wl.mode}")
+        appendLine("  тумблер «Для разработчиков»: ${dex.carPlayEnabled}")
+        appendLine("  магнитола: ${if (dex.carPlayTargetAuto) "найти автоматически" else dex.carPlayTargetName ?: "не выбрана"}, MAC ${WLog.maskMac(dex.carPlayTargetMac)}")
+        appendLine("  сервис: статус ${CarPlayService.status}, жив ${CarPlayService.alive}, звук ${CarPlayService.audioOn}, видео ${CarPlayService.videoLabel ?: "нет"}")
+        appendLine("  активация: ${DelegatedDesktopAccess.status(ctx)}")
+        appendLine("  BLUETOOTH_CONNECT: ${granted(Manifest.permission.BLUETOOTH_CONNECT, 31)}")
+        appendLine("  NEARBY_WIFI_DEVICES: ${granted(Manifest.permission.NEARBY_WIFI_DEVICES, 33)}")
+        appendLine("  MAC телефона сохранён: ${if (dex.phoneBtMac != null) "да (${WLog.maskMac(dex.phoneBtMac)})" else "нет"}")
     }
 
     private fun lanText(): String = try {

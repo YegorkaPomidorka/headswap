@@ -1,5 +1,6 @@
 package io.github.shaonialife.cardeck.iap2
 
+import io.github.shaonialife.cardeck.transport.CsmDump
 import io.github.shaonialife.cardeck.transport.Iap2LinkChannel
 import io.github.shaonialife.cardeck.transport.InMemoryStreamPair
 import org.junit.Assert.assertEquals
@@ -137,6 +138,70 @@ class Iap2SenderSessionTest {
 
         phoneChannel.close()
         accessoryChannel.close()
+    }
+
+    /** 日志会随 zip 发给开发者：热点密码（ASCII 与 hex）不得出现在会话和两端链路通道的任何一行里。 */
+    @Test
+    fun passphraseNeverReachesLogs() {
+        val lines = java.util.Collections.synchronizedList(ArrayList<String>())
+        val pair = InMemoryStreamPair()
+        val phoneChannel = Iap2LinkChannel(pair.sideA, name = "phone", log = { lines += it })
+        val accessoryChannel = Iap2LinkChannel(pair.sideB, name = "accessory", log = { lines += it })
+        val accessory = MockAccessory(accessoryChannel)
+        val accessoryThread = Thread({ accessory.run() }, "mock-accessory")
+        accessoryThread.isDaemon = true
+        accessoryThread.start()
+
+        Iap2SenderSession(
+            phoneChannel,
+            log = { lines += it },
+            bluetoothMac = "34:86:DA:86:BB:96",
+            deviceName = "test-device",
+        ).run(timeoutMillis = 10_000L)
+        phoneChannel.close()
+        accessoryChannel.close()
+
+        // 日志仍在：被屏蔽的是密码，不是整条链路
+        assertTrue(lines.any { it.startsWith("RAW rx: ") })
+        assertTrue(lines.any { it.contains("无线组参数") && it.contains("<скрыто") })
+        assertNoSecret(lines.toList(), "secret-passphrase")
+    }
+
+    /** 消息跨分片到达（头在前一片、密码在后一片）也得屏蔽，其余消息照常 hex。 */
+    @Test
+    fun csmDumpHidesSecretBodiesAcrossFragments() {
+        val password = "s3cretPa55"
+        val wifi =
+            Iap2Csm.encode(
+                Iap2MessageIds.ACCESSORY_WIFI_CONFIGURATION,
+                Iap2Csm.string(1, "MockAP") + Iap2Csm.string(2, password),
+            )
+        val start =
+            Iap2Csm.encode(
+                Iap2MessageIds.CARPLAY_START_SESSION,
+                Iap2Csm.group(1, Iap2Csm.string(0, "MockAP"), Iap2Csm.string(1, password)),
+            )
+        val plain = Iap2Csm.encode(Iap2MessageIds.DEVICE_LANGUAGE_UPDATE, Iap2Csm.string(0, "zh-CN"))
+        val stream = plain + wifi + start + plain
+        for (step in listOf(1, 3, 7, stream.size)) {
+            val dump = CsmDump()
+            val lines = stream.toList().chunked(step).map { dump.render(it.toByteArray()) }.filter { it.isNotEmpty() }
+            assertNoSecret(lines, password)
+            // 明文消息（语言）两次都在
+            val languageHex = Iap2Csm.string(0, "zh-CN").joinToString(" ") { "%02x".format(it) }
+            assertEquals(2, lines.joinToString(" ").split(languageHex).size - 1)
+        }
+    }
+
+    private fun assertNoSecret(
+        lines: List<String>,
+        secret: String,
+    ) {
+        val hex = secret.encodeToByteArray().joinToString("") { "%02x".format(it) }
+        lines.forEach { line ->
+            assertTrue("ASCII 密码泄露：$line", !line.contains(secret))
+            assertTrue("hex 密码泄露：$line", !line.lowercase().replace(" ", "").contains(hex))
+        }
     }
 
     /** 按 DiPlay Iap2WirelessControlClient 的时序脚本化应答。 */

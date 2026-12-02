@@ -137,9 +137,6 @@ class Iap2SenderSession(
          */
         const val START_SESSION_WAIT_NEW_PROTOCOL_NANOS = 8_000_000_000L
 
-        /** 0x4301 原始体日志上限（Audi 实测 261B，完整记录；异常大的只截前段）。 */
-        const val START_SESSION_RAW_LOG_BYTES = 1_024
-
         /**
          * 已知「静默过」的档位重试窗口。首次试探保留原窗口（可能是慢车机），
          * 但已经失败过一次的档位没必要再等满 6 秒——真 iPhone 应答在 100ms 级。
@@ -455,10 +452,8 @@ class Iap2SenderSession(
     private fun logStartSessionRaw(frame: Iap2Csm.Frame) {
         if (startSessionRawLogged) return
         startSessionRawLogged = true
-        val body = frame.body
-        val shown = if (body.size <= START_SESSION_RAW_LOG_BYTES) body else body.copyOf(START_SESSION_RAW_LOG_BYTES)
-        val truncated = if (body.size > shown.size) "（前 ${shown.size}/${body.size} 字节）" else ""
-        log("iap2 0x4301 原始体$truncated=" + shown.joinToString("") { "%02x".format(it) })
+        // 体内含热点密码，十六进制不记；字段结构见 parseStartSession 的参数日志
+        log("iap2 0x4301 原始体 ${frame.body.size}B（内容已隐藏）")
     }
 
     // ---- 帧收发 ----
@@ -768,15 +763,19 @@ class Iap2SenderSession(
             "iap2 0x4301 顶层参数: " +
                 params.entries.joinToString(" ") { (id, param) -> "#$id(${param.value.size}B)" },
         )
+        val fromSession = wireless?.let { parseWirelessAp(it) }
         if (wireless != null) {
+            // 密码不进日志（日志会随 zip 发给开发者）；解析不出 AP 时无法认出密码，只记长度
+            val secrets = setOfNotNull(fromSession?.passphrase, wifi?.passphrase).filter { it.isNotEmpty() }
             log(
                 "iap2 0x4301 无线组参数: " +
                     wireless.joinToString(" ") { param ->
-                        "#${param.id}=" + param.value.joinToString("") { "%02x".format(it) }
+                        val hidden = fromSession == null || param.value.asStringOrEmpty() in secrets
+                        "#${param.id}=" +
+                            if (hidden) "<скрыто ${param.value.size}B>" else param.value.joinToString("") { "%02x".format(it) }
                     },
             )
         }
-        val fromSession = wireless?.let { parseWirelessAp(it) }
         val ap = wifi ?: fromSession
         if (wifi == null && fromSession != null) {
             log(
