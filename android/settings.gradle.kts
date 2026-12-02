@@ -22,3 +22,5 @@ rootProject.name = "headswap"
 include(":app")
 // Свисток: Android-стик в USB ГУ, гонит AOA-поток по Wi-Fi на телефон с Headswap
 include(":dongle")
+// Протокольное ядро CarPlay (AirPlay/iAP2) на чистой JVM, без android.*; из cardeck v0.1.13 (MIT)
+include(":carplay")
