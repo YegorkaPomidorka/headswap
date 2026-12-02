@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_waiting">في انتظار السيارة…</string>
+    <string name="carplay_need_activation">يتطلب وضع CarPlay نظام Android 13 أو أحدث وتفعيل سطح المكتب من الكمبيوتر</string>
+    <string name="carplay_no_mac">لا يوجد عنوان MAC للبلوتوث: فعّل سطح المكتب من الكمبيوتر</string>
+    <string name="carplay_desktop_busy">سطح المكتب قيد التشغيل: أوقفه قبل CarPlay</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_waiting">En attente de la voiture…</string>
+    <string name="carplay_need_activation">Le mode CarPlay exige Android 13+ et l\'activation du bureau depuis un PC</string>
+    <string name="carplay_no_mac">Pas d\'adresse MAC Bluetooth : activez le bureau depuis un PC</string>
+    <string name="carplay_desktop_busy">Le bureau est actif : arrêtez-le avant CarPlay</string>
+</resources>

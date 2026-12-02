@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_waiting">Жду машину…</string>
+    <string name="carplay_need_activation">Режиму CarPlay нужны Android 13+ и активация рабочего стола с ПК</string>
+    <string name="carplay_no_mac">Нет BT-MAC: активируйте рабочий стол с ПК</string>
+    <string name="carplay_desktop_busy">Идёт рабочий стол: остановите его перед CarPlay</string>
+</resources>

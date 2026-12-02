@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_waiting">正在等待车机…</string>
+    <string name="carplay_need_activation">CarPlay 模式需要 Android 13 以上，并需在电脑上激活桌面</string>
+    <string name="carplay_no_mac">没有蓝牙 MAC 地址：请在电脑上激活桌面</string>
+    <string name="carplay_desktop_busy">桌面正在运行：请先停止，再使用 CarPlay</string>
+</resources>

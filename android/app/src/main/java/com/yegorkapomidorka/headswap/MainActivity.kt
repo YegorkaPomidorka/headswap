@@ -368,6 +368,19 @@ class MainActivity : Activity() {
                 "car_dump" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.dumpTemplates = intent.getBooleanExtra("on", true)
                 "shadow_dump" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.dump()
                 "shadow_tap" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.tap(intent.getIntExtra("x", 0), intent.getIntExtra("y", 0))
+                // CarPlay: пробы и старт без UI; результат в logcat -s Headswap (строки «CARPLAY …»)
+                "carplay_probe_bt" -> com.yegorkapomidorka.headswap.carplay.CarPlayBtProbe.run(this) { AppLog.i("CARPLAY probe: $it", false) }
+                "carplay_probe_screen" -> com.yegorkapomidorka.headswap.carplay.CarPlayScreenProbe.run(this) { AppLog.i("CARPLAY probe: $it", false) }
+                "carplay_probe_net" -> if (Build.VERSION.SDK_INT >= 33) {   // --es ssid <имя> --es pass <пароль WPA2>
+                    com.yegorkapomidorka.headswap.carplay.CarPlayNetProbe.run(
+                        this, intent.getStringExtra("ssid") ?: "", intent.getStringExtra("pass") ?: "",
+                    ) { AppLog.i("CARPLAY probe: $it", false) }
+                } else AppLog.i("carplay_probe_net: нужен Android 13+")
+                // --ez audio true (звук в машину) --ez compat true (аудио-профили совместимости)
+                "carplay_start" -> com.yegorkapomidorka.headswap.carplay.CarPlayService.start(
+                    this, intent.getBooleanExtra("audio", false), intent.getBooleanExtra("compat", false),
+                )
+                "carplay_stop" -> com.yegorkapomidorka.headswap.carplay.CarPlayService.stop(this)
                 "theme" -> {                                   // --es mode system|light|medium|dark
                     AppTheme.set(this, intent.getStringExtra("mode") ?: AppTheme.SYSTEM)
                     recreate()

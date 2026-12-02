@@ -51,6 +51,17 @@ class DexPrefs(context: Context) {
     var vdmHostOnAndroid16: Boolean
         get() = prefs.getBoolean("vdm_host_android16", false)
         set(value) { prefs.edit().putBoolean("vdm_host_android16", value).apply() }
+    /** Настоящий BT-MAC телефона (02:00:... из BluetoothAdapter не годится), читается из shell при активации; нужен для CarPlay. */
+    var phoneBtMac: String?
+        get() = prefs.getString("phone_bt_mac", null)
+        set(value) { prefs.edit().putString("phone_bt_mac", value).apply() }
+    /** CarPlay: MAC сопряжённой ГУ, к которой подключаться; null - автоподбор по сервису …caff. */
+    var carPlayTargetMac: String?
+        get() = prefs.getString("carplay_target_mac", null)
+        set(value) { prefs.edit().putString("carplay_target_mac", value).apply() }
+    var carPlayTargetName: String?
+        get() = prefs.getString("carplay_target_name", null)
+        set(value) { prefs.edit().putString("carplay_target_name", value).apply() }
     /** Direct desktop has an independent 30 fps default; the AA preferences are unchanged. */
     var desktopFps: FpsSetting
         get() = prefs.getString("desktop_fps", null).let { name -> FpsSetting.entries.firstOrNull { it.name == name } ?: FpsSetting.FPS30 }

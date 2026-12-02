@@ -110,6 +110,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation(project(":carplay"))
     implementation("androidx.annotation:annotation:1.8.1")
     // активация Headswap Desktop с самого телефона: пейринг и подключение к своему adbd по беспроводной отладке
     implementation("com.flyfishxu:kadb:2.1.5")
