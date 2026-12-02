@@ -396,4 +396,17 @@
     <string name="fl_t_lost">Бокс не вернулся</string>
     <string name="fl_lost_sub">Прошивка записана, но после перезагрузки бокс не появился. Выньте его из USB и вставьте снова.</string>
     <string name="fl_btn_recheck">Проверить снова</string>
+    <!-- CarPlay -->
+    <string name="wl_mode_carplay">Беспроводной CarPlay</string>
+    <string name="wl_mode_carplay_sub">Магнитола с беспроводным CarPlay видит телефон как iPhone</string>
+    <string name="wl_beta">бета</string>
+    <string name="wl_cp_pick_title">Выберите магнитолу</string>
+    <string name="wl_cp_auto">Найти автоматически</string>
+    <string name="wl_cp_not_listed">Нет в списке — сопрягите в настройках Bluetooth</string>
+    <string name="wl_cp_warn">На время CarPlay звонки и музыка через машину отключатся</string>
+    <string name="wl_row_cp">Магнитола запомнена</string>
+    <string name="wl_cp_auto_name">Автоматически</string>
+    <string name="wl_cp_wait">Ждать машину</string>
+    <string name="wl_cp_noact">Лаунчер не активирован</string>
+    <string name="wl_st_cp_desktop">Рабочий стол на экране</string>
 </resources>

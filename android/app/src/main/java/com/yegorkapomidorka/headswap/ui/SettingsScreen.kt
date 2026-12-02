@@ -67,11 +67,19 @@ import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
 import com.yegorkapomidorka.headswap.link.box.BoxFlasher
 import com.yegorkapomidorka.headswap.link.car.CarNetwork
+import com.yegorkapomidorka.headswap.carplay.BtPick
+import com.yegorkapomidorka.headswap.carplay.CarPlayIdentity
+import com.yegorkapomidorka.headswap.carplay.CarPlayService
+import com.yegorkapomidorka.headswap.carplay.CarPlayText
+import com.yegorkapomidorka.headswap.carplay.PLACEHOLDER_MAC
+import com.yegorkapomidorka.headswap.carplay.bondedForPick
 import com.yegorkapomidorka.headswap.link.car.CarPairing
+import com.yegorkapomidorka.headswap.link.car.CarPlayAuto
 import com.yegorkapomidorka.headswap.link.car.CarProfile
 import com.yegorkapomidorka.headswap.link.car.CarWifi
 import com.yegorkapomidorka.headswap.link.car.WlDot
 import com.yegorkapomidorka.headswap.link.car.WlKind
+import com.yegorkapomidorka.headswap.link.car.WlCarPlay
 import com.yegorkapomidorka.headswap.link.car.WlMain
 import com.yegorkapomidorka.headswap.link.car.WlMode
 import com.yegorkapomidorka.headswap.link.car.WlModePrefs
@@ -311,6 +319,7 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
             val car = CarProfile(c)
             val dev = car.btName ?: car.btMac ?: ""
             val carText = when {
+                WlModePrefs(c).mode == WlMode.CARPLAY -> DexPrefs(c).carPlayTargetName
                 !car.isSet -> null
                 WlModePrefs(c).mode == WlMode.BOX -> dev      // запомненное устройство - бокс, «Машина:» тут неправда
                 else -> c.getString(R.string.wl_car_line, dev)
@@ -470,6 +479,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     /** Нажато «Выбрать бокс»: когда бокс появится в CarProfile, стартуем его сами. */
     private var wlPickingBox = false
     private var wlBtNear = false
+    /** CarPlay: «Активировать» (тот же поток, что на главном), запрос BLUETOOTH_CONNECT при первом выборе магнитолы, запрос перед стартом сервиса, список bonded. */
+    private var wlActivation: PhoneActivationBlock? = null
+    private var wlCpAsked = false
+    private var wlAwaitingCp = false
+    private var wlCpDevices: List<BtPick> = emptyList()
+    private var wlCpAt = 0L
     private var wlBtBusy = false
     private var wlBtAt = 0L
     private var wlHotspotUp = false
@@ -535,6 +550,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshMic()
         refreshPhoneCardPermissions()
         phoneActivation?.onPermissionResult()
+        wlActivation?.onPermissionResult()
         onCallsPermissionResult()
         if (wlAwaitingPermission) {
             wlAwaitingPermission = false
@@ -545,6 +561,10 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         if (wlAwaitingCarPermission) {
             wlAwaitingCarPermission = false
             CarPairing.start(host)      // без разрешения выбор всё равно возможен, refreshWireless предупредит
+        }
+        if (wlAwaitingCp) {
+            wlAwaitingCp = false
+            startCarPlay()      // при частичном отказе всё равно пробуем: сервис покажет причину ошибкой
         }
         if (wlAwaitingBox) {
             wlAwaitingBox = false
@@ -582,6 +602,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val fl: FlView?,
         /** Бокс в режиме AA: подсказка включить беспроводной AA в самом Android Auto. */
         val aaHint: Boolean,
+        /** CarPlay: сопряжённые магнитолы для выбора (только у CP_PICK). */
+        val cpDevices: List<BtPick> = emptyList(),
     )
 
     /** Что прошивальщик показывает: смена любого поля - перерисовка. */
@@ -631,8 +653,26 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         } else null
         keepScreenOn(BoxFlasher.busy)
         val flashed = mode == WlMode.BOX && prefs.flashed()
-        val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp, flashed)
+        val cp = if (mode == WlMode.CARPLAY) {
+            WlCarPlay(
+                activated = DelegatedDesktopAccess.isReady(c) && CarPlayIdentity.bluetoothMac(c) != PLACEHOLDER_MAC,
+                chosen = CarPlayAuto.chosen(c), alive = CarPlayService.alive, status = CarPlayService.status,
+            )
+        } else null
+        val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp, flashed, cp)
+        if (s.kind == WlKind.CP_PICK) {
+            // как onCarPick: BLUETOOTH_CONNECT один раз при входе в выбор; отказ выбор не блокирует (список тогда пуст, автоподбор работает)
+            if (!carBtGranted() && !wlCpAsked) {
+                wlCpAsked = true
+                host.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_CAR_BT)
+            }
+            if (now - wlCpAt >= WL_POLL_MS) {
+                wlCpAt = now
+                wlCpDevices = bondedForPick(c)
+            }
+        }
         val warn = when {
+            mode == WlMode.CARPLAY -> if ((s.kind == WlKind.READY || s.kind == WlKind.CP_PICK) && !carBtGranted()) c.getString(R.string.wl_car_no_permission) else ""
             (mode != WlMode.P2P && mode != WlMode.BOX) || s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
             !CarPairing.available(c) -> c.getString(R.string.wl_car_unavailable)
             // без BLUETOOTH_CONNECT (31+) система не доставляет ACL выбранной машины: триггер молчит
@@ -641,13 +681,20 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         val name = when (mode) {
             WlMode.CAR_WIFI -> cw.ssid.orEmpty()      // SSID на экране показываем, в логи и отчёт он не уходит
+            WlMode.CARPLAY -> DexPrefs(c).let { p -> p.carPlayTargetMac?.let { p.carPlayTargetName ?: it } ?: c.getString(R.string.wl_cp_auto_name) }
             else -> if (car.isSet) car.btName ?: car.btMac.orEmpty() else ""
         }
+        val wireless = when {
+            s.kind != WlKind.STATE -> null
+            mode == WlMode.CARPLAY -> cp?.status?.fault?.let { c.getString(CarPlayText.fault(it)) }
+            else -> CarLifeState.wireless
+        }
         val v = WlView(
-            s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
+            s, name, wireless, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
             prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
             mode == WlMode.BOX && BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.ANDROID_AUTO,
+            if (s.kind == WlKind.CP_PICK) wlCpDevices else emptyList(),
         )
         if (v == wlShown) return
         wlShown = v
@@ -677,7 +724,10 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(okRow(v.flashedName?.let { c.getString(R.string.wl_row_flashed, it) } ?: c.getString(R.string.wl_row_flashed_noname)), lp(MATCH, WRAP))
         }
         if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode, s.flashedRow), lp(MATCH, WRAP))
+        if (s.kind == WlKind.CP_NOACT) root.addView(noticeRow(c.getString(R.string.wl_cp_noact), warn = true), lp(MATCH, WRAP))
+        if (s.kind == WlKind.CP_PICK) buildCarPlayPick(root, v)
         if (s.deviceRow) root.addView(deviceRow(s.mode, v.name), lp(MATCH, WRAP))
+        if (s.mode == WlMode.CARPLAY && s.kind == WlKind.READY) root.addView(noticeRow(c.getString(R.string.wl_cp_warn), warn = true), lp(MATCH, WRAP))
         if (s.mode == WlMode.CAR_WIFI && (s.kind == WlKind.SETUP || v.result)) {
             root.addView(c.text(wlCwResultText, 13f, 400, c.clr(wlCwResultColor)).apply {
                 visibility = if (wlCwResultText.isEmpty()) View.GONE else View.VISIBLE
@@ -699,6 +749,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlMain.CONNECT_BOX -> R.string.wl_btn_connect
             WlMain.HOTSPOT_ON -> R.string.wl_btn_hotspot_on
             WlMain.OPEN_WIFI -> R.string.wl_btn_open_wifi
+            WlMain.CP_ACTIVATE -> R.string.home_desk_btn_activate
+            WlMain.CP_WAIT -> R.string.wl_cp_wait
+            WlMain.CP_RETRY -> R.string.carplay_btn_retry
         }
         // высота кнопок задаётся явно: pill с WRAP сжимается до высоты текста
         if (label != null) {
@@ -723,7 +776,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         if (s.stop) {
             root.addView(c.outlineButton(c.getString(R.string.wl_btn_stop), heightDp = 60, sp = 17f).apply {
-                setOnClickListener { stopIfRunning() }
+                setOnClickListener { if (s.mode == WlMode.CARPLAY) CarPlayService.stop(c) else stopIfRunning() }
             }, lp(MATCH, c.dp(60)))
         }
         // без галочки в Android Auto бокс не уходит в режим AA и ГУ через него молчит (лог 30.11)
@@ -762,7 +815,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun buildChoose(root: LinearLayout, current: WlMode) {
         val c = ctx
         root.addView(c.text(c.getString(R.string.wl_choose_title), 20f, 600), lp(MATCH, WRAP).margins(c, 8, 8, 8, 6))
-        for (m in WL_MODES) {
+        for (m in WL_MODES.filter { it.mode != WlMode.CARPLAY || carPlayAvailable() }) {
             val cur = m.mode == current
             val main = if (cur) R.color.onpric else R.color.on
             val sub = if (cur) R.color.onpric else R.color.on2
@@ -774,7 +827,17 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 setOnClickListener { onWlModePick(m.mode) }
                 addView(c.icon(m.icon, 28, c.clr(sub)))
                 addView(c.vbox(2).apply {
-                    addView(c.text(c.getString(m.title), 17f, 600, c.clr(main)))
+                    if (m.mode == WlMode.CARPLAY) {
+                        addView(c.hbox(8).apply {
+                            addView(c.text(c.getString(m.title), 17f, 600, c.clr(main)))
+                            addView(c.text(c.getString(R.string.wl_beta), 12f, 600, c.clr(R.color.onpric)).apply {
+                                background = c.shape(c.clr(R.color.pric), 10)
+                                pad(c, 8, 2, 8, 2)
+                            })
+                        })
+                    } else {
+                        addView(c.text(c.getString(m.title), 17f, 600, c.clr(main)))
+                    }
                     addView(c.text(c.getString(m.sub), 14f, 400, c.clr(sub)))
                 }, lp(0, WRAP, 1f))
                 addView(if (cur) c.icon(R.drawable.ic_check, 22, c.clr(main)) else c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2)))
@@ -836,6 +899,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val steps = when (mode) {
             WlMode.P2P -> listOf(R.string.wl_p2p_s1, R.string.wl_p2p_s2, R.string.wl_p2p_s3)
             WlMode.HOTSPOT -> listOf(R.string.wl_hs_s1, R.string.wl_hs_s2)
+            WlMode.CARPLAY -> emptyList()      // у CarPlay своя настройка (CP_NOACT, CP_PICK), сюда не попадает
             // в Wi-Fi бокса приложение входит само; у прошитого бокс уже вставлен, «Прошейте» не нужно
             else -> if (flashed) listOf(R.string.wl_box_s2, R.string.wl_box_s4)
             else listOf(R.string.wl_box_s1, R.string.wl_box_sflash, R.string.wl_box_s2, R.string.wl_box_s4)
@@ -877,6 +941,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val label = when (mode) {
             WlMode.CAR_WIFI -> R.string.wl_row_net
             WlMode.BOX -> R.string.wl_row_box
+            WlMode.CARPLAY -> R.string.wl_row_cp
             else -> R.string.wl_row_car
         }
         return c.hbox(12).apply {
@@ -917,6 +982,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlTitle.CONNECTING -> R.string.wl_t_connecting
             WlTitle.HOTSPOT_OFF -> R.string.wl_t_hotspot_off
             WlTitle.NO_BOX_WIFI -> R.string.wl_t_no_box_wifi
+            WlTitle.CP_ERROR -> R.string.carplay_err_title
             else -> R.string.wl_t_waiting
         }
         val dot = when (s.dot) {
@@ -948,6 +1014,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlStep.BT_BOX -> R.string.wl_st_bt_box
             WlStep.WIFI_BOX -> R.string.wl_st_wifi_box
             WlStep.CAR_LIVE -> R.string.wl_st_car_live
+            WlStep.CP_WIFI -> R.string.wl_mode_cw
+            WlStep.CP_PAIRING -> R.string.carplay_step_pairing
+            WlStep.CP_DESKTOP -> R.string.wl_st_cp_desktop
         }
         val right = when {
             state != WlStepState.ERROR -> null
@@ -1020,6 +1089,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlMain.CONNECT_BOX -> onBoxStart()
             WlMain.HOTSPOT_ON -> DiagActions.run(host, "hotspot")
             WlMain.OPEN_WIFI -> DiagActions.run(host, "wifi")
+            WlMain.CP_ACTIVATE -> (wlActivation ?: PhoneActivationBlock(host, embedded = true).also { wlActivation = it }).activateNow()
+            WlMain.CP_WAIT, WlMain.CP_RETRY -> onCarPlayStart()
             WlMain.NONE -> {}
         }
     }
@@ -1057,6 +1128,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun onWlForget(mode: WlMode) {
         if (mode == WlMode.CAR_WIFI) {
             onCarWifiForget()
+            return
+        }
+        if (mode == WlMode.CARPLAY) {
+            CarPlayAuto.forget(ctx)      // не CarPairing: CarPlay не трогает CarProfile и CDM
+            refreshWireless()
             return
         }
         stopIfRunning()
@@ -1184,6 +1260,85 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun startWireless() {
         AppLog.i("кнопка «Ждать машину по Wi-Fi»")
         ctx.startForegroundService(Intent(ctx, BridgeService::class.java).setAction(BridgeService.ACTION_WIFI_B))
+    }
+
+    /** CarPlay доступен как способ: тумблер «Для разработчиков» и API 33+ (NSD с привязкой к сети). */
+    private fun carPlayAvailable() = Build.VERSION.SDK_INT >= 33 && DexPrefs(ctx).carPlayEnabled
+
+    /** «Ждать машину» / «Повторить»: BLUETOOTH_CONNECT, вход в Wi-Fi машины и локальная сеть, потом [CarPlayService.start]. */
+    private fun onCarPlayStart() {
+        val ask = ArrayList<String>()
+        if (Build.VERSION.SDK_INT >= 37 && NetProbe.localNetworkGranted(ctx) != "granted") ask += Manifest.permission.ACCESS_LOCAL_NETWORK
+        if (!carBtGranted()) ask += Manifest.permission.BLUETOOTH_CONNECT
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+            ask += Manifest.permission.NEARBY_WIFI_DEVICES
+        }
+        if (ask.isNotEmpty()) {
+            wlAwaitingCp = true
+            host.requestPermissions(ask.toTypedArray(), REQ_LOCAL_NETWORK)
+            return
+        }
+        startCarPlay()
+    }
+
+    private fun startCarPlay() {
+        AppLog.i("кнопка «Ждать машину» (CarPlay)")
+        CarPlayService.start(ctx)
+        refreshWireless()
+    }
+
+    /** Магнитола выбрана: конкретная ([mac], [name]) или «автоматически» (mac = null). */
+    private fun onCarPlayPick(mac: String?, name: String?) {
+        CarPlayAuto.saveTarget(ctx, mac, name)
+        refreshWireless()
+    }
+
+    /** Выбор магнитолы: «Найти автоматически», сопряжённые, подсказка про настройки Bluetooth, предупреждение про звонки. */
+    private fun buildCarPlayPick(root: LinearLayout, v: WlView) {
+        val c = ctx
+        root.addView(c.text(c.getString(R.string.wl_cp_pick_title), 20f, 600), lp(MATCH, WRAP).margins(c, 8, 8, 8, 6))
+        fun row(icon: Int, title: String, onClick: () -> Unit) = c.hbox(14).apply {
+            background = c.rippleBg(wlCard(), 20)
+            minimumHeight = c.dp(68)
+            pad(c, 16, 10, 16, 10)
+            isClickable = true
+            setOnClickListener { onClick() }
+            addView(c.icon(icon, 28, c.clr(R.color.on2)))
+            addView(c.text(title, 17f, 600).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, lp(0, WRAP, 1f))
+            addView(c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2)))
+        }
+        root.addView(row(R.drawable.ic_refresh, c.getString(R.string.wl_cp_auto)) { onCarPlayPick(null, null) }, lp(MATCH, WRAP))
+        for (d in v.cpDevices) root.addView(row(R.drawable.ic_car, d.name) { onCarPlayPick(d.mac, d.name) }, lp(MATCH, WRAP))
+        root.addView(c.text(c.getString(R.string.wl_cp_not_listed), 14f, 500, c.clr(R.color.acc)).apply {
+            pad(c, 8, 10, 8, 10)
+            isClickable = true
+            setOnClickListener {
+                try {
+                    c.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    AppLog.e("CarPlay: настройки Bluetooth не открылись: ${e.message}")
+                }
+            }
+        }, lp(MATCH, WRAP))
+        root.addView(noticeRow(c.getString(R.string.wl_cp_warn), warn = true), lp(MATCH, WRAP))
+    }
+
+    /** Плашка с кружком: предупреждение (оранжевый «!») или обычная (галка). */
+    private fun noticeRow(text: String, warn: Boolean): View {
+        val c = ctx
+        return c.hbox(12).apply {
+            background = wlCard()
+            minimumHeight = c.dp(56)
+            pad(c, 16, 10, 16, 10)
+            addView(
+                if (warn) wlCircle(28, R.color.warnc, R.drawable.ic_alert, 16, R.color.warn)
+                else wlCircle(28, R.color.okc, R.drawable.ic_check, 16, R.color.ok),
+            )
+            addView(c.text(text, 15f, 500), lp(0, WRAP, 1f))
+        }
     }
 
     /** Старт бокса: после выбора бокса (само) и кнопкой «Подключить». */
@@ -1386,6 +1541,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlModeInfo(WlMode.CAR_WIFI, R.string.wl_mode_cw, R.string.wl_mode_cw_sub, R.drawable.ic_wifi),
             WlModeInfo(WlMode.HOTSPOT, R.string.wl_mode_hotspot, R.string.wl_mode_hotspot_sub, R.drawable.ic_status_wifi),
             WlModeInfo(WlMode.BOX, R.string.wl_mode_box, R.string.wl_mode_box_sub, R.drawable.ic_car_usb),
+            // показывается только при тумблере «Для разработчиков» (carPlayAvailable), но имя режима нужно всегда
+            WlModeInfo(WlMode.CARPLAY, R.string.wl_mode_carplay, R.string.wl_mode_carplay_sub, R.drawable.ic_carplay),
         )
         /** Группы выпадающего списка разрешений; WIDE_836 отдельной строкой нет (это WIDE_976 в passthrough). */
         val RES_STANDARD = listOf(VideoMode.R800, VideoMode.R1024, VideoMode.R720, VideoMode.R1080)

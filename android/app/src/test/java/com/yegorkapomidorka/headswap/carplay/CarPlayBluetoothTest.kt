@@ -42,4 +42,17 @@ class CarPlayBluetoothTest {
         assertFalse(t.allow(16_000))
         assertTrue(t.allow(16_001))
     }
+
+    @Test fun pickListDropsHeadphonesAndSortsByName() {
+        val raw = listOf(
+            BtPickRaw("Sony WH-1000XM4", "AA:AA:AA:00:00:01", 0x418),
+            BtPickRaw("MMI 3315", "AA:AA:AA:00:00:02", 0x420),
+            BtPickRaw("HondaHFT-2B41", "AA:AA:AA:00:00:03", 0x408),
+            BtPickRaw(null, "AA:AA:AA:00:00:04", 0),
+        )
+        assertEquals(
+            listOf(BtPick("AA:AA:AA:00:00:04", "AA:AA:AA:00:00:04"), BtPick("HondaHFT-2B41", "AA:AA:AA:00:00:03"), BtPick("MMI 3315", "AA:AA:AA:00:00:02")),
+            CarPlayBtPolicy.pickList(raw),
+        )
+    }
 }

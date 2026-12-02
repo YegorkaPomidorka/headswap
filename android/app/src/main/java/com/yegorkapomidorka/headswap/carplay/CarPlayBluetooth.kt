@@ -29,6 +29,11 @@ import java.util.concurrent.atomic.AtomicReference
 /** Устройство из bonded: `iap2` = в uuids есть …caff (кэш системы или после SDP-пробы). */
 data class BondedBt(val mac: String, val iap2: Boolean, val wearable: Boolean = false)
 
+/** Bonded-устройство как отдал адаптер ([deviceClass] 0 - неизвестен) и как оно попадает в выбор магнитолы. */
+data class BtPickRaw(val name: String?, val mac: String, val deviceClass: Int)
+
+data class BtPick(val name: String, val mac: String)
+
 /** Чистые части клиента: выбор кандидатов и троттлинг логов. Разбор cardeck Iap2BluetoothClient:286, :259. */
 object CarPlayBtPolicy {
     /**
@@ -43,11 +48,29 @@ object CarPlayBtPolicy {
         return withService.ifEmpty { cars }
     }
 
+    /** Список для выбора магнитолы: bonded без наушников и колонок, по имени. Имени нет (нет разрешения) - показываем MAC. */
+    fun pickList(devices: List<BtPickRaw>): List<BtPick> =
+        devices.filterNot { isWearableAudio(it.deviceClass) }
+            .map { BtPick(it.name?.takeIf(String::isNotBlank) ?: it.mac, it.mac) }
+            .sortedBy { it.name.lowercase() }
+
     /** Класс устройства «наушники/гарнитура/колонка» (BluetoothClass.Device.AUDIO_VIDEO_*). */
     fun isWearableAudio(deviceClass: Int): Boolean = deviceClass in WEARABLE_CLASSES
 
     // HEADPHONES, WEARABLE_HEADSET, PORTABLE_AUDIO, LOUDSPEAKER, HIFI_AUDIO; машины - CAR_AUDIO 0x420 / HANDSFREE 0x408
     private val WEARABLE_CLASSES = setOf(0x418, 0x404, 0x41C, 0x414, 0x428)
+}
+
+/** Сопряжённые устройства для выбора магнитолы. Без BLUETOOTH_CONNECT (31+) пусто. */
+@SuppressLint("MissingPermission")
+fun bondedForPick(context: Context): List<BtPick> {
+    if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return emptyList()
+    return try {
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptyList()
+        CarPlayBtPolicy.pickList(adapter.bondedDevices.orEmpty().map { BtPickRaw(it.name, it.address, it.bluetoothClass?.deviceClass ?: 0) })
+    } catch (e: SecurityException) {
+        emptyList()
+    }
 }
 
 /** Пропускает не чаще раза в [intervalMs]; время передаёт вызывающий (SystemClock.uptimeMillis). */

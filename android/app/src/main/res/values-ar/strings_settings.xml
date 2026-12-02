@@ -292,4 +292,17 @@
     <string name="dup_down_off">بلا تصفية</string>
     <string name="car_vw_golf_8_r_line">Volkswagen Golf 8 R-Line</string>
     <string name="car_vw_tayron_gte_2020">Volkswagen Tayron GTE 2020 (MIB 2.5)</string>
+    <!-- CarPlay -->
+    <string name="wl_mode_carplay">CarPlay اللاسلكي</string>
+    <string name="wl_mode_carplay_sub">وحدة رأس تدعم CarPlay اللاسلكي ترى الهاتف كجهاز iPhone</string>
+    <string name="wl_beta">تجريبي</string>
+    <string name="wl_cp_pick_title">اختر وحدة الرأس</string>
+    <string name="wl_cp_auto">بحث تلقائي</string>
+    <string name="wl_cp_not_listed">غير موجودة في القائمة؟ اقرنها في إعدادات البلوتوث</string>
+    <string name="wl_cp_warn">أثناء CarPlay تتوقف المكالمات والموسيقى عبر السيارة</string>
+    <string name="wl_row_cp">وحدة الرأس محفوظة</string>
+    <string name="wl_cp_auto_name">تلقائي</string>
+    <string name="wl_cp_wait">انتظار السيارة</string>
+    <string name="wl_cp_noact">المشغّل غير مفعّل</string>
+    <string name="wl_st_cp_desktop">سطح المكتب على الشاشة</string>
 </resources>
