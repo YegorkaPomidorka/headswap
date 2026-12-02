@@ -83,12 +83,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Head unit certificate</string>
-    <string name="set_cert_hint">Change it if Android Auto does not connect</string>
 
     <string name="set_car_make">Car make</string>
-    <string name="set_car_make_default">No make (video and YouTube via Fermata work)</string>
-    <string name="set_car_make_default_short">No make</string>
-    <string name="set_car_make_note">Car make logo on the Android Auto exit button. With a make selected, Android Auto hides third-party video apps (Fermata Auto). Applies on next connection.</string>
+    <string name="set_car_make_default">No make</string>
+    <string name="set_car_make_sub">Logo for the AA exit button. With a make selected, AA hides unofficial apps!</string>
 
     <string name="set_mic">Microphone</string>
     <string name="mic_car_title">Car</string>
@@ -108,31 +106,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">Appearance</string>
     <string name="set_sec_sound">Sound and microphone</string>
-    <string name="set_sec_headunit">Head unit</string>
-    <string name="set_sec_apps">Head unit apps</string>
-    <string name="set_sum_apps">Found: %1$d</string>
-    <string name="apps_warn_banner">Video is for parked use only. While driving, watch the road: use at your own risk.</string>
+    <string name="apps_warn_banner">Warning! Watch video only while parked.</string>
     <string name="apps_warn_title">Video and driving</string>
     <string name="apps_warn_text">Headswap does not block video while the car is moving. The driver is responsible for safety: do not watch video while driving, use it only when parked.</string>
     <string name="apps_warn_ok">Got it</string>
-    <string name="apps_installed_title">Installed on this phone</string>
-    <string name="apps_installed_note">Not from Google Play — shown in Android Auto only with “Unknown sources” enabled</string>
-    <string name="apps_installed_empty">Nothing found yet. Install an app from the list below or any other Android Auto app.</string>
-    <string name="apps_recommended_title">Recommended</string>
     <string name="apps_download">Download</string>
     <string name="apps_open">Open</string>
     <string name="apps_fermata_desc">Phone video, YouTube, screen mirroring</string>
     <string name="apps_parkedtube_desc">Full-screen YouTube on the head unit, Russian keyboard</string>
     <string name="apps_aabrowser_desc">Full-screen browser on the head unit</string>
-    <string name="apps_aabrowser_req">Requires Android 15+</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">Will not work on this phone: Android 15 or newer is required.</string>
-    <string name="apps_hint_title">I do not see the app in Android Auto</string>
-    <string name="apps_hint_text">Check the “Unknown sources” checkbox in Android Auto and that “Car make” is set to “No make”: with a make selected, Android Auto hides video apps. Then restart the head unit server. After an Android Auto update the apps sometimes disappear — that is on Google’s side.</string>
+    <string name="apps_hint_title">App not showing in Android Auto?</string>
+    <string name="apps_title">Apps for watching video</string>
+    <string name="apps_hint_step1">In Android Auto, turn on “Unknown sources”</string>
+    <string name="apps_hint_step2">Car make is “No make”</string>
+    <string name="bm_banner_on">Launcher activated</string>
+    <string name="bm_banner_off">Launcher not activated</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Help</string>
     <string name="set_sum_appearance">Language: %1$s · theme: %2$s</string>
     <string name="set_sum_mic">microphone: %1$s</string>
-    <string name="set_sum_headunit">Certificate %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
@@ -197,7 +191,7 @@
     <string name="navch_tts">Lower music</string>
     <string name="navch_tts_sub">Music is lowered while navigation speaks and pauses while the voice assistant speaks</string>
     <string name="navch_mix">Don\'t lower music</string>
-    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks</string>
+    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks. The navigator must not lower the music itself: in Yandex Navigator set alerts to change nothing; does not work with Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Off</string>
@@ -258,8 +252,11 @@
     <string name="wl_hs_s1">Turn on the hotspot on the phone</string>
     <string name="wl_hs_s2">Connect the car to it over Wi-Fi</string>
     <string name="wl_box_s1">Plug the box into the car\'s USB</string>
-    <string name="wl_box_s2">Pair the box over Bluetooth</string>
+    <string name="wl_box_s2">Connect to the box over Bluetooth</string>
     <string name="wl_box_s4">Select the box</string>
+    <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors.</string>
+    <string name="wl_box_buy">Buy on AliExpress</string>
+    <string name="wl_box_aa_hint">For AA mode: in Android Auto settings tap ⋮ and turn on “Wireless Android Auto” ›</string>
     <string name="wl_box_pick">Select box</string>
     <string name="wl_forget">Forget</string>
     <string name="wl_row_car">Car remembered</string>
@@ -341,9 +338,9 @@
     <string name="bm_desktop" translatable="false">Headswap Desktop</string>
     <string name="bm_aa_note">The head unit shows Android Auto from your phone.</string>
     <string name="bm_own_launcher">Own launcher</string>
-    <string name="bm_launcher_title">Launcher</string>
+    <string name="bm_launcher_title">Choose a launcher</string>
     <string name="bm_hide_recents_title">Hide Headswap from Recents</string>
-    <string name="bm_hide_recents_sub">No card to swipe away, so activation stays on. Open Headswap from its icon</string>
+    <string name="bm_hide_recents_sub">No card to swipe away by accident. Open Headswap from its icon</string>
     <string name="bm_auto_react_title">Restore activation</string>
     <string name="bm_auto_react_sub">If activation is lost, Headswap activates again when opened, without Wi-Fi until a reboot. Needs USB debugging on</string>
     <string name="bm_launcher_own" translatable="false">Headswap</string>
@@ -360,4 +357,46 @@
     <string name="about_author_ildar">Ildar Sadykov</string>
     <string name="about_open_project">Project page</string>
     <string name="about_license_unavailable">License text is not available. See the project page.</string>
+    <string name="wl_box_sflash">Flash the box</string>
+    <string name="wl_box_flash">Flash box</string>
+    <string name="wl_box_already">Box already flashed</string>
+    <string name="wl_box_restore">Restore factory firmware</string>
+    <string name="wl_row_flashed">Box flashed · %1$s</string>
+    <string name="wl_row_flashed_noname">Box flashed</string>
+    <string name="fl_no_permission">Without the “Nearby devices” and “Local network” permissions the box cannot be flashed</string>
+    <string name="fl_t_search">Looking for the box</string>
+    <string name="fl_t_search_sub">Power the box from any USB port</string>
+    <string name="fl_st_downloaded">Firmware downloaded · GitHub</string>
+    <string name="fl_st_join">Joining the box Wi-Fi</string>
+    <string name="fl_found">Box found · %1$s</string>
+    <string name="fl_found_noname">Box found</string>
+    <string name="fl_t_confirm">Flash the box?</string>
+    <string name="fl_confirm_sub">CarPlay will stop working. You can bring it back at any time by restoring the factory firmware.</string>
+    <string name="fl_btn_flash">Flash</string>
+    <string name="fl_t_confirm_stock">Restore factory firmware?</string>
+    <string name="fl_confirm_stock_sub">The box will be stock again, Headswap will not work through it.</string>
+    <string name="fl_btn_restore">Restore</string>
+    <string name="fl_t_flashing">Flashing</string>
+    <string name="fl_flashing_sub">Do not unplug the box</string>
+    <string name="fl_st_upload">Sending to the box %1$d%%</string>
+    <string name="fl_st_install">Installing</string>
+    <string name="fl_st_reboot">Rebooting</string>
+    <string name="fl_t_fail_upload">Firmware did not arrive</string>
+    <string name="fl_fail_upload_sub">The box is untouched. Check its power and try again.</string>
+    <string name="fl_btn_retry">Try again</string>
+    <string name="fl_t_fail_net">Firmware was not downloaded</string>
+    <string name="fl_fail_net_sub">The phone needs internet. The box is untouched.</string>
+    <string name="fl_t_wrong">Box not supported</string>
+    <string name="fl_wrong_sub">The firmware is only for a box on the Anyka AK3918AN chip with Suding firmware. This box is left alone.</string>
+    <string name="fl_col_need">Needed</string>
+    <string name="fl_col_this">This box</string>
+    <string name="fl_row_chip">Chip</string>
+    <string name="fl_row_fw">Firmware</string>
+    <string name="fl_row_ver">Version</string>
+    <string name="fl_row_wifi">Wi-Fi</string>
+    <string name="fl_no_answer">no answer</string>
+    <string name="fl_btn_close">Close</string>
+    <string name="fl_t_lost">Box did not come back</string>
+    <string name="fl_lost_sub">The firmware is written, but the box did not appear after rebooting. Unplug it from USB and plug it in again.</string>
+    <string name="fl_btn_recheck">Check again</string>
 </resources>

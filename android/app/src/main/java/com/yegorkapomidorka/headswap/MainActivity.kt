@@ -23,6 +23,7 @@ import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.PhoneActivation
+import com.yegorkapomidorka.headswap.link.car.CarAutoStart
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
 import com.yegorkapomidorka.headswap.ui.Actions
@@ -144,12 +145,13 @@ class MainActivity : Activity() {
         Updater.maybeCheck(this)
         applyHideFromRecents()
         PhoneActivation.maybeAutoReactivate(this)
+        CarAutoStart.onOpen(this)
     }
 
     /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
     fun applyHideFromRecents() {
-        // тумблер виден только в режиме рабочего стола: в AA карточку не прячем, иначе её не вернуть
-        val hide = DexPrefs(this).hideFromRecents && AaPrefs(this).bridgeMode == BridgeMode.DESKTOP
+        // тумблер на экране «Режим» в обоих режимах (Егор 30.11: для AA тоже актуально)
+        val hide = DexPrefs(this).hideFromRecents
         getSystemService(ActivityManager::class.java).appTasks
             .firstOrNull { it.taskInfo?.taskId == taskId }
             ?.setExcludeFromRecents(hide)
@@ -323,7 +325,7 @@ class MainActivity : Activity() {
                 "mic_test" -> Actions.micTest(this)
                 "transcode_test" -> Actions.transcodeTest(this, intent.getStringExtra("opts") ?: "")
                 "screen_main" -> toHome()
-                "screen_settings" -> {                         // --es section appearance|video|sound|headunit|apps|updates
+                "screen_settings" -> {                         // --es section mode|appearance|video|sound|eq|wireless|updates
                     toHome()
                     showSettings()
                     SettingsSection.byKey(intent.getStringExtra("section"))?.let { showSettingsSection(it) }

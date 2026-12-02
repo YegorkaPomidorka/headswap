@@ -115,6 +115,17 @@ object CarNetPolicy {
         if (carBtNear || carNetProven || (sinceCarMs != null && sinceCarMs in 0 until CAR_RECENT_MS)) 0L else CAR_NET_DELAY_MS
 
     /**
+     * Пауза перед повтором запроса после отказа «сети нет» (no-network): 5, 10, дальше 20 с. null - не повторяем.
+     * Повтор только для сети, где 6/6 уже были ([carNetProven]): там нет системного диалога, иначе отказ в нём
+     * превратился бы в диалог каждые 20 с. ГУ поднимает точку позже ACL, и первый запрос падает за десятки мс,
+     * а без повтора следующий шёл только через 10 мин по таймауту ожидания (h1527).
+     */
+    fun retryMs(reason: String, carNetProven: Boolean, fails: Int): Long? =
+        if (reason != "no-network" || !carNetProven) null else RETRY_MS[fails.coerceIn(0, RETRY_MS.lastIndex)]
+
+    private val RETRY_MS = longArrayOf(5_000L, 10_000L, 20_000L)
+
+    /**
      * Отпускать ли сеть. Остановка ожидания, кабель и смерть сервиса - да. Начало и конец беспроводной сессии - нет: сеть
      * машины держит её TCP, а после конца сессии ожидание обычно возобновляется на той же сети.
      */
@@ -184,6 +195,21 @@ object WlPolicy {
 
     /** Стартовать ли бокс по ACL_CONNECTED: не после «Стопа», пока с прошлого ACL-события бокса прошло меньше [BOX_MUTE_GAP_MS]. */
     fun boxAutoStart(muted: Boolean, prevSeenMs: Long, nowMs: Long): Boolean = !muted || nowMs - prevSeenMs >= BOX_MUTE_GAP_MS
+
+    /**
+     * Стартовать ли бокс при открытии приложения: режим BOX, бокс запомнен, сервиса нет ([working] = BridgeService.alive)
+     * и «Стоп» не нажат. Строже ACL: открытие приложения — не новая поездка, «Стоп» не снимает.
+     */
+    fun boxOpenStart(mode: WlMode, boxSet: Boolean, working: Boolean, muted: Boolean): Boolean =
+        mode == WlMode.BOX && boxSet && !working && !muted
+
+    /**
+     * Проверять ли при открытии приложения, что машина рядом по Bluetooth (и ждать её по Wi-Fi): любой режим, кроме BOX
+     * (там [boxOpenStart]), машина выбрана, сервиса нет ([working] = BridgeService.alive), «Стоп» не нажат ([muted]).
+     * Тот же [AclCmd.CAR_AUTO], что и по ACL.
+     */
+    fun carOpenCheck(mode: WlMode, carSet: Boolean, working: Boolean, muted: Boolean): Boolean =
+        mode != WlMode.BOX && carSet && !working && !muted
 
     /** Сохранённую сеть машины ([CarWifi]) просим только в режимах «Wi-Fi машины» и «не выбран». */
     fun useCarWifi(mode: WlMode): Boolean = mode == WlMode.NONE || mode == WlMode.CAR_WIFI

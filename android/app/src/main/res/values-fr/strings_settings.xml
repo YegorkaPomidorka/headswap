@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Settings screen -->
+    <string name="wl_box_supported">Boîtier pris en charge : « Wired to Wireless 2 in 1 » (smartBox), processeur Anyka AK3918AN, Wi-Fi 5 GHz. Le flasheur ne touche pas aux boîtiers à autre processeur.</string>
+    <string name="wl_box_buy">Acheter sur AliExpress</string>
     <string name="set_title">Réglages</string>
     <string name="set_back">Retour</string>
 
@@ -78,12 +80,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Certificat de l\'autoradio</string>
-    <string name="set_cert_hint">Changez-le si Android Auto ne se connecte pas</string>
 
     <string name="set_car_make">Marque de la voiture</string>
-    <string name="set_car_make_default">Aucune marque (la vidéo et YouTube via Fermata fonctionnent)</string>
-    <string name="set_car_make_default_short">Aucune marque</string>
-    <string name="set_car_make_note">Logo de la marque sur le bouton de sortie d\'Android Auto. Si une marque est sélectionnée, Android Auto masque les applications vidéo tierces (Fermata Auto). S\'applique à la prochaine connexion.</string>
+    <string name="set_car_make_default">Aucune marque</string>
+    <string name="set_car_make_sub">Logo du bouton de sortie d\'AA. Si une marque est choisie, AA masque les applis non officielles !</string>
 
     <string name="set_mic">Microphone</string>
     <string name="mic_car_title">Voiture</string>
@@ -103,31 +103,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">Apparence</string>
     <string name="set_sec_sound">Son et microphone</string>
-    <string name="set_sec_headunit">Autoradio</string>
-    <string name="set_sec_apps">Applications de l\'autoradio</string>
-    <string name="set_sum_apps">Trouvées : %1$d</string>
-    <string name="apps_warn_banner">La vidéo est réservée à l\'arrêt. En conduisant, gardez les yeux sur la route : utilisation à vos risques et périls.</string>
+    <string name="apps_warn_banner">Attention ! Regardez des vidéos uniquement à l\'arrêt.</string>
     <string name="apps_warn_title">Vidéo et conduite</string>
     <string name="apps_warn_text">Headswap ne bloque pas la vidéo lorsque la voiture roule. Le conducteur est responsable de la sécurité : ne regardez pas de vidéo en conduisant, utilisez-la uniquement à l\'arrêt.</string>
     <string name="apps_warn_ok">Compris</string>
-    <string name="apps_installed_title">Installées sur ce téléphone</string>
-    <string name="apps_installed_note">Hors Google Play — affichées dans Android Auto uniquement si « Sources inconnues » est activé</string>
-    <string name="apps_installed_empty">Rien de trouvé pour l\'instant. Installez une application de la liste ci-dessous ou toute autre application Android Auto.</string>
-    <string name="apps_recommended_title">Recommandées</string>
     <string name="apps_download">Télécharger</string>
     <string name="apps_open">Ouvrir</string>
     <string name="apps_fermata_desc">Vidéo du téléphone, YouTube, recopie d\'écran</string>
     <string name="apps_parkedtube_desc">YouTube en plein écran sur l\'autoradio, clavier russe</string>
     <string name="apps_aabrowser_desc">Navigateur en plein écran sur l\'autoradio</string>
-    <string name="apps_aabrowser_req">Nécessite Android 15+</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">Ne fonctionnera pas sur ce téléphone : Android 15 ou version ultérieure requis.</string>
-    <string name="apps_hint_title">Je ne vois pas l\'application dans Android Auto</string>
-    <string name="apps_hint_text">Vérifiez que la case « Sources inconnues » est cochée dans Android Auto et que « Marque de la voiture » est réglée sur « Aucune marque » : si une marque est sélectionnée, Android Auto masque les applications vidéo. Redémarrez ensuite le serveur de l\'autoradio. Après une mise à jour d\'Android Auto, les applications disparaissent parfois — cela vient de Google.</string>
+    <string name="apps_hint_title">L\'application n\'apparaît pas dans Android Auto ?</string>
+    <string name="apps_title">Applications pour regarder des vidéos</string>
+    <string name="apps_hint_step1">Dans Android Auto, activez « Sources inconnues »</string>
+    <string name="apps_hint_step2">Marque de la voiture : « Aucune marque »</string>
+    <string name="bm_banner_on">Lanceur activé</string>
+    <string name="bm_banner_off">Lanceur non activé</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Aide</string>
     <string name="set_sum_appearance">Langue : %1$s · thème : %2$s</string>
     <string name="set_sum_mic">microphone : %1$s</string>
-    <string name="set_sum_headunit">Certificat %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- Video modes (VideoMode) -->
@@ -192,7 +188,7 @@
     <string name="navch_tts">Baisser la musique</string>
     <string name="navch_tts_sub">La musique baisse pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle</string>
     <string name="navch_mix">Ne pas baisser la musique</string>
-    <string name="navch_mix_sub">La musique ne baisse pas pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle</string>
+    <string name="navch_mix_sub">La musique ne baisse pas pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle. Le navigateur ne doit pas baisser la musique lui-même : dans Yandex Navigator, réglez les alertes sur « ne rien changer » ; ne fonctionne pas avec Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Désactivé</string>
@@ -280,9 +276,9 @@
     <string name="bm_title">Mode</string>
     <string name="bm_aa_note">L\'autoradio affiche Android Auto depuis votre téléphone.</string>
     <string name="bm_own_launcher">Lanceur intégré</string>
-    <string name="bm_launcher_title">Lanceur</string>
+    <string name="bm_launcher_title">Choisissez un lanceur</string>
     <string name="bm_hide_recents_title">Masquer Headswap des applis récentes</string>
-    <string name="bm_hide_recents_sub">Pas de carte à balayer, l’activation reste. Ouvrez Headswap depuis son icône</string>
+    <string name="bm_hide_recents_sub">Pas de carte à balayer par erreur. Ouvrez Headswap depuis son icône</string>
     <string name="bm_auto_react_title">Rétablir l’activation</string>
     <string name="bm_auto_react_sub">Activation perdue : Headswap se réactive à l’ouverture, sans Wi-Fi jusqu’au redémarrage. Débogage USB requis</string>
     <string name="bm_need_13">Android 13+ requis</string>

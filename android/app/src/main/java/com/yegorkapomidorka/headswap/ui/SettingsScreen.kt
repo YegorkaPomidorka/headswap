@@ -19,6 +19,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -64,6 +65,7 @@ import com.yegorkapomidorka.headswap.dex.VdmHostRestart
 import com.yegorkapomidorka.headswap.dex.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
+import com.yegorkapomidorka.headswap.link.box.BoxFlasher
 import com.yegorkapomidorka.headswap.link.car.CarNetwork
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.car.CarProfile
@@ -75,6 +77,7 @@ import com.yegorkapomidorka.headswap.link.car.WlMode
 import com.yegorkapomidorka.headswap.link.car.WlModePrefs
 import com.yegorkapomidorka.headswap.link.car.WlScreen
 import com.yegorkapomidorka.headswap.link.car.WlScreenLogic
+import com.yegorkapomidorka.headswap.link.car.WlSecondary
 import com.yegorkapomidorka.headswap.link.car.WlStage
 import com.yegorkapomidorka.headswap.link.car.WlStep
 import com.yegorkapomidorka.headswap.link.car.WlStepState
@@ -111,10 +114,6 @@ enum class SettingsSection(val key: String, val titleRes: Int, val iconRes: Int)
 
     /** Эквалайзер: вход из «Звук и микрофон», на главном экране своей строки нет. */
     EQ("eq", R.string.eq_title, R.drawable.ic_equalizer),
-    HEADUNIT("headunit", R.string.set_sec_headunit, R.drawable.ic_car),
-
-    /** Каталог чужих AA-приложений (Fermata Auto, ParkedTube, AABrowser) и предупреждение про видео в движении. */
-    APPS("apps", R.string.set_sec_apps, R.drawable.ic_open),
 
     /** Беспровод: только в сборке с BuildConfig.WIRELESS_BETA. */
     WIRELESS("wireless", R.string.wl_title, R.drawable.ic_wifi),
@@ -305,10 +304,6 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
             set(SettingsSection.SOUND, listOfNotNull(if (aa.usbAudio) c.getString(R.string.set_usb_audio_title) else null, eq, mic).joinToString(" · "))
         }
 
-        set(SettingsSection.HEADUNIT, c.getString(R.string.set_sum_headunit, aa.certSet.uppercase()))
-
-        set(SettingsSection.APPS, c.getString(R.string.set_sum_apps, HuApps.detect(c).installed.size))
-
         val (upd, color) = c.updateStatus()
         set(SettingsSection.UPDATES, upd, color)
 
@@ -367,7 +362,7 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
 }
 
 /** Переключатель из нескольких кнопок в рамке; выбранная залита pric и помечена «✓». */
-private class Segmented(val ctx: Context, private val labels: List<String>, sp: Float, val onPick: (Int) -> Unit) {
+class Segmented(val ctx: Context, private val labels: List<String>, sp: Float, val onPick: (Int) -> Unit) {
     private val buttons = ArrayList<TextView>()
     val view: LinearLayout = ctx.hbox().apply {
         background = ctx.shape(0, 24, ctx.clr(R.color.line), 1.5f)
@@ -414,15 +409,20 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private val langRows = LinkedHashMap<String, RadioRow>()
     private val themeRows = LinkedHashMap<String, RadioRow>()
     private val micRows = HashMap<MicMode, RadioRow>()
-    private var musicField: LinearLayout? = null
-    private var musicValue: TextView? = null
-    private var musicChevron: ImageView? = null
-    private var musicPopup: PopupWindow? = null
+    private var musicPick: PickField? = null
     private val navChannelRows = LinkedHashMap<NavChannel, RadioRow>()
-    private var makeValue: TextView? = null
+    private var makePick: PickField? = null
     private var modeSeg: Segmented? = null
     private var actHost: LinearLayout? = null
-    private var phoneCardNote: TextView? = null
+    /** Приложения для просмотра видео: видны в режиме Android Auto. */
+    private var aaBox: LinearLayout? = null
+    /** Плашка статуса активации сверху режима «Свой лаунчер». */
+    private var actBanner: View? = null
+    private var actBannerIcon: ImageView? = null
+    private var actBannerText: TextView? = null
+    /** Строка «Звонки и контакты»: видна, если выбран Headswap и не всё разрешено. */
+    private var phoneCardRow: View? = null
+    private var ownLauncherSelected = true
     private var phoneActivation: PhoneActivationBlock? = null
     private var transcodeSeg: Segmented? = null
     private var transcodeDesc: View? = null
@@ -444,7 +444,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var densityPlus: View? = null
     private var densityAuto: TextView? = null
     private var fpsNote: TextView? = null
-    private var certSeg: Segmented? = null
     private var micNote: TextView? = null
     private val eqPresetBtns = ArrayList<Pair<TextView, EqPreset>>()
     private val eqBars = ArrayList<SeekBar>()
@@ -454,7 +453,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var eqUsbNote: TextView? = null
     private var eqEntrySub: TextView? = null
     private var eqEntryRow: View? = null
-    /** Списки «Установлено на телефоне» и «Рекомендуем»: пересобираются при каждом возврате на экран. */
+    /** Карточка приложений для видео: пересобирается при каждом возврате на экран (после браузера и установщика). */
     private var appsHost: LinearLayout? = null
     private var updStatus: TextView? = null
     private var updButton: TextView? = null
@@ -475,6 +474,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var wlBtAt = 0L
     private var wlHotspotUp = false
     private var wlHotspotAt = 0L
+    /** Запрос разрешений был от «Прошить бокс» / «Вернуть заводскую»; это цель прошивки. */
+    private var wlAwaitingFlash: BoxFlasher.Target? = null
+    private var wlKeepOn = false
     private var callsRow: ToggleRow? = null
     private var callsAwaitingPermission = false
     private var wlCwSsid: EditText? = null
@@ -498,8 +500,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             SettingsSection.VIDEO -> buildVideo()
             SettingsSection.SOUND -> buildSound()
             SettingsSection.EQ -> buildEq()
-            SettingsSection.HEADUNIT -> buildHeadunit()
-            SettingsSection.APPS -> buildApps()
             SettingsSection.UPDATES -> body.addView(updateCard(), lp(MATCH, WRAP).margins(ctx, 0, 8, 0, 0))
             SettingsSection.WIRELESS -> body.addView(wirelessCard(), lp(MATCH, WRAP).margins(ctx, 0, 8, 0, 0))
         }
@@ -515,12 +515,14 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshApps()
         refreshUpdate()
         refreshWireless()
-        if (section == SettingsSection.APPS) maybeShowAppsWarning()
+        if (aaBox?.visibility == View.VISIBLE) maybeShowAppsWarning()
     }
 
     override fun onHide() {
         resPopup?.dismiss()
-        musicPopup?.dismiss()
+        musicPick?.dismiss()
+        makePick?.dismiss()
+        keepScreenOn(false)
     }
 
     override fun tick() {
@@ -548,6 +550,10 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             wlAwaitingBox = false
             startBoxService()           // при частичном отказе всё равно пробуем — упадёт с понятным логом
         }
+        wlAwaitingFlash?.let {
+            wlAwaitingFlash = null
+            if (flashPermissions().isEmpty()) BoxFlasher.start(ctx, it) else wlNoPermission = true
+        }
         refreshWireless()
     }
 
@@ -570,6 +576,21 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val warn: String,
         val noPermission: Boolean,
         val result: Boolean,
+        /** Имя прошитого бокса для строки «Бокс прошит · имя»; null - неизвестно. */
+        val flashedName: String?,
+        /** Прошивальщик идёт (или показывает итог): вместо шагов настройки рисуем его карточку. */
+        val fl: FlView?,
+        /** Бокс в режиме AA: подсказка включить беспроводной AA в самом Android Auto. */
+        val aaHint: Boolean,
+    )
+
+    /** Что прошивальщик показывает: смена любого поля - перерисовка. */
+    private data class FlView(
+        val step: BoxFlasher.Step,
+        val progress: Int,
+        val target: BoxFlasher.Target,
+        val boxName: String?,
+        val wrong: Map<String, String>?,
     )
 
     private fun refreshWireless() {
@@ -603,7 +624,14 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 wlHotspotUp = HotspotDetect.isUp(c)
             }
         }
-        val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp)
+        if (BoxFlasher.step == BoxFlasher.Step.DONE) BoxFlasher.reset()      // итог - сам экран: ряд «прошит» (после отката - «не прошит»)
+        val prefs = WlModePrefs(c)
+        val fl = if (mode == WlMode.BOX && BoxFlasher.step != BoxFlasher.Step.IDLE) {
+            FlView(BoxFlasher.step, BoxFlasher.progress, BoxFlasher.target, BoxFlasher.boxName, BoxFlasher.wrong)
+        } else null
+        keepScreenOn(BoxFlasher.busy)
+        val flashed = mode == WlMode.BOX && prefs.flashed()
+        val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp, flashed)
         val warn = when {
             (mode != WlMode.P2P && mode != WlMode.BOX) || s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
             !CarPairing.available(c) -> c.getString(R.string.wl_car_unavailable)
@@ -618,6 +646,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val v = WlView(
             s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
+            prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
+            mode == WlMode.BOX && BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.ANDROID_AUTO,
         )
         if (v == wlShown) return
         wlShown = v
@@ -637,8 +667,16 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             buildChoose(root, s.mode)
             return
         }
-        root.addView(modeRow(s.mode), lp(MATCH, WRAP).margins(c, 0, 8, 0, 0))
-        if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode), lp(MATCH, WRAP))
+        val fl = v.fl
+        root.addView(modeRow(s.mode, locked = BoxFlasher.busy), lp(MATCH, WRAP).margins(c, 0, 8, 0, 0))
+        if (fl != null) {
+            buildFlasher(root, fl)
+            return
+        }
+        if (s.flashedRow) {
+            root.addView(okRow(v.flashedName?.let { c.getString(R.string.wl_row_flashed, it) } ?: c.getString(R.string.wl_row_flashed_noname)), lp(MATCH, WRAP))
+        }
+        if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode, s.flashedRow), lp(MATCH, WRAP))
         if (s.deviceRow) root.addView(deviceRow(s.mode, v.name), lp(MATCH, WRAP))
         if (s.mode == WlMode.CAR_WIFI && (s.kind == WlKind.SETUP || v.result)) {
             root.addView(c.text(wlCwResultText, 13f, 400, c.clr(wlCwResultColor)).apply {
@@ -655,6 +693,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlMain.NONE -> null
             WlMain.PICK_CAR -> R.string.wl_car_pick
             WlMain.PICK_BOX -> R.string.wl_box_pick
+            WlMain.FLASH_BOX -> R.string.wl_box_flash
             WlMain.SAVE_NET -> R.string.wl_cw_save
             WlMain.WAIT_WIFI -> R.string.wl_start
             WlMain.CONNECT_BOX -> R.string.wl_btn_connect
@@ -666,7 +705,19 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(c.primaryButton(c.getString(label), heightDp = 60, sp = 17f).apply { setOnClickListener { onWlMain(s.main) } },
                 lp(MATCH, c.dp(60)))
         }
+        val secondary = when (s.secondary) {
+            WlSecondary.NONE -> null
+            WlSecondary.ALREADY_FLASHED -> R.string.wl_box_already
+            WlSecondary.RESTORE_STOCK -> R.string.wl_box_restore
+        }
+        if (secondary != null) {
+            root.addView(c.outlineButton(c.getString(secondary), heightDp = 60, sp = 17f).apply { setOnClickListener { onWlSecondary(s.secondary) } },
+                lp(MATCH, c.dp(60)))
+        }
         if (v.warn.isNotEmpty()) root.addView(c.text(v.warn, 13f, 400, c.clr(R.color.warn)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
+        if (v.noPermission && (s.main == WlMain.FLASH_BOX || s.secondary == WlSecondary.RESTORE_STOCK)) {
+            root.addView(c.text(c.getString(R.string.fl_no_permission), 13f, 400, c.clr(R.color.warn)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
+        }
         if (v.noPermission && s.main == WlMain.WAIT_WIFI) {
             root.addView(c.text(c.getString(R.string.wl_no_permission), 13f, 400, c.clr(R.color.warn)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
         }
@@ -674,6 +725,32 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(c.outlineButton(c.getString(R.string.wl_btn_stop), heightDp = 60, sp = 17f).apply {
                 setOnClickListener { stopIfRunning() }
             }, lp(MATCH, c.dp(60)))
+        }
+        // без галочки в Android Auto бокс не уходит в режим AA и ГУ через него молчит (лог 30.11)
+        if (v.aaHint) {
+            root.addView(c.text(c.getString(R.string.wl_box_aa_hint), 14f, 500, c.clr(R.color.pri)).apply {
+                setOnClickListener { Actions.openAaSettings(c) }
+            }, lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
+        }
+        if (s.mode == WlMode.BOX) {
+            root.addView(c.hbox(14).apply {
+                background = c.rippleBg(wlCard(), 20)
+                pad(c, 16, 12, 16, 12)
+                isClickable = true
+                addView(c.icon(R.drawable.ic_car_usb, 28, c.clr(R.color.on2)))
+                addView(c.vbox(2).apply {
+                    addView(c.text(c.getString(R.string.wl_box_buy), 16f, 600))
+                    addView(c.text(c.getString(R.string.wl_box_supported), 13f, 400, c.clr(R.color.on2)))
+                }, lp(0, WRAP, 1f))
+                addView(c.icon(R.drawable.ic_open, 20, c.clr(R.color.on2)))
+                setOnClickListener {
+                    try {
+                        c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(BOX_BUY_URL)))
+                    } catch (e: Exception) {
+                        AppLog.e("бокс: браузер не открылся: ${e.message}")
+                    }
+                }
+            }, lp(MATCH, WRAP).margins(c, 0, 16, 0, 0))
         }
     }
 
@@ -715,27 +792,29 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     /** Верхняя строка «Способ подключения · название · Сменить». */
-    private fun modeRow(mode: WlMode): View {
+    private fun modeRow(mode: WlMode, locked: Boolean = false): View {
         val c = ctx
         return c.hbox(14).apply {
             background = c.rippleBg(wlCard(), 20)
             minimumHeight = c.dp(68)
             pad(c, 16, 10, 16, 10)
-            isClickable = true
-            setOnClickListener {
-                wlChoosing = true
-                refreshWireless()
+            if (!locked) {
+                isClickable = true
+                setOnClickListener {
+                    wlChoosing = true
+                    refreshWireless()
+                }
             }
             addView(c.vbox(2).apply {
                 addView(c.text(c.getString(R.string.wl_mode_label), 13f, 400, c.clr(R.color.on2)))
                 addView(c.text(c.getString(wlModeName(mode)), 17f, 600))
             }, lp(0, WRAP, 1f))
-            addView(c.text(c.getString(R.string.wl_change), 14f, 600, c.clr(R.color.acc)))
+            if (!locked) addView(c.text(c.getString(R.string.wl_change), 14f, 600, c.clr(R.color.acc)))
         }
     }
 
     /** «Настройте один раз»: шаги по способам, для Wi-Fi машины - два поля. */
-    private fun setupCard(mode: WlMode): View {
+    private fun setupCard(mode: WlMode, flashed: Boolean = false): View {
         val c = ctx
         val card = c.vbox(16).apply {
             background = wlCard()
@@ -757,7 +836,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val steps = when (mode) {
             WlMode.P2P -> listOf(R.string.wl_p2p_s1, R.string.wl_p2p_s2, R.string.wl_p2p_s3)
             WlMode.HOTSPOT -> listOf(R.string.wl_hs_s1, R.string.wl_hs_s2)
-            else -> listOf(R.string.wl_box_s1, R.string.wl_box_s2, R.string.wl_box_s4)   // в Wi-Fi бокса приложение входит само
+            // в Wi-Fi бокса приложение входит само; у прошитого бокс уже вставлен, «Прошейте» не нужно
+            else -> if (flashed) listOf(R.string.wl_box_s2, R.string.wl_box_s4)
+            else listOf(R.string.wl_box_s1, R.string.wl_box_sflash, R.string.wl_box_s2, R.string.wl_box_s4)
         }
         card.addView(c.vbox(14).apply {
             steps.forEachIndexed { i, res ->
@@ -773,6 +854,21 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             }
         })
         return card
+    }
+
+    /** Строка с зелёной галкой и текстом, без действий. */
+    private fun okRow(text: String): View {
+        val c = ctx
+        return c.hbox(12).apply {
+            background = wlCard()
+            minimumHeight = c.dp(56)
+            pad(c, 16, 10, 16, 10)
+            addView(wlCircle(28, R.color.okc, R.drawable.ic_check, 16, R.color.ok))
+            addView(c.text(text, 17f, 600).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, lp(0, WRAP, 1f))
+        }
     }
 
     /** «Машина/Сеть/Бокс запомнены · имя · Забыть». */
@@ -859,6 +955,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             step == WlStep.WIFI_BOX -> deviceName
             else -> null
         }
+        return stepRowOf(c.getString(label), state, right)
+    }
+
+    /** Ступенька с готовым текстом: кружок состояния, подпись, справа (по желанию) предупреждение. */
+    private fun stepRowOf(label: String, state: WlStepState, right: String?): View {
+        val c = ctx
         val icon: View = when (state) {
             WlStepState.DONE -> wlCircle(24, R.color.okc, R.drawable.ic_check, 14, R.color.ok)
             WlStepState.ACTIVE -> WlRing(c).apply { layoutParams = LinearLayout.LayoutParams(c.dp(24), c.dp(24)) }
@@ -883,7 +985,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         return c.hbox(12).apply {
             minimumHeight = c.dp(36)
             addView(icon)
-            addView(c.text(c.getString(label), 15f, if (state == WlStepState.ACTIVE || state == WlStepState.ERROR) 600 else 500, c.clr(color)), lp(0, WRAP, 1f))
+            addView(c.text(label, 15f, if (state == WlStepState.ACTIVE || state == WlStepState.ERROR) 600 else 500, c.clr(color)), lp(0, WRAP, 1f))
             if (right != null) addView(c.text(right, 13f, 400, c.clr(R.color.warn)).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -912,12 +1014,24 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 wlPickingBox = true
                 onCarPick()
             }
+            WlMain.FLASH_BOX -> onFlashStart(BoxFlasher.Target.HEADSWAP)
             WlMain.SAVE_NET -> onCarWifiSave()
             WlMain.WAIT_WIFI -> onWirelessStart()
             WlMain.CONNECT_BOX -> onBoxStart()
             WlMain.HOTSPOT_ON -> DiagActions.run(host, "hotspot")
             WlMain.OPEN_WIFI -> DiagActions.run(host, "wifi")
             WlMain.NONE -> {}
+        }
+    }
+
+    private fun onWlSecondary(m: WlSecondary) {
+        when (m) {
+            WlSecondary.ALREADY_FLASHED -> {
+                WlModePrefs(ctx).boxFlashed = true      // через веб прошитость не узнать: верим человеку
+                refreshWireless()
+            }
+            WlSecondary.RESTORE_STOCK -> onFlashStart(BoxFlasher.Target.STOCK)
+            WlSecondary.NONE -> {}
         }
     }
 
@@ -930,6 +1044,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val prefs = WlModePrefs(ctx)
         if (m != prefs.mode) {
             stopIfRunning()
+            BoxFlasher.cancel()
             prefs.set(m)
             wlPickingBox = false
             wlCwResultText = ""
@@ -1090,11 +1205,164 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         startBoxService()
     }
 
+    /** Разрешения прошивки: вход в Wi-Fi бокса и локальная сеть (панель на 192.168.1.101); Bluetooth не нужен. */
+    private fun flashPermissions(): List<String> {
+        val ask = ArrayList<String>()
+        if (Build.VERSION.SDK_INT >= 37 && NetProbe.localNetworkGranted(ctx) != "granted") ask += Manifest.permission.ACCESS_LOCAL_NETWORK
+        val wifi = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
+        if (ctx.checkSelfPermission(wifi) != PackageManager.PERMISSION_GRANTED) {
+            ask += wifi
+            if (wifi == Manifest.permission.ACCESS_FINE_LOCATION) ask += Manifest.permission.ACCESS_COARSE_LOCATION
+        }
+        return ask
+    }
+
+    private fun onFlashStart(target: BoxFlasher.Target) {
+        AppLog.i("прошивка бокса из настроек: $target")
+        wlNoPermission = false
+        stopIfRunning()      // мост бокса дерётся за ту же сеть
+        val ask = flashPermissions()
+        if (ask.isNotEmpty()) {
+            wlAwaitingFlash = target
+            host.requestPermissions(ask.toTypedArray(), REQ_LOCAL_NETWORK)
+            return
+        }
+        BoxFlasher.start(ctx, target)
+        refreshWireless()
+    }
+
+    private fun keepScreenOn(on: Boolean) {
+        if (on == wlKeepOn) return
+        wlKeepOn = on
+        val w = host.window
+        if (on) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    // --- карточка прошивальщика ---
+
+    private fun buildFlasher(root: LinearLayout, fl: FlView) {
+        val c = ctx
+        val stock = fl.target == BoxFlasher.Target.STOCK
+        val found = fl.boxName?.let { c.getString(R.string.fl_found, it) } ?: c.getString(R.string.fl_found_noname)
+        fun button(label: Int, main: Boolean, action: () -> Unit) {
+            val b = if (main) c.primaryButton(c.getString(label), heightDp = 60, sp = 17f) else c.outlineButton(c.getString(label), heightDp = 60, sp = 17f)
+            root.addView(b.apply { setOnClickListener { action(); refreshWireless() } }, lp(MATCH, c.dp(60)))
+        }
+        fun cancel() = button(R.string.act_cancel, false) { BoxFlasher.cancel() }
+        fun failCard(title: Int, sub: Int) = root.addView(flCard(R.color.warn, c.getString(title), c.getString(sub)), lp(MATCH, WRAP))
+        when (fl.step) {
+            BoxFlasher.Step.DOWNLOAD, BoxFlasher.Step.JOIN -> {
+                val dl = fl.step == BoxFlasher.Step.DOWNLOAD
+                root.addView(flCard(R.color.pri, c.getString(R.string.fl_t_search), c.getString(R.string.fl_t_search_sub)).apply {
+                    addView(c.vbox(4).apply {
+                        addView(stepRowOf(c.getString(R.string.fl_st_downloaded), if (dl) WlStepState.ACTIVE else WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_join), if (dl) WlStepState.WAIT else WlStepState.ACTIVE, null))
+                    })
+                }, lp(MATCH, WRAP))
+                cancel()
+            }
+            BoxFlasher.Step.CONFIRM -> {
+                root.addView(okRow(found), lp(MATCH, WRAP))
+                root.addView(
+                    flCard(
+                        R.color.pri,
+                        c.getString(if (stock) R.string.fl_t_confirm_stock else R.string.fl_t_confirm),
+                        c.getString(if (stock) R.string.fl_confirm_stock_sub else R.string.fl_confirm_sub),
+                    ),
+                    lp(MATCH, WRAP),
+                )
+                button(if (stock) R.string.fl_btn_restore else R.string.fl_btn_flash, true) { BoxFlasher.confirm() }
+                cancel()
+            }
+            BoxFlasher.Step.UPLOAD, BoxFlasher.Step.INSTALL, BoxFlasher.Step.REBOOT -> {
+                val up = fl.step == BoxFlasher.Step.UPLOAD
+                val inst = fl.step == BoxFlasher.Step.INSTALL
+                root.addView(okRow(found), lp(MATCH, WRAP))
+                root.addView(flCard(R.color.pri, c.getString(R.string.fl_t_flashing), c.getString(R.string.fl_flashing_sub)).apply {
+                    addView(c.hbox().apply {
+                        background = c.shape(c.clr(R.color.surf2), 4)
+                        weightSum = 100f
+                        addView(View(c).apply { background = c.shape(c.clr(R.color.pri), 4) }, lp(0, c.dp(8), fl.progress.toFloat()))
+                        addView(View(c), lp(0, c.dp(8), (100 - fl.progress).toFloat()))
+                    }, lp(MATCH, c.dp(8)))
+                    addView(c.vbox(4).apply {
+                        addView(stepRowOf(c.getString(R.string.fl_st_downloaded), WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_upload, fl.progress), if (up) WlStepState.ACTIVE else WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_install), if (up) WlStepState.WAIT else if (inst) WlStepState.ACTIVE else WlStepState.DONE, null))
+                        addView(stepRowOf(c.getString(R.string.fl_st_reboot), if (up || inst) WlStepState.WAIT else WlStepState.ACTIVE, null))
+                    })
+                }, lp(MATCH, WRAP))
+            }
+            BoxFlasher.Step.FAIL_UPLOAD -> {
+                failCard(R.string.fl_t_fail_upload, R.string.fl_fail_upload_sub)
+                button(R.string.fl_btn_retry, true) { BoxFlasher.retry() }
+                cancel()
+            }
+            BoxFlasher.Step.FAIL_NET -> {
+                failCard(R.string.fl_t_fail_net, R.string.fl_fail_net_sub)
+                button(R.string.fl_btn_retry, true) { BoxFlasher.retry() }
+                cancel()
+            }
+            BoxFlasher.Step.WRONG -> {
+                root.addView(flCard(R.color.warn, c.getString(R.string.fl_t_wrong), c.getString(R.string.fl_wrong_sub)).apply {
+                    addView(wrongTable(fl))
+                }, lp(MATCH, WRAP))
+                button(R.string.fl_btn_close, false) { BoxFlasher.reset() }
+            }
+            BoxFlasher.Step.LOST -> {
+                failCard(R.string.fl_t_lost, R.string.fl_lost_sub)
+                button(R.string.fl_btn_recheck, true) { BoxFlasher.recheck() }
+                cancel()
+            }
+            BoxFlasher.Step.IDLE, BoxFlasher.Step.DONE -> {}
+        }
+    }
+
+    /** Карточка прошивальщика: точка и заголовок, подсказка; ступеньки и прочее дописывает вызывающий. */
+    private fun flCard(dot: Int, title: String, sub: String): LinearLayout {
+        val c = ctx
+        return c.vbox(14).apply {
+            background = wlCard()
+            pad(c, 16, 16, 16, 16)
+            addView(c.vbox(4).apply {
+                addView(c.hbox(12).apply {
+                    addView(View(c).apply { background = c.oval(c.clr(dot)) }, LinearLayout.LayoutParams(c.dp(12), c.dp(12)))
+                    addView(c.text(title, 20f, 600))
+                })
+                addView(c.text(sub, 14f, 400, c.clr(R.color.on2)))
+            })
+        }
+    }
+
+    /** «Нужен / Этот бокс» по строкам Чип, Прошивка, Версия, Wi-Fi. Пустое - «не отвечает». */
+    private fun wrongTable(fl: FlView): View {
+        val c = ctx
+        val w = fl.wrong.orEmpty()
+        val none = c.getString(R.string.fl_no_answer)
+        fun row(label: String, need: String, have: String?, check: Boolean, header: Boolean = false) = c.hbox(8).apply {
+            minimumHeight = c.dp(32)
+            val bad = check && !need.equals(have, true)
+            val col = if (header) R.color.on2 else R.color.on
+            addView(c.text(label, 14f, 500, c.clr(R.color.on2)), lp(0, WRAP, 0.8f))
+            addView(c.text(need, 14f, if (header) 500 else 600, c.clr(col)), lp(0, WRAP, 1f))
+            addView(c.text(if (header) have.orEmpty() else have?.takeIf { it.isNotEmpty() } ?: none, 14f, if (header) 500 else 600, c.clr(if (bad || (!header && have.isNullOrEmpty())) R.color.warn else col)), lp(0, WRAP, 1.2f))
+        }
+        return c.vbox(2).apply {
+            addView(row("", c.getString(R.string.fl_col_need), c.getString(R.string.fl_col_this), false, header = true))
+            addView(row(c.getString(R.string.fl_row_chip), "AK3918AN", w["platform"], true))
+            addView(row(c.getString(R.string.fl_row_fw), "Suding", w["custom"], true))
+            addView(row(c.getString(R.string.fl_row_ver), "—", w["system_version"], false))
+            addView(row(c.getString(R.string.fl_row_wifi), "—", fl.boxName, false))
+        }
+    }
+
     private fun startBoxService() {
         ctx.startForegroundService(Intent(ctx, BridgeService::class.java).setAction(BridgeService.ACTION_BOX))
     }
 
     private companion object {
+        /** Лот бокса на AliExpress, проверенный в Vezel (AK3918AN, прошивка suding). */
+        const val BOX_BUY_URL = "https://ali.click/49vws1a"
         /** Тот же код, что MainActivity.REQ_LOCAL_NETWORK: результат попадает в её лог. */
         const val REQ_LOCAL_NETWORK = 37
         /** BLUETOOTH_CONNECT перед выбором машины (38 занят диалогом CDM, CarPairing.REQ_CAR_PAIR). */
@@ -1134,18 +1402,34 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun buildMode() {
         val c = ctx
-        body.addView(c.sectionTitle(c.getString(R.string.bm_title)))
+        fun top() = lp(MATCH, WRAP).margins(c, 0, 10, 0, 0)
         if (!BridgeMode.desktopSupported(Build.VERSION.SDK_INT)) {
             // ниже Android 13 режим DESKTOP недоступен и трактуется как Android Auto
+            body.addView(c.sectionTitle(c.getString(R.string.bm_title)))
             body.addView(c.text(c.getString(R.string.bm_need_13), 16f, 600, c.clr(R.color.warn)), lp(WRAP, WRAP).margins(c, 8, 4, 8, 0))
             note(c.getString(R.string.bm_aa_note))
+            aaBox = buildAppsBox().also { body.addView(it, top()) }
+            addHideFromRecents()
             return
         }
         val seg = Segmented(c, listOf(c.getString(R.string.bm_aa), c.getString(R.string.bm_own_launcher)), 15f) { setBridgeMode(BridgeMode.values()[it]) }
         modeSeg = seg
         body.addView(seg.view, lp(MATCH, WRAP))
-        actHost = c.vbox(8).also { body.addView(it, lp(MATCH, WRAP)) }
+        actHost = c.vbox(16).also { body.addView(it, top()) }
+        aaBox = buildAppsBox().also { body.addView(it, top()) }
+        addHideFromRecents()
         refreshMode()
+    }
+
+    /** «Скрыть Headswap из Недавних» — в обоих режимах (Егор 30.11: для AA тоже актуально). */
+    private fun addHideFromRecents() {
+        val c = ctx
+        val dex = DexPrefs(c)
+        body.addView(ToggleRow(c, c.getString(R.string.bm_hide_recents_title), c.getString(R.string.bm_hide_recents_sub), dex.hideFromRecents) {
+            dex.hideFromRecents = it
+            AppLog.i("настройка: скрыть из Недавних -> $it")
+            host.applyHideFromRecents()
+        }.view, lp(MATCH, WRAP).margins(c, 0, 16, 0, 0))
     }
 
     private fun setBridgeMode(m: BridgeMode) {
@@ -1163,6 +1447,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val desktop = aa.bridgeMode == BridgeMode.DESKTOP
         seg.setSelected(if (desktop) 1 else 0)
         refreshUsbAudio()
+        aaBox?.visibility = if (desktop) View.GONE else View.VISIBLE
         val box = actHost ?: return
         if (!desktop) {
             box.visibility = View.GONE
@@ -1170,28 +1455,48 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         box.visibility = View.VISIBLE
         if (box.childCount == 0) buildActivation(box)      // токен создаётся только когда блок впервые понадобился
+        refreshActBanner()
+        refreshPhoneCardPermissions()      // разрешения могли выдать в системных настройках
         phoneActivation?.refresh()
     }
 
-    /** Блок раздела «Режим» для своего лаунчера: выбор лаунчера, под ним разрешения карточки «Телефон» (только у Headswap), активация. */
+    /** Плашка статуса сверху «Своего лаунчера»: «доступ потерян» показываем как «не активирован». */
+    private fun refreshActBanner() {
+        val c = ctx
+        val on = DelegatedDesktopAccess.status(c) == DelegatedDesktopAccess.Status.READY
+        if (actBanner?.tag == on) return
+        actBanner?.tag = on
+        val fg = c.clr(if (on) R.color.ok else R.color.warn)
+        actBanner?.background = c.shape(c.clr(if (on) R.color.okc else R.color.warnc), 16)
+        actBannerIcon?.setImageResource(if (on) R.drawable.ic_check else R.drawable.ic_alert_circle)
+        actBannerIcon?.imageTintList = ColorStateList.valueOf(fg)
+        actBannerText?.text = c.getString(if (on) R.string.bm_banner_on else R.string.bm_banner_off)
+        actBannerText?.setTextColor(fg)
+    }
+
+    /** Блок раздела «Режим» для своего лаунчера: статус, выбор лаунчера, разрешения звонков (только у Headswap), активация. */
     private fun buildActivation(box: LinearLayout) {
         val c = ctx
-        // карточка «Телефон» есть только у нашего лаунчера: журнал вызовов, контакты, звонок и ответ с экрана ГУ
-        val permBox = c.vbox().apply { visibility = View.GONE }
-        buildDesktopLauncher(box) { ownLauncher -> permBox.visibility = if (ownLauncher) View.VISIBLE else View.GONE }
-        permBox.addView(c.tonalButton(c.getString(R.string.l_perm_button)).apply {
-            setOnClickListener { requestPhoneCardPermissions() }
-        }, c.lpDp(MATCH, 52).margins(c, 0, 12, 0, 0))
-        phoneCardNote = c.text(c.getString(R.string.l_perm_summary), 13f, 400, c.clr(R.color.on2))
-            .also { permBox.addView(it, lp(WRAP, WRAP).margins(c, 8, 2, 8, 0)) }
-        box.addView(permBox, lp(MATCH, WRAP))
+        val icon = c.icon(R.drawable.ic_alert_circle, 22, c.clr(R.color.warn))
+        val label = c.text("", 16f, 600)
+        actBannerIcon = icon
+        actBannerText = label
+        actBanner = c.hbox(12).apply {
+            minimumHeight = c.dp(56)
+            pad(c, 16, 0, 16, 0)
+            addView(icon)
+            addView(label, lp(0, WRAP, 1f))
+        }.also { box.addView(it, lp(MATCH, WRAP)) }
+        refreshActBanner()
+        // журнал вызовов, контакты, звонок и ответ с экрана ГУ есть только у нашего лаунчера; строку создаём до списка: он зовёт колбэк сразу
+        val permRow = phoneCardRow().also { phoneCardRow = it }
+        buildDesktopLauncher(box) { ownLauncher ->
+            ownLauncherSelected = ownLauncher
+            refreshPhoneCardPermissions()
+        }
+        box.addView(permRow, lp(MATCH, WRAP))
         phoneActivation = PhoneActivationBlock(host).also { box.addView(it.view, lp(MATCH, WRAP)) }
         val dex = DexPrefs(c)
-        box.addView(ToggleRow(c, c.getString(R.string.bm_hide_recents_title), c.getString(R.string.bm_hide_recents_sub), dex.hideFromRecents) {
-            dex.hideFromRecents = it
-            AppLog.i("настройка: скрыть из Недавних -> $it")
-            host.applyHideFromRecents()
-        }.view, lp(MATCH, WRAP).margins(c, 0, 12, 0, 0))
         box.addView(ToggleRow(c, c.getString(R.string.bm_auto_react_title), c.getString(R.string.bm_auto_react_sub), dex.autoReactivate) {
             dex.autoReactivate = it
             AppLog.i("настройка: восстанавливать активацию -> $it")
@@ -1257,9 +1562,30 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         host.requestPermissions(ask.toTypedArray(), REQ_PHONE_CARD)
     }
 
+    /** Строка «Звонки и контакты» нужна, пока выбран Headswap и что-то не разрешено; иначе её нет совсем. */
     private fun refreshPhoneCardPermissions() {
-        val granted = missingPhoneCardPermissions().isEmpty()
-        phoneCardNote?.text = ctx.getString(if (granted) R.string.l_perm_granted else R.string.l_perm_summary)
+        phoneCardRow?.visibility = if (ownLauncherSelected && missingPhoneCardPermissions().isNotEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun phoneCardRow(): View {
+        val c = ctx
+        return c.hbox(14).apply {
+            minimumHeight = c.dp(72)
+            pad(c, 16, 12, 12, 12)
+            background = c.shape(c.clr(R.color.surf), 16)
+            val tile = FrameLayout(c).apply {
+                background = c.shape(c.clr(R.color.surf2), 12)
+                addView(c.icon(R.drawable.ic_phone, 20, c.clr(R.color.acc)), FrameLayout.LayoutParams(c.dp(20), c.dp(20), Gravity.CENTER))
+            }
+            addView(tile, c.lpDp(c.dp(40), 40))
+            addView(c.vbox(2).apply {
+                addView(c.text(c.getString(R.string.l_perm_title), 16f, 500))
+                addView(c.text(c.getString(R.string.l_perm_sub), 13f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(17) })
+            }, lp(0, WRAP, 1f))
+            addView(c.primaryButton(c.getString(R.string.l_perm_allow), heightDp = 40, sp = 15f).apply {
+                setOnClickListener { requestPhoneCardPermissions() }
+            }, c.lpDp(WRAP, 40))
+        }
     }
 
     // --- язык и тема ---
@@ -1507,6 +1833,15 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             }, lp(MATCH, WRAP))
             for (m in modes) list.addView(resRow(m, m == selected), lp(MATCH, WRAP).margins(c, 6, 0, 6, 0))
         }
+        resPopup = openDropdown(anchor, resChevron, list) { resPopup = null }
+    }
+
+    /**
+     * Выпадающий список под полем шириной поля: рамка pri и шеврон вверх, пока открыт; не влезает по высоте - прокрутка.
+     * Общее для «Разрешения видео», «Частоты музыки» и «Марки автомобиля».
+     */
+    private fun openDropdown(anchor: View, chevron: View?, list: View, onClosed: () -> Unit): PopupWindow {
+        val c = ctx
         val content = c.vbox().apply {
             background = c.shape(c.clr(R.color.surf2), 16)
             clipToOutline = true
@@ -1526,13 +1861,13 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             elevation = c.dp(8).toFloat()
             isOutsideTouchable = true
             setOnDismissListener {
-                resPopup = null
-                setResFieldOpen(false)
+                onClosed()
+                setFieldOpen(anchor, chevron, false)
             }
         }
-        resPopup = pw
-        setResFieldOpen(true)
+        setFieldOpen(anchor, chevron, true)
         pw.showAsDropDown(anchor, 0, gap)
+        return pw
     }
 
     /** Строка списка: разрешение и пропорция слева, машины или описание справа; недоступная в режиме - затемнена и не нажимается. */
@@ -1719,7 +2054,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshNavChannel()
 
         body.addView(c.sectionTitle(c.getString(R.string.set_music_rate)))
-        body.addView(musicRateField(), lp(MATCH, WRAP))
+        body.addView(musicRateField().view, lp(MATCH, WRAP))
         note(c.getString(R.string.set_music_rate_note))
         refreshMusicRate()
 
@@ -1805,69 +2140,72 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     private fun refreshMusicRate() {
-        musicValue?.text = ctx.getString(aa.musicRate.titleRes)
+        musicPick?.value?.text = ctx.getString(aa.musicRate.titleRes)
     }
 
-    /** Поле «Частота музыки»: текущее значение, по нажатию - выпадающий список под полем (как у разрешения видео). */
-    private fun musicRateField(): View {
-        val c = ctx
+    /**
+     * Поле-выпадашка: значение и шеврон, по нажатию список под полем шириной поля (выбранная строка отмечена, как у
+     * разрешения видео). Общее для «Частоты музыки» и «Марки автомобиля».
+     */
+    private inner class PickField(
+        desc: String,
+        private val labels: () -> List<String>,
+        private val selected: () -> Int,
+        private val onPick: (Int) -> Unit,
+    ) {
+        private val c = ctx
         val value = c.text("", 17f, 500)
-        val chevron = c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2))
-        musicValue = value
-        musicChevron = chevron
-        val field = c.hbox(12).apply {
+        private val chevron = c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2))
+        private var popup: PopupWindow? = null
+        val view: LinearLayout = c.hbox(12).apply {
             minimumHeight = c.dp(60)
             pad(c, 16, 12, 14, 12)
             isClickable = true
             isFocusable = true
-            contentDescription = c.getString(R.string.set_music_rate)
+            contentDescription = desc
             addView(value, lp(0, WRAP, 1f))
             addView(chevron)
-            setOnClickListener { showMusicRatePopup() }
+            setOnClickListener { show() }
         }
-        musicField = field
-        setFieldOpen(field, chevron, false)
-        return field
+
+        init {
+            setFieldOpen(view, chevron, false)
+        }
+
+        fun dismiss() {
+            popup?.dismiss()
+        }
+
+        private fun show() {
+            if (popup != null) return
+            val list = c.vbox().apply { pad(c, 6, 6, 6, 6) }
+            val sel = selected()
+            for ((i, label) in labels().withIndex()) {
+                val on = i == sel
+                val fg = c.clr(if (on) R.color.onpric else R.color.on)
+                list.addView(c.hbox(12).apply {
+                    minimumHeight = c.dp(56)
+                    pad(c, 10, 8, 10, 8)
+                    background = c.rippleBg(if (on) c.shape(c.clr(R.color.pric), 12) else null, 12)
+                    isClickable = true
+                    addView(c.text(label, 16f, 600, fg), lp(0, WRAP, 1f))
+                    if (on) addView(c.icon(R.drawable.ic_check, 20, fg))
+                    setOnClickListener {
+                        popup?.dismiss()
+                        onPick(i)
+                    }
+                }, lp(MATCH, WRAP))
+            }
+            popup = openDropdown(view, chevron, list) { popup = null }
+        }
     }
 
-    private fun showMusicRatePopup() {
-        val anchor = musicField ?: return
-        if (musicPopup != null) return
-        val c = ctx
-        val list = c.vbox().apply { pad(c, 6, 6, 6, 6) }
-        for (r in MusicRate.values()) {
-            val selected = r == aa.musicRate
-            val fg = c.clr(if (selected) R.color.onpric else R.color.on)
-            list.addView(c.hbox(12).apply {
-                minimumHeight = c.dp(56)
-                pad(c, 10, 8, 10, 8)
-                background = c.rippleBg(if (selected) c.shape(c.clr(R.color.pric), 12) else null, 12)
-                isClickable = true
-                addView(c.text(c.getString(r.titleRes), 16f, 600, fg), lp(0, WRAP, 1f))
-                if (selected) addView(c.icon(R.drawable.ic_check, 20, fg))
-                setOnClickListener {
-                    musicPopup?.dismiss()
-                    setMusicRate(r)
-                }
-            }, lp(MATCH, WRAP))
-        }
-        val content = c.vbox().apply {
-            background = c.shape(c.clr(R.color.surf2), 16)
-            clipToOutline = true
-            addView(list)
-        }
-        val pw = PopupWindow(content, anchor.width, WRAP, true).apply {
-            setBackgroundDrawable(c.shape(c.clr(R.color.surf2), 16))
-            elevation = c.dp(8).toFloat()
-            isOutsideTouchable = true
-            setOnDismissListener {
-                musicPopup = null
-                setFieldOpen(musicField, musicChevron, false)
-            }
-        }
-        musicPopup = pw
-        setFieldOpen(anchor, musicChevron, true)
-        pw.showAsDropDown(anchor, 0, c.dp(6))
+    /** Поле «Частота музыки». */
+    private fun musicRateField(): PickField {
+        val rates = MusicRate.values()
+        return PickField(ctx.getString(R.string.set_music_rate), { rates.map { ctx.getString(it.titleRes) } }, { rates.indexOf(aa.musicRate) }) {
+            setMusicRate(rates[it])
+        }.also { musicPick = it }
     }
 
     private fun setNavChannel(m: NavChannel) {
@@ -2028,177 +2366,113 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         usbNote.visibility = if (aa.usbAudio) View.GONE else View.VISIBLE
     }
 
-    // --- головное устройство ---
+    // --- марка автомобиля (на экране «Режим», в режиме Android Auto) ---
 
-    private fun buildHeadunit() {
+    /** Заголовок, поле-выпадашка «Марка автомобиля» и короткая подпись под ним. */
+    private fun carMakeBlock(): View {
         val c = ctx
-        body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
-        body.addView(certCard())
-        body.addView(c.sectionTitle(c.getString(R.string.set_car_make)))
-        val value = c.text("", 13f, 400, c.clr(R.color.on2))
-        makeValue = value
-        val row = c.hbox(14).apply {
-            pad(c, 16, 0, 16, 0)
-            background = c.rippleBg(null, 0)
-            isClickable = true
-            setOnClickListener { pickCarMake() }
-            addView(c.icon(R.drawable.ic_car, 22, c.clr(R.color.on2)))
-            addView(c.text(c.getString(R.string.set_car_make), 16f, 500), lp(0, WRAP, 1f))
-            addView(value)
-            addView(c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2)))
-            layoutParams = c.lpDp(MATCH, 56)
+        // «Без марки» (null) первой, остальные по алфавиту; сохраняется ключ марки (CAR_MAKES), не подпись
+        val makes = listOf<String?>(null) + CAR_MAKES.sorted()
+        val pick = PickField(c.getString(R.string.set_car_make), { makes.map { it ?: c.getString(R.string.set_car_make_default) } }, { makes.indexOf(aa.carMake) }) {
+            aa.carMake = makes[it]
+            refreshCarMake()
         }
-        body.addView(c.card().apply { addView(row) }, lp(MATCH, WRAP))
-        note(c.getString(R.string.set_car_make_note))
+        makePick = pick
         refreshCarMake()
-    }
-
-    private fun pickCarMake() {
-        val makes = listOf<String?>(null) + CAR_MAKES
-        val labels = makes.map { it ?: ctx.getString(R.string.set_car_make_default) }.toTypedArray()
-        AlertDialog.Builder(ctx, R.style.Theme_Headswap_Dialog)
-            .setTitle(R.string.set_car_make)
-            .setSingleChoiceItems(labels, makes.indexOf(aa.carMake)) { d, i ->
-                aa.carMake = makes[i]
-                refreshCarMake()
-                d.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        return c.vbox(6).apply {
+            addView(c.sectionTitle(c.getString(R.string.set_car_make)))
+            addView(pick.view, lp(MATCH, WRAP))
+            addView(c.text(c.getString(R.string.set_car_make_sub), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 0, 8, 0))
+        }
     }
 
     private fun refreshCarMake() {
-        makeValue?.text = aa.carMake ?: ctx.getString(R.string.set_car_make_default_short)
+        makePick?.value?.text = aa.carMake ?: ctx.getString(R.string.set_car_make_default)
     }
 
-    private fun certCard(): View {
+    // --- приложения для просмотра видео (на экране «Режим», в режиме Android Auto) ---
+
+    /** Заголовок, предупреждение про стоянку, карточка приложений и подсказка «не отображается в АА». */
+    private fun buildAppsBox(): LinearLayout {
         val c = ctx
-        val card = c.vbox(8).apply {
-            background = c.shape(c.clr(R.color.surf), 20)
-            pad(c, 12, 12, 12, 12)
-        }
-        val sets = listOf("jvc", "hur")
-        val seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
-            aa.certSet = sets[it]
-            certSeg?.setSelected(it)
-        }
-        certSeg = seg
-        seg.setSelected(sets.indexOf(aa.certSet))
-        card.addView(seg.view, lp(MATCH, WRAP))
-        card.addView(c.text(c.getString(R.string.set_cert_hint), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
-        return card
-    }
-
-    // --- приложения для магнитолы ---
-
-    private fun buildApps() {
-        val c = ctx
-        body.addView(
-            c.hbox(12).apply {
-                background = c.shape(c.clr(R.color.warnc), 16)
-                pad(c, 14, 12, 14, 12)
-                addView(c.icon(R.drawable.ic_alert, 22, c.clr(R.color.warn)))
-                addView(c.text(c.getString(R.string.apps_warn_banner), 14f, 500).apply { lineHeight = c.dp(20) }, lp(0, WRAP, 1f))
-            },
-            lp(MATCH, WRAP).margins(c, 0, 8, 0, 0),
-        )
-
-        appsHost = c.vbox(6).also { body.addView(it, lp(MATCH, WRAP)) }
-
-        body.addView(c.sectionTitle(c.getString(R.string.apps_hint_title)))
-        note(c.getString(R.string.apps_hint_text))
-        refreshApps()
-    }
-
-    private fun appButton(label: String, onClick: () -> Unit): TextView {
-        val c = ctx
-        return c.text(label, 15f, 600, c.clr(R.color.acc)).apply {
-            gravity = Gravity.CENTER
-            pad(c, 14, 0, 14, 0)
-            background = c.rippleBg(null, 20)
-            isClickable = true
-            setOnClickListener { onClick() }
-        }
-    }
-
-    /** Найденное на телефоне: иконка и имя самого приложения, описание из каталога (если есть), подпись про «Неизвестные источники». */
-    private fun installedAppRow(pkg: String, label: CharSequence, icon: Drawable?, catalog: HuApp?): View {
-        val c = ctx
-        val canOpen = HuApps.launchIntent(c, pkg) != null
-        return c.hbox(12).apply {
-            pad(c, 16, 12, 12, 12)
-            icon?.let { addView(ImageView(c).apply { setImageDrawable(it) }, c.lpDp(c.dp(24), 24)) }
-            addView(c.vbox(4).apply {
-                addView(c.text(label, 17f, 500))
-                catalog?.let { addView(c.text(c.getString(it.descRes), 14f, 400, c.clr(R.color.on2))) }
-                if (catalog != null && HuApps.status(c, catalog).unsupported) {
-                    addView(c.text(c.getString(R.string.apps_unsupported), 13f, 400, c.clr(R.color.warn)))
-                }
-            }, lp(0, WRAP, 1f))
-            if (canOpen) addView(appButton(c.getString(R.string.apps_open)) { HuApps.open(c, pkg) }, c.lpDp(WRAP, 44))
-        }
-    }
-
-    /** Запись каталога, которой на телефоне нет: описание, требование, «Скачать». */
-    private fun recommendedAppRow(app: HuApp): View {
-        val c = ctx
-        val unsupported = HuApps.status(c, app).unsupported
-        return c.vbox(6).apply {
-            pad(c, 16, 12, 12, 8)
-            addView(c.text(app.name, 17f, 500))
-            addView(c.text(c.getString(app.descRes), 14f, 400, c.clr(R.color.on2)))
-            app.reqRes?.let { addView(c.text(c.getString(it), 13f, 400, c.clr(R.color.on2))) }
-            if (unsupported) {
-                addView(c.text(c.getString(R.string.apps_unsupported), 13f, 400, c.clr(R.color.warn)))
-            } else {
-                addView(c.hbox(4).apply {
-                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                    addView(appButton(c.getString(R.string.apps_download)) { HuApps.download(c, app) }, c.lpDp(WRAP, 44))
+        val box = c.vbox(16)
+        box.addView(carMakeBlock())
+        box.addView(c.sectionTitle(c.getString(R.string.apps_title)))
+        box.addView(c.hbox(8).apply {
+            addView(c.icon(R.drawable.ic_alert, 18, c.clr(R.color.warn)))
+            addView(c.text(c.getString(R.string.apps_warn_banner), 14f, 400, c.clr(R.color.warn)).apply { lineHeight = c.dp(20) }, lp(0, WRAP, 1f))
+        }, lp(MATCH, WRAP).margins(c, 4, 0, 4, 0))
+        appsHost = c.card().also { box.addView(it, lp(MATCH, WRAP)) }
+        box.addView(c.vbox(10).apply {
+            addView(c.text(c.getString(R.string.apps_hint_title), 15f, 600))
+            for ((i, res) in listOf(R.string.apps_hint_step1, R.string.apps_hint_step2).withIndex()) {
+                addView(c.hbox(12).apply {
+                    addView(FrameLayout(c).apply {
+                        background = c.oval(c.clr(R.color.surf2))
+                        addView(c.text("${i + 1}", 13f, 600, c.clr(R.color.acc)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+                    }, c.lpDp(c.dp(24), 24))
+                    addView(c.text(c.getString(res), 14f, 400, c.clr(R.color.on2)), lp(0, WRAP, 1f))
                 }, lp(MATCH, WRAP))
+            }
+        }, lp(MATCH, WRAP).margins(c, 4, 0, 4, 0))
+        refreshApps()
+        return box
+    }
+
+    /**
+     * Строка списка: плитка с буквой, имя, описание (у каталожных, с требованием к Android; у чужих второй строки нет),
+     * справа «Открыть» (установлено) или «Скачать».
+     */
+    private fun appRow(name: CharSequence, pkg: String, app: HuApp?, installed: Boolean): View {
+        val c = ctx
+        val unsupported = !installed && app != null && HuApps.status(c, app).unsupported
+        val desc = app?.let { listOfNotNull(c.getString(it.descRes), it.reqRes?.let { r -> c.getString(r) }).joinToString(" · ") }
+        return c.hbox(16).apply {
+            minimumHeight = c.dp(72)
+            pad(c, 20, 0, 12, 0)
+            addView(FrameLayout(c).apply {
+                background = c.shape(c.clr(R.color.surf2), 12)
+                addView(c.text(name.take(1), 16f, 700, c.clr(R.color.acc)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+            }, c.lpDp(c.dp(40), 40))
+            addView(c.vbox(2).apply {
+                pad(c, 0, 12, 0, 12)
+                addView(c.text(name, 16f, 500))
+                if (desc != null) addView(c.text(desc, 13f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(17) })
+                if (unsupported) addView(c.text(c.getString(R.string.apps_unsupported), 13f, 400, c.clr(R.color.warn)))
+            }, lp(0, WRAP, 1f))
+            when {
+                installed -> if (HuApps.launchIntent(c, pkg) != null) {
+                    addView(c.containerButton(c.getString(R.string.apps_open), heightDp = 40, sp = 15f).apply {
+                        setOnClickListener { HuApps.open(c, pkg) }
+                    }, c.lpDp(WRAP, 40))
+                }
+                !unsupported && app != null -> addView(c.outlineButton(c.getString(R.string.apps_download), heightDp = 40, sp = 15f).apply {
+                    setOnClickListener { HuApps.download(c, app) }
+                }, c.lpDp(WRAP, 40))
             }
         }
     }
 
-    /** Поиск по PackageManager: зовётся при каждом возврате на экран (после браузера и установщика). */
+    /** Поиск по PackageManager: зовётся при каждом возврате на экран (после браузера и установщика). Сначала установленные, потом каталог. */
     private fun refreshApps() {
         val host = appsHost ?: return
         val c = ctx
         val pm = c.packageManager
         val sel = HuApps.detect(c)
         host.removeAllViews()
-
-        host.addView(c.sectionTitle(c.getString(R.string.apps_installed_title)))
-        val rows = sel.installed.mapNotNull { pkg ->
+        val rows = ArrayList<View>()
+        sel.installed.mapNotNull { pkg ->
             try {
-                val info = pm.getApplicationInfo(pkg, 0)
-                Triple(pkg, info.loadLabel(pm), info)
+                pkg to pm.getApplicationInfo(pkg, 0).loadLabel(pm)
             } catch (_: PackageManager.NameNotFoundException) {
                 null
             }
         }.sortedBy { it.second.toString().lowercase() }
-        if (rows.isEmpty()) {
-            host.addView(c.text(c.getString(R.string.apps_installed_empty), 14f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(20) })
-        } else {
-            // одна подпись на всю секцию: в списке только приложения не из Play
-            host.addView(c.text(c.getString(R.string.apps_installed_note), 13f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(18) },
-                lp(MATCH, WRAP).apply { bottomMargin = c.dp(8) })
-            val card = c.card()
-            for ((i, r) in rows.withIndex()) {
-                if (i > 0) card.addView(c.divider())
-                val icon = try { r.third.loadIcon(pm) } catch (_: Exception) { null }
-                card.addView(installedAppRow(r.first, r.second, icon, HuApps.CATALOG.firstOrNull { it.pkg == r.first }), lp(MATCH, WRAP))
-            }
-            host.addView(card, lp(MATCH, WRAP))
-        }
-
-        if (sel.recommended.isNotEmpty()) {
-            host.addView(c.sectionTitle(c.getString(R.string.apps_recommended_title)))
-            val card = c.card()
-            for ((i, app) in sel.recommended.withIndex()) {
-                if (i > 0) card.addView(c.divider())
-                card.addView(recommendedAppRow(app), lp(MATCH, WRAP))
-            }
-            host.addView(card, lp(MATCH, WRAP))
+            .forEach { (pkg, label) -> rows.add(appRow(label, pkg, HuApps.CATALOG.firstOrNull { it.pkg == pkg }, true)) }
+        sel.recommended.forEach { rows.add(appRow(it.name, it.pkg, it, false)) }
+        for ((i, row) in rows.withIndex()) {
+            if (i > 0) host.addView(c.divider().apply { layoutParams = lp(MATCH, c.dp(1)).margins(c, 76) })
+            host.addView(row, lp(MATCH, WRAP))
         }
     }
 

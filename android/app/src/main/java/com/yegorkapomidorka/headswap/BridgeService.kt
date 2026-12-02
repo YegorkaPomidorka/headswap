@@ -178,6 +178,8 @@ class BridgeService : Service() {
     /** Ожидание сознательно прерывается ради нового маяка в сети машины: ветка отказа в startTcp6 это не сдача. Только главная нить. */
     private var restartingForCarNet = false
     private val carNetTick = Runnable { requestCarNet() }
+    /** Отказы «сети машины нет» подряд в этом ожидании: пауза повтора по [CarNetPolicy.retryMs]. */
+    private var carNetFails = 0
     /** В этом ожидании ГУ прислала TARGET_INFO по Bluetooth: Wi-Fi Direct, сеть машины не нужна. Только главная нить. */
     private var p2pThisWait = false
     /** Wi-Fi Direct-машина (TARGET_INFO в этом ожидании или в профиле): сеть машины не запрашиваем, wifi-подсказку не показываем. */
@@ -257,6 +259,9 @@ class BridgeService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel_bridge), NotificationManager.IMPORTANCE_LOW))
         registerReceiver(detachReceiver, IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED), Context.RECEIVER_EXPORTED)
+        // звук не через Headswap: музыка на паузе, пока говорит помощник / навигатор в режиме VR (ADR 0077)
+        audioDiag.onSpeech = { on, nav -> host?.core?.onPhoneSpeech(on, nav) }
+        com.yegorkapomidorka.headswap.launcher.AliceVoice.onActive = { on -> host?.core?.assistantActive(on, "помощник рабочего стола") }
         audioDiag.start(this)
     }
 
@@ -362,7 +367,7 @@ class BridgeService : Service() {
                 // «Стоп» держится до следующей поездки; сам Стоп тоже считаем ACL-событием, иначе после долгой сессии (бокс рвёт BT) глушить нечем
                 wl.boxMuted = true
                 wl.boxSeenMs = System.currentTimeMillis()
-            }
+            } else wl.carMuted = true      // иначе каждый onResume с машиной на BT снова поднял бы ожидание (CarAutoStart.onOpen)
             val s = session
             if (s != null) {
                 s.close("остановлено пользователем")        // onSessionClosed увидит stopRequested: AA закрывается сразу
@@ -433,6 +438,7 @@ class BridgeService : Service() {
             wifiBMode = true
             autoStarted = false      // ручной запуск: уход машины по Bluetooth его не гасит
             stopRequested = false
+            WlModePrefs(this).carMuted = false
             beginWait()
             startWifiB()
             btProbe.start()      // после WLog.begin в startWifiB: t= в строках WL bt от начала попытки
@@ -722,6 +728,7 @@ class BridgeService : Service() {
     /** Новое ожидание по Wi-Fi (авто или ручное): сброс счётчиков и таймер подсказки про Bluetooth. */
     private fun beginWait() {
         waitSince = SystemClock.elapsedRealtime()
+        carNetFails = 0
         carBtNear = false
         p2pThisWait = false
         carSkipLogged = false
@@ -827,6 +834,7 @@ class BridgeService : Service() {
 
     private fun onCarNetAvailable(@Suppress("UNUSED_PARAMETER") network: Network) {
         markCarSeen()
+        carNetFails = 0      // после потери сети повтор снова с 5 с, не с 20
         if (wifiBMode && session == null && !stopRequested) CarLifeState.wlStage = WlStage.LINK      // телефон в сети машины
         restartForCarNet()
     }
@@ -847,6 +855,12 @@ class BridgeService : Service() {
     private fun onCarNetUnavailable(reason: String) {
         if (wifiDirectCar) return
         if (autoMode && !hintShown) showWifiHint()      // сети машины не будет: пусть человек подключит Wi-Fi сам
+        if (!wifiBMode || stopRequested || !linkWaiting || session != null) return
+        val ms = CarNetPolicy.retryMs(reason, CarWifi(this).proven, carNetFails) ?: return
+        carNetFails++
+        WLog.ev(WLog.LINK, "car-net-retry", "ms" to ms, "n" to carNetFails)
+        main.removeCallbacks(carNetTick)
+        main.postDelayed(carNetTick, ms)
     }
 
     private fun onCarNetLost() {
@@ -1388,6 +1402,7 @@ class BridgeService : Service() {
             core.micModeProvider = { MicMode.CAR }
             core.phoneMic = null
             core.usbAudioEnabled = false
+            core.audioViaHuProvider = { DesktopAudioState.running }   // звук рабочего стола к ГУ идёт захватом
             core.mapHomeKey = true
             core.desktopInputEnabled = true
             core.volumeSwipeProvider = { aaPrefs.volumeSwipe }
@@ -1765,6 +1780,8 @@ class BridgeService : Service() {
         stopBox("сервис уничтожен")
         btProbe.stop("сервис уничтожен")
         audioDiag.stop()
+        audioDiag.onSpeech = null
+        com.yegorkapomidorka.headswap.launcher.AliceVoice.onActive = null
         if (desktopUsed) {
             cancelDesktopRecovery()
             desktopAudioImpl?.close()

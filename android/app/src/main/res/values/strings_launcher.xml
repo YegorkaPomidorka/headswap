@@ -104,9 +104,10 @@
     <string name="l_set_apps_empty">The list is empty</string>
 
     <!-- Settings (phone UI): Mode / Desktop -->
-    <string name="l_perm_button">Allow phone and call access</string>
-    <string name="l_perm_summary">Calls, contacts and answering from the car display</string>
     <string name="l_perm_granted">All permissions granted</string>
+    <string name="l_perm_title">Calls and contacts</string>
+    <string name="l_perm_sub">Answer calls from the car screen</string>
+    <string name="l_perm_allow">Allow</string>
     <string name="l_home">Home</string>
     <string name="l_recents">Recents</string>
     <string name="l_recents_empty">No apps opened yet</string>
