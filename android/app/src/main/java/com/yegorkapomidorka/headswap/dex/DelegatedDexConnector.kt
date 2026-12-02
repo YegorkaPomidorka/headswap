@@ -320,8 +320,17 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
         if (DelegatedDesktopAccess.isReady(context)) text(R.string.desk_err_service_died)
         else text(R.string.desk_err_access_ended)
 
-    private fun failureKind(error: Throwable): DesktopFailure =
-        if (error is DeadObjectException || error.cause is DeadObjectException) DesktopFailure.HELPER_UNAVAILABLE else DesktopFailure.OTHER
+    private fun failureKind(error: Throwable): DesktopFailure = when {
+        error is DeadObjectException || error.cause is DeadObjectException -> DesktopFailure.HELPER_UNAVAILABLE
+        // h1598: хост VirtualDevice умер вместе с adbd; тип исключения через Binder не доходит, ищем текст
+        VdmHostRestart.isVivo(android.os.Build.MANUFACTURER) &&
+            (error.message?.contains(VdmHostLink.HOST_RESTARTING) == true ||
+                error.cause?.message?.contains(VdmHostLink.HOST_RESTARTING) == true) -> {
+            AppLog.i("DESKTOP: VDM-хост перезапускается, восстанавливаю стол", false)
+            DesktopFailure.VDM_HOST_RESTARTING
+        }
+        else -> DesktopFailure.OTHER
+    }
 
     private fun fail(message: String, reason: DesktopFailure = DesktopFailure.OTHER) {
         if (stopping.get() || !failureSignalled.compareAndSet(false, true)) return
