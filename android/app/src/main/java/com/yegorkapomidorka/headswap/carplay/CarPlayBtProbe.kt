@@ -22,14 +22,16 @@ object CarPlayBtProbe {
             val bonded = runCatching { adapter.bondedDevices.toList() }.getOrDefault(emptyList())
             val rows = bonded.map { d ->
                 val iap2 = runCatching { d.uuids?.any { it.uuid == CarPlayBluetooth.ACCESSORY_UUID } == true }.getOrDefault(false)
-                log("BTPROBE: bonded ${WLog.maskMac(d.address)} «${runCatching { d.name }.getOrNull()}» caff=$iap2")
-                BondedBt(d.address, iap2) to d
+                val cls = runCatching { d.bluetoothClass?.deviceClass }.getOrNull() ?: 0
+                val wearable = CarPlayBtPolicy.isWearableAudio(cls)
+                log("BTPROBE: bonded ${WLog.maskMac(d.address)} «${runCatching { d.name }.getOrNull()}» caff=$iap2 class=0x${cls.toString(16)} wearable=$wearable")
+                BondedBt(d.address, iap2, wearable) to d
             }
             val target = runCatching { DexPrefs(context).carPlayTargetMac }.getOrNull()
             val pick = CarPlayBtPolicy.candidates(rows.map { it.first }, target).firstOrNull()
                 ?: return@Thread log("BTPROBE: кандидатов нет")
             val device = rows.first { it.first == pick }.second
-            adapter.cancelDiscovery()
+            runCatching { adapter.cancelDiscovery() }   // без BLUETOOTH_SCAN на A12+ бросает SecurityException
             val socket: BluetoothSocket = runCatching { device.createRfcommSocketToServiceRecord(CarPlayBluetooth.ACCESSORY_UUID) }
                 .getOrElse { return@Thread log("BTPROBE: сокет не создан: ${it.message}") }
             // connect() блокирует до ~15 с; по таймеру закрываем сокет снаружи.

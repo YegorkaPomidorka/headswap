@@ -27,19 +27,27 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /** Устройство из bonded: `iap2` = в uuids есть …caff (кэш системы или после SDP-пробы). */
-data class BondedBt(val mac: String, val iap2: Boolean)
+data class BondedBt(val mac: String, val iap2: Boolean, val wearable: Boolean = false)
 
 /** Чистые части клиента: выбор кандидатов и троттлинг логов. Разбор cardeck Iap2BluetoothClient:286, :259. */
 object CarPlayBtPolicy {
     /**
      * Задана цель - только bonded с этим MAC (даже без …caff: пользователь указал явно). Иначе bonded с …caff,
-     * а если таких нет - все bonded (SDP-проба потом отсеет не-машины).
+     * а если таких нет - все bonded (SDP-проба потом отсеет не-машины). Наушники и колонки в автоподборе не берём:
+     * Sony WH-1000XM4 тоже держит …caff (проверено на телефоне Егора 02.12), а перед connect мы рвём у кандидата HFP/A2DP.
      */
     fun candidates(bonded: List<BondedBt>, targetMac: String?): List<BondedBt> {
         if (targetMac != null) return bonded.filter { it.mac.equals(targetMac, ignoreCase = true) }
-        val withService = bonded.filter { it.iap2 }
-        return withService.ifEmpty { bonded }
+        val cars = bonded.filterNot { it.wearable }
+        val withService = cars.filter { it.iap2 }
+        return withService.ifEmpty { cars }
     }
+
+    /** Класс устройства «наушники/гарнитура/колонка» (BluetoothClass.Device.AUDIO_VIDEO_*). */
+    fun isWearableAudio(deviceClass: Int): Boolean = deviceClass in WEARABLE_CLASSES
+
+    // HEADPHONES, WEARABLE_HEADSET, PORTABLE_AUDIO, LOUDSPEAKER, HIFI_AUDIO; машины - CAR_AUDIO 0x420 / HANDSFREE 0x408
+    private val WEARABLE_CLASSES = setOf(0x418, 0x404, 0x41C, 0x414, 0x428)
 }
 
 /** Пропускает не чаще раза в [intervalMs]; время передаёт вызывающий (SystemClock.uptimeMillis). */
@@ -131,7 +139,11 @@ class CarPlayBluetooth(
             val byMac = bonded.associateBy { it.address.uppercase() }
             val targetMac = target()
             val picked = CarPlayBtPolicy.candidates(
-                bonded.map { BondedBt(it.address, hasIap2(it)) },
+                bonded.map { d ->
+                    val wearable = CarPlayBtPolicy.isWearableAudio(runCatching { d.bluetoothClass?.deviceClass }.getOrNull() ?: 0)
+                    // наушники не трогаем даже SDP-пробой
+                    BondedBt(d.address, !wearable && hasIap2(d), wearable)
+                },
                 targetMac,
             )
             if (picked.isEmpty()) {
