@@ -14,6 +14,7 @@ import com.yegorkapomidorka.headswap.link.diag.WLog
 object CarPlayAuto {
     /** Тумблер «Для разработчиков». Выключение при выбранном CARPLAY: сервис стоп, режим NONE (через set - цель и автостарт тоже забываются). */
     fun setEnabled(ctx: Context, on: Boolean) {
+        WLog.ev(WLog.TRIGGER, "carplay-switch", "on" to on)
         if (!on) {
             CarPlayService.stop(ctx)
             val prefs = WlModePrefs(ctx)
@@ -25,6 +26,7 @@ object CarPlayAuto {
 
     /** Выбор «Найти автоматически» (mac = null) или конкретной магнитолы; включает ресивер ACL, если есть кого ждать. */
     fun saveTarget(ctx: Context, mac: String?, name: String?) {
+        WLog.ev(WLog.TRIGGER, "carplay-target", "dev" to WLog.maskMac(mac), "auto" to (mac == null))
         val p = DexPrefs(ctx)
         p.carPlayTargetMac = mac
         p.carPlayTargetName = name
@@ -40,6 +42,7 @@ object CarPlayAuto {
 
     /** «Забыть» и уход с CarPlay: остановить сервис, забыть цель, выключить автостарт (если он больше никому не нужен). */
     fun forget(ctx: Context) {
+        WLog.ev(WLog.TRIGGER, "carplay-forget")
         CarPlayService.stop(ctx)
         val p = DexPrefs(ctx)
         p.carPlayTargetMac = null

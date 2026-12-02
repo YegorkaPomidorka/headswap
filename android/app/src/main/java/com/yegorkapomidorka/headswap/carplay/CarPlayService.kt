@@ -234,6 +234,7 @@ class CarPlayService : Service() {
         /** startService, не foreground. Сервиса нет - поднимать ради стопа незачем, только сбрасываем показанную ошибку. */
         fun stop(ctx: Context) {
             if (!alive) {
+                AppLog.i("CARPLAY: стоп запрошен, сервис не запущен", false)
                 status = CarPlayStatus()
                 return
             }

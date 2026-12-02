@@ -9,6 +9,7 @@ import android.os.SystemClock
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.BridgeService
 import com.yegorkapomidorka.headswap.BuildConfig
+import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.link.diag.WLog
 
 /**
@@ -68,7 +69,11 @@ class CarAclReceiver : BroadcastReceiver() {
 
     /** CarPlay: ACL_CONNECTED запомненной магнитолы поднимает сервис. «Автоматически» цели не даёт: автостарта нет. Отбой - ничего. */
     private fun onCarPlay(context: Context, action: String, addr: String?) {
-        val target = CarPlayAuto.autoStartMac(context) ?: return
+        val target = CarPlayAuto.autoStartMac(context)
+        if (target == null) {
+            if (ignoreLog.tryAcquire()) WLog.ev(WLog.TRIGGER, "carplay-no-target", "auto" to DexPrefs(context).carPlayTargetAuto, "dev" to WLog.maskMac(addr))
+            return
+        }
         if (!CarMac.same(addr, target)) {
             if (ignoreLog.tryAcquire()) WLog.ev(WLog.TRIGGER, "ignore", "action" to action.substringAfterLast('.'), "mode" to "carplay")
             return
