@@ -79,6 +79,7 @@ import com.yegorkapomidorka.headswap.link.car.CarNetState
 import com.yegorkapomidorka.headswap.link.car.CarNetwork
 import com.yegorkapomidorka.headswap.link.car.CarProfile
 import com.yegorkapomidorka.headswap.link.car.CarWifi
+import com.yegorkapomidorka.headswap.carplay.CarPlayService
 import com.yegorkapomidorka.headswap.link.car.WlMode
 import com.yegorkapomidorka.headswap.link.car.WlModePrefs
 import com.yegorkapomidorka.headswap.link.car.WlPolicy
@@ -1313,6 +1314,12 @@ class BridgeService : Service() {
     /** Сессия в режиме DESKTOP (DelegatedDexConnector вместо AA): видео с виртуального дисплея, CarLife-звук по настройке. */
     private fun startDesktopSession(transport: CarTransport) {
         getSystemService(NotificationManager::class.java).cancel(DESKTOP_NOT_ACTIVATED_NOTIF_ID)
+        // кабель главнее: идущий CarPlay уходит до рабочего стола (общие DelegatedInputGateway.activeGateway и EmbeddedSessionRegistry).
+        // Остановка асинхронная (экран гасится до ~16 с); движки рабочего стола у них отдельные, а хвост CarPlay чужое не трогает.
+        if (CarPlayService.alive) {
+            AppLog.i("рабочий стол стартует при идущем CarPlay: останавливаю CarPlay")
+            CarPlayService.stop(this)
+        }
         desktopUsed = true
         val isUsb = transport.caps.kind == TransportCaps.USB_AOA.kind
         lastSessionWasUsb = isUsb      // физический USB телефона: свисток и debug-TCP сюда не входят

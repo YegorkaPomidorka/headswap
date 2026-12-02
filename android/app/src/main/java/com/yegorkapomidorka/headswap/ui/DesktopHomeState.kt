@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.res.Configuration
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
+import com.yegorkapomidorka.headswap.carplay.CarPlayService
+import com.yegorkapomidorka.headswap.carplay.CarPlayStatus
+import com.yegorkapomidorka.headswap.carplay.CarPlayStep
+import com.yegorkapomidorka.headswap.carplay.CarPlayText
+import com.yegorkapomidorka.headswap.link.car.WlMode
+import com.yegorkapomidorka.headswap.link.car.WlModePrefs
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioState
@@ -17,7 +23,7 @@ import java.util.Locale
 enum class DesktopPhase { ACTIVATE, WAITING, RECOVERING, ERROR, WORKING }
 
 /** Кнопки внизу экрана, сверху вниз. */
-enum class DesktopButton { ACTIVATE, STOP, DIAG }
+enum class DesktopButton { ACTIVATE, STOP, DIAG, CARPLAY_STOP, CARPLAY_RETRY }
 
 data class DesktopHomeState(
     val phase: DesktopPhase,
@@ -27,6 +33,15 @@ data class DesktopHomeState(
     val sub: UiText,
     val stages: List<Pair<UiText, Pair<StageState, UiText>>>,
     val buttons: List<DesktopButton>,
+)
+
+/** Режим CarPlay на главном: [target] - имя запомненной магнитолы (null - «автоматически»), остальное от [CarPlayService]. */
+class CarPlayHome(
+    val target: String?,
+    val status: CarPlayStatus,
+    /** «1280×720» согласованного потока; null - ещё нет. */
+    val videoRes: String? = null,
+    val audioOn: Boolean = false,
 )
 
 class DesktopInputs(
@@ -51,6 +66,8 @@ class DesktopInputs(
     val usbAudio: Boolean = false,
     /** Android 17 без «Отладки по USB»: экран машины будет гаснуть с телефоном (VdmDesktop.usbDebugMissing). */
     val needUsbDebug: Boolean = false,
+    /** Выбран способ CarPlay (WlMode.CARPLAY при включённом тумблере); null - обычный «Свой лаунчер». */
+    val carPlay: CarPlayHome? = null,
 )
 
 object DesktopHomeLogic {
@@ -79,6 +96,8 @@ object DesktopHomeLogic {
             ),
             listOf(DesktopButton.ACTIVATE),
         )
+        // кабельная сессия (bridgeRunning) побеждает и на экране; дальше только CarPlay
+        i.carPlay != null && !i.bridgeRunning -> carPlayState(i, i.carPlay)
         // настоящее восстановление error сбрасывает (BridgeService), а оборванное оставляет и его, и строку «(1/2)…»: тогда это ошибка
         i.error != null -> state(
             DesktopPhase.ERROR, Tone.ERR, HeroIcon.ALERT, UiText.res(R.string.home_desk_title_error), UiText.raw(i.error),
@@ -132,6 +151,51 @@ object DesktopHomeLogic {
         )
     }
 
+    /** CarPlay: ждёт (шаг IDLE/BT) - подключается (WIFI..DESKTOP) - работает (RUNNING, только по первому ушедшему кадру) - ошибка. */
+    private fun carPlayState(i: DesktopInputs, cp: CarPlayHome): DesktopHomeState {
+        val st = cp.status
+        val fault = st.fault
+        return when {
+            fault != null -> state(
+                DesktopPhase.ERROR, Tone.ERR, HeroIcon.ALERT, UiText.res(R.string.carplay_err_title), UiText.res(CarPlayText.fault(fault)),
+                listOf(
+                    StageState.DONE to ACTIVE, StageState.ERR to UiText.res(R.string.home_desk_st_error),
+                    StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
+                ),
+                listOf(DesktopButton.CARPLAY_RETRY),
+            )
+            st.step == CarPlayStep.RUNNING -> state(
+                DesktopPhase.WORKING, Tone.OK, HeroIcon.CARPLAY, UiText.res(R.string.home_title_ok),
+                UiText.res(R.string.home_desk_sub_ok, i.desktopName),
+                listOf(
+                    StageState.DONE to ACTIVE,
+                    StageState.DONE to UiText.res(R.string.carplay_stage_wifi),
+                    StageState.DONE to UiText.raw(i.desktopName),
+                    StageState.DONE to UiText.raw("⁦${cp.videoRes ?: i.videoRes}⁩"),
+                    if (cp.audioOn) StageState.DONE to UiText.raw("Wi-Fi") else StageState.PAUSE to UiText.res(R.string.home_stage_off),
+                ),
+                listOf(DesktopButton.CARPLAY_STOP),
+            )
+            st.step == CarPlayStep.IDLE || st.step == CarPlayStep.BT -> state(
+                DesktopPhase.WAITING, Tone.PRI, HeroIcon.CARPLAY, UiText.res(R.string.home_title_ready),
+                if (cp.target != null) UiText.res(R.string.carplay_home_waiting, cp.target) else UiText.res(R.string.carplay_home_waiting_auto),
+                listOf(
+                    StageState.DONE to ACTIVE, StageState.ACTIVE to UiText.res(R.string.carplay_stage_wait_bt),
+                    StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
+                ),
+                emptyList(),
+            )
+            else -> state(
+                DesktopPhase.WAITING, Tone.PRI, HeroIcon.CARPLAY, UiText.res(R.string.home_title_connecting), UiText.res(CarPlayText.step(st.step)),
+                listOf(
+                    StageState.DONE to ACTIVE, StageState.ACTIVE to UiText.res(R.string.home_stage_connecting),
+                    StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
+                ),
+                listOf(DesktopButton.CARPLAY_STOP),
+            )
+        }
+    }
+
     private fun state(
         phase: DesktopPhase, tone: Tone, icon: HeroIcon, title: UiText, sub: UiText,
         stages: List<Pair<StageState, UiText>>, buttons: List<DesktopButton>,
@@ -162,6 +226,15 @@ object DesktopHomeStatus {
             desktopName = desktopName(ctx),
             usbAudio = DesktopAudioState.running && DesktopAudioState.nonSilentBuffers > 0,
             needUsbDebug = VdmDesktop.usbDebugMissing(ctx),
+            carPlay = if (WlModePrefs(ctx).mode == WlMode.CARPLAY) carPlayHome(ctx) else null,
+        )
+    }
+
+    private fun carPlayHome(ctx: Context): CarPlayHome {
+        val p = DexPrefs(ctx)
+        return CarPlayHome(
+            target = p.carPlayTargetMac?.let { p.carPlayTargetName ?: it },
+            status = CarPlayService.status, videoRes = CarPlayService.videoLabel, audioOn = CarPlayService.audioOn,
         )
     }
 
