@@ -38,7 +38,6 @@ object PhoneAssistant {
         // закрывает сессию без ответа (лог Google «Main display is OFF», стенд 07.11). Его плашка остаётся на телефоне.
         val gemini = pkg == EmbeddedDisplayPolicy.GEMINI_PACKAGE
         val pullMs = if (gemini) 0L else PULL_MS
-        val maxMoves = 3
         if (displayId <= 0) { AppLog.i("ASSIST дочерний дисплей Алисы неизвестен"); return }
         if (ctx.checkSelfPermission(MANAGE_ACTIVITY_TASKS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             AppLog.i("ASSIST нет MANAGE_ACTIVITY_TASKS: если Яндекс уйдёт на телефон, в панель не вернётся (повторите активацию)")
@@ -64,21 +63,67 @@ object PhoneAssistant {
                 }
                 // не только с телефона: старая задача Яндекса после закрытия панели жила под лаунчером на дисплее
                 // рабочего стола, и Алиса уходила в неё (поездка 05.11, wm_task_moved на 491)
-                val found = if (!pulling) emptyList() else tasks.filter { t ->
-                    val d = FrameworkTaskIdentityReader.read(t)?.displayId
-                    t.topActivity?.packageName == pkg && (moved[t.taskId] ?: 0) < maxMoves && d != null && d != displayId
-                }
-                for (t in found) {
-                    moved[t.taskId] = (moved[t.taskId] ?: 0) + 1
-                    val ms = android.os.SystemClock.elapsedRealtime() - start
-                    val from = FrameworkTaskIdentityReader.read(t)?.displayId
-                    runCatching { moveTask(t.taskId, displayId) }
-                        .onSuccess { AppLog.i("ASSIST ${t.topActivity?.shortClassName} задача ${t.taskId} с дисплея $from -> дисплей $displayId через $ms мс") }
-                        .onFailure { AppLog.i("ASSIST перенос задачи ${t.taskId}: ${it.cause ?: it}") }
-                }
+                if (pulling) pull(tasks, pkg, displayId, null, moved, start, "ASSIST")
                 android.os.SystemClock.sleep(if (pulling) 40 else 250)
             }
         }, "assist-watch").apply { isDaemon = true; start() }
+    }
+
+    private const val APP_PULL_MS = 8000L
+    @Volatile private var appGen = 0
+
+    /**
+     * Слот app: приложение с заставкой на vivo A16 поднимает главную activity на дисплее стола поверх лаунчера, лаунчер
+     * встаёт на паузу и рейку не вернуть (h1635, ADR 0084). [APP_PULL_MS] после запуска переносим задачи [pkg] с дисплея
+     * стола [desktop] в окно ([child] - его дисплей, -1 - окно закрыто). С телефона и других дисплеев не тянем.
+     * Пока [state] (taskState слота) не 2, трижды пишем задачи пакета: новая от заставки или старая на столе.
+     * Следующий запуск слота заменяет прежний ловец. Главный процесс, свой поток, как [watch].
+     */
+    fun pullBackApp(ctx: Context, desktop: Int, pkg: String, child: () -> Int, state: () -> Int) {
+        if (desktop <= 0 || pkg == ctx.packageName) return
+        val gen = ++appGen
+        Thread({
+            val am = ctx.getSystemService(android.app.ActivityManager::class.java)
+            val start = android.os.SystemClock.elapsedRealtime()
+            val moved = HashMap<Int, Int>()
+            val diag = ArrayDeque(listOf(100L, 1000L, 3000L))
+            while (gen == appGen) {
+                val elapsed = android.os.SystemClock.elapsedRealtime() - start
+                val target = child()
+                if (elapsed >= APP_PULL_MS || target <= 0) break
+                @Suppress("DEPRECATION")
+                val tasks = runCatching { am.getRunningTasks(30) }.getOrDefault(emptyList())
+                if (diag.isNotEmpty() && elapsed >= diag.first()) {
+                    diag.removeFirst()
+                    if (state() != 2) logPkgTasks(tasks, pkg, elapsed)
+                }
+                pull(tasks, pkg, target, desktop, moved, start, "EMBED app: возврат $pkg")
+                android.os.SystemClock.sleep(40)
+            }
+        }, "app-pullback").apply { isDaemon = true; start() }
+    }
+
+    /** Задачи [pkg] (по верхней или базовой activity) со всех дисплеев: по ним видно, откуда взялось окно на столе. */
+    private fun logPkgTasks(tasks: List<android.app.ActivityManager.RunningTaskInfo>, pkg: String, ms: Long) {
+        val own = tasks.filter { it.topActivity?.packageName == pkg || it.baseActivity?.packageName == pkg }
+        if (own.isEmpty()) { AppLog.i("EMBED app: задач $pkg нет (+$ms мс, всего задач ${tasks.size})"); return }
+        for (t in own) {
+            AppLog.i("EMBED app: задача ${t.taskId} $pkg (+$ms мс) дисплей=${FrameworkTaskIdentityReader.read(t)?.displayId} " +
+                "base=${t.baseActivity?.shortClassName} top=${t.topActivity?.shortClassName} видна=${FrameworkTaskIdentityReader.isVisible(t)}")
+        }
+    }
+
+    /** Перенос задач [pkg] из [from] (null - откуда угодно) на [target], с логом каждого: [tag] - префикс строк. */
+    private fun pull(tasks: List<android.app.ActivityManager.RunningTaskInfo>, pkg: String, target: Int, from: Int?,
+        moved: HashMap<Int, Int>, start: Long, tag: String) {
+        val cands = tasks.map { TaskPullback.Cand(it.taskId, it.topActivity?.packageName, FrameworkTaskIdentityReader.read(it)?.displayId, it.topActivity?.shortClassName) }
+        for (c in TaskPullback.select(cands, pkg, target, from, moved)) {
+            moved[c.taskId] = (moved[c.taskId] ?: 0) + 1
+            val ms = android.os.SystemClock.elapsedRealtime() - start
+            runCatching { moveTask(c.taskId, target) }
+                .onSuccess { AppLog.i("$tag ${c.cls} задача ${c.taskId} с дисплея ${c.display} -> дисплей $target через $ms мс") }
+                .onFailure { AppLog.i("$tag перенос задачи ${c.taskId}: ${it.cause ?: it}") }
+        }
     }
 
     /**
