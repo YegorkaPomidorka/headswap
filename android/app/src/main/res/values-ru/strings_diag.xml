@@ -5,7 +5,6 @@
     <string name="diag_failed">Не удалось проанализировать лог.</string>
     <string name="diag_send">Отправить лог разработчикам</string>
     <string name="diag_privacy">Анализ выполняется на телефоне, лог никуда не отправляется</string>
-    <string name="diag_home_btn">Самодиагностика</string>
     <string name="diag_settings_item">Диагностика подключения</string>
 
     <string name="diag_lead_one">Нашли вероятную причину.</string>
@@ -51,4 +50,36 @@
     <string name="diag_act_onboarding">Пройти настройку заново</string>
     <string name="diag_act_update">Проверить обновление</string>
     <string name="diag_act_share_log">Отправить лог</string>
+
+    <string name="diag_act_about_phone">О телефоне</string>
+    <string name="diag_act_dev_options">Для разработчиков</string>
+    <string name="diag_act_open_url">Открыть</string>
+    <string name="help_btn_desc">Помощь</string>
+    <string name="help_known">Известное для вашей ГУ</string>
+    <string name="help_diag">Разобрать лог поездки</string>
+    <string name="help_faq">Частые вопросы</string>
+    <string name="known_title">Известное для вашей ГУ</string>
+    <string name="known_android">Android %s</string>
+    <string name="known_connected">подключались %s</string>
+    <string name="known_change">Изменить</string>
+    <string name="known_no_car">Машина ещё не определена</string>
+    <string name="known_no_car_sub">Подключитесь один раз — Headswap запомнит магнитолу</string>
+    <string name="known_pick_make">Выбрать марку</string>
+    <string name="known_matched_car">Совпало для вашей связки: %d</string>
+    <string name="known_matched_phone">Совпало для телефона: %d</string>
+    <string name="known_solved">· решено %d</string>
+    <string name="known_cat_phone">Особенность телефона</string>
+    <string name="known_cat_hu">Особенность магнитолы</string>
+    <string name="known_cat_setup">Настройка</string>
+    <string name="known_cat_note">Справка</string>
+    <string name="known_cat_fixed">Учтено с %s</string>
+    <string name="known_helped_q">Помогло?</string>
+    <string name="known_yes">Да</string>
+    <string name="known_no">Нет</string>
+    <string name="known_helped_row">✓ %s · Помогло</string>
+    <string name="known_not_helped">Не помогло — посмотрим, что было в поездке.</string>
+    <string name="known_empty">Для вашей связки известных проблем нет</string>
+    <string name="known_not_found">Не нашли свою проблему?</string>
+    <string name="known_not_found_link">Разобрать лог последней поездки</string>
+    <string name="faq_title">Частые вопросы</string>
 </resources>

@@ -5,7 +5,6 @@
     <string name="diag_failed">Impossible d\'analyser le journal.</string>
     <string name="diag_send">Envoyer le journal aux développeurs</string>
     <string name="diag_privacy">L\'analyse se fait sur le téléphone, le journal n\'est envoyé nulle part</string>
-    <string name="diag_home_btn">Autodiagnostic</string>
     <string name="diag_settings_item">Diagnostic de la connexion</string>
 
     <string name="diag_lead_one">Nous avons trouvé une cause probable.</string>
@@ -50,4 +49,36 @@
     <string name="diag_act_onboarding">Relancer la configuration</string>
     <string name="diag_act_update">Rechercher une mise à jour</string>
     <string name="diag_act_share_log">Envoyer le journal</string>
+
+    <string name="diag_act_about_phone">À propos du téléphone</string>
+    <string name="diag_act_dev_options">Options pour les développeurs</string>
+    <string name="diag_act_open_url">Ouvrir</string>
+    <string name="help_btn_desc">Aide</string>
+    <string name="help_known">Connu pour votre autoradio</string>
+    <string name="help_diag">Analyser le journal du trajet</string>
+    <string name="help_faq">Questions fréquentes</string>
+    <string name="known_title">Connu pour votre autoradio</string>
+    <string name="known_android">Android %s</string>
+    <string name="known_connected">connecté le %s</string>
+    <string name="known_change">Modifier</string>
+    <string name="known_no_car">Voiture pas encore détectée</string>
+    <string name="known_no_car_sub">Connectez-vous une fois : Headswap mémorisera l\'autoradio</string>
+    <string name="known_pick_make">Choisir la marque</string>
+    <string name="known_matched_car">Correspondances pour votre combinaison : %d</string>
+    <string name="known_matched_phone">Correspondances pour le téléphone : %d</string>
+    <string name="known_solved">· résolus %d</string>
+    <string name="known_cat_phone">Particularité du téléphone</string>
+    <string name="known_cat_hu">Particularité de l\'autoradio</string>
+    <string name="known_cat_setup">Réglage</string>
+    <string name="known_cat_note">Info</string>
+    <string name="known_cat_fixed">Corrigé depuis %s</string>
+    <string name="known_helped_q">Ça a aidé ?</string>
+    <string name="known_yes">Oui</string>
+    <string name="known_no">Non</string>
+    <string name="known_helped_row">✓ %s · Ça a aidé</string>
+    <string name="known_not_helped">Ça n\'a pas aidé — voyons ce qui s\'est passé pendant le trajet.</string>
+    <string name="known_empty">Aucun problème connu pour votre combinaison</string>
+    <string name="known_not_found">Vous n\'avez pas trouvé votre problème ?</string>
+    <string name="known_not_found_link">Analyser le journal du dernier trajet</string>
+    <string name="faq_title">Questions fréquentes</string>
 </resources>

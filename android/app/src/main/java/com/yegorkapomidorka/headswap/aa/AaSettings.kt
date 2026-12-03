@@ -124,6 +124,29 @@ class AaPrefs(ctx: Context) {
         if (w > 0 && h > 0) sp.edit().putInt("lastHuW", w).putInt("lastHuH", h).apply()
     }
 
+    /** Последняя подключённая ГУ (имя из HU_INFO, channel из STATISTIC_INFO) и когда; для «Известное для вашей ГУ». */
+    var lastHuName: String?
+        get() = sp.getString("lastHuName", null)
+        set(v) = sp.edit().apply { if (v == null) remove("lastHuName") else putString("lastHuName", v) }.apply()
+
+    var lastHuChannel: String?
+        get() = sp.getString("lastHuChannel", null)
+        set(v) = sp.edit().apply { if (v == null) remove("lastHuChannel") else putString("lastHuChannel", v) }.apply()
+
+    var lastHuAt: Long
+        get() = sp.getLong("lastHuAt", 0L)
+        set(v) = sp.edit().putLong("lastHuAt", v).apply()
+
+    /** Запомнить ГУ: пишем только то, что пришло (имя и channel приходят разными сообщениями). */
+    fun saveHuId(name: String?, channel: String?) {
+        if (name == null && channel == null) return
+        sp.edit().apply {
+            name?.let { putString("lastHuName", it) }
+            channel?.let { putString("lastHuChannel", it) }
+            putLong("lastHuAt", System.currentTimeMillis())
+        }.apply()
+    }
+
     /** Итоговая геометрия видео: своё разрешение (если включено и валидно) или [videoMode]. Перекодирование учитывается через effective(). */
     val videoGeometry: VideoGeometry
         get() = CustomVideoMode.resolve(customRes, customW, customH, videoMode)

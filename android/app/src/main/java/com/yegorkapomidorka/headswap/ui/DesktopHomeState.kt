@@ -17,7 +17,7 @@ import java.util.Locale
 enum class DesktopPhase { ACTIVATE, WAITING, RECOVERING, ERROR, WORKING }
 
 /** Кнопки внизу экрана, сверху вниз. */
-enum class DesktopButton { ACTIVATE, STOP, DIAG }
+enum class DesktopButton { ACTIVATE, STOP }
 
 data class DesktopHomeState(
     val phase: DesktopPhase,
@@ -88,7 +88,7 @@ object DesktopHomeLogic {
                 StageState.ERR to UiText.res(R.string.home_desk_st_error), StageState.PEND to NONE, StageState.PEND to NONE,
             ),
             // «Остановить» только пока сессия жива
-            if (i.bridgeRunning) listOf(DesktopButton.DIAG, DesktopButton.STOP) else listOf(DesktopButton.DIAG),
+            if (i.bridgeRunning) listOf(DesktopButton.STOP) else emptyList(),
         )
         i.recovering && i.bridgeRunning -> state(
             DesktopPhase.RECOVERING, Tone.WARN, HeroIcon.REFRESH, UiText.res(R.string.home_title_reconnecting), UiText.raw(i.status),

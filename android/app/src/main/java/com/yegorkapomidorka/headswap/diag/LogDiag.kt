@@ -16,8 +16,8 @@ object LogDiag {
 
     class Cond(val fact: String, val op: String, val value: Any?)
 
-    /** Шаг решения в правиле: текст ru/en и необязательное действие-кнопка (open_aa, video, ... см. DiagActions). */
-    class RuleStep(val text: String, val textEn: String?, val action: String?)
+    /** Шаг решения в правиле: текст ru/en и необязательное действие-кнопка (open_aa, video, ... см. DiagActions); url - для open_url. */
+    class RuleStep(val text: String, val textEn: String?, val action: String?, val url: String? = null)
 
     class Rule(
         val id: String,
@@ -41,10 +41,33 @@ object LogDiag {
         val suppresses: List<String>,
     )
 
-    class Rules(val latest: String, val markers: Map<String, Regex>, val rules: List<Rule>)
+    /** Запись «Известное для вашей ГУ»: условия по фактам связки (см. KnownIssues), тексты ru/en, шаги как у правил. */
+    class Known(
+        val id: String,
+        val scope: String,
+        val category: String,
+        val all: List<Cond>,
+        val any: List<Cond>,
+        val title: String,
+        val titleEn: String?,
+        val what: String?,
+        val whatEn: String?,
+        val steps: List<RuleStep>,
+        val fixedIn: String?,
+    )
+
+    class Faq(val q: String, val qEn: String?, val a: String, val aEn: String?)
+
+    class Rules(
+        val latest: String,
+        val markers: Map<String, Regex>,
+        val rules: List<Rule>,
+        val known: List<Known> = emptyList(),
+        val faq: List<Faq> = emptyList(),
+    )
 
     /** Шаг для показа: текст на нужном языке и действие (null = без кнопки). */
-    class Step(val text: String, val action: String?)
+    class Step(val text: String, val action: String?, val url: String? = null)
 
     class Cause(
         val id: String,
@@ -98,11 +121,7 @@ object LogDiag {
                 evidence = strs(r.optJSONArray("evidence")),
                 what = r.optStr("what"),
                 whatEn = r.optStr("what_en"),
-                steps = r.optJSONArray("steps")?.let { a ->
-                    (0 until a.length()).map { j ->
-                        a.getJSONObject(j).let { s -> RuleStep(s.getString("text"), s.optStr("text_en"), s.optStr("action")) }
-                    }
-                } ?: emptyList(),
+                steps = steps(r.optJSONArray("steps")),
                 advice = r.getString("advice"),
                 adviceEn = r.optStr("advice_en"),
                 ask = r.optStr("ask"),
@@ -111,8 +130,37 @@ object LogDiag {
                 suppresses = strs(r.optJSONArray("suppresses")),
             )
         }
-        return Rules(o.getString("latest"), markers, rules)
+        val known = o.optJSONArray("known")?.let { a ->
+            (0 until a.length()).map { i ->
+                val k = a.getJSONObject(i)
+                Known(
+                    id = k.getString("id"),
+                    scope = k.optStr("scope") ?: "any",
+                    category = k.getString("category"),
+                    all = conds(k.optJSONArray("all")),
+                    any = conds(k.optJSONArray("any")),
+                    title = k.getString("title"),
+                    titleEn = k.optStr("title_en"),
+                    what = k.optStr("what"),
+                    whatEn = k.optStr("what_en"),
+                    steps = steps(k.optJSONArray("steps")),
+                    fixedIn = k.optStr("fixed_in"),
+                )
+            }
+        } ?: emptyList()
+        val faq = o.optJSONArray("faq")?.let { a ->
+            (0 until a.length()).map { i ->
+                a.getJSONObject(i).let { f -> Faq(f.getString("q"), f.optStr("q_en"), f.getString("a"), f.optStr("a_en")) }
+            }
+        } ?: emptyList()
+        return Rules(o.getString("latest"), markers, rules, known, faq)
     }
+
+    private fun steps(a: JSONArray?): List<RuleStep> = a?.let {
+        (0 until it.length()).map { j ->
+            it.getJSONObject(j).let { s -> RuleStep(s.getString("text"), s.optStr("text_en"), s.optStr("action"), s.optStr("url")) }
+        }
+    } ?: emptyList()
 
     private fun JSONObject.optStr(k: String): String? = if (has(k) && !isNull(k)) getString(k) else null
 
@@ -392,7 +440,7 @@ object LogDiag {
         return m.groupValues.drop(1).map { it.toIntOrNull() ?: 0 }
     }
 
-    private fun cmpVer(a: List<Int>, b: List<Int>): Int {
+    fun cmpVer(a: List<Int>, b: List<Int>): Int {
         for (i in 0 until 3) if (a[i] != b[i]) return a[i].compareTo(b[i])
         return 0
     }
@@ -443,7 +491,7 @@ object LogDiag {
             var score = r.score
             for ((c, add) in r.boost) if (check(c, f)) score += add
             var advice = (if (en) r.adviceEn else null) ?: r.advice
-            var steps = r.steps.map { Step((if (en) it.textEn else null) ?: it.text, it.action) }
+            var steps = r.steps.map { Step((if (en) it.textEn else null) ?: it.text, it.action, it.url) }
             r.fixedIn?.let { fixed ->
                 val fv = vtuple(fixed)
                 if (myVer != null && fv != null && cmpVer(myVer, fv) >= 0) continue

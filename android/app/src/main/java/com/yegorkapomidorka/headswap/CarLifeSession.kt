@@ -72,6 +72,8 @@ class CarLifeSession(
     private val calls: CallStateSource = CallStateSource.NONE,
     /** Размер кадра из VIDEO_ENCODER_INIT ГУ (для подсказки «Как просит ГУ» в разделе для разработчиков). */
     private val onHuSize: (Int, Int) -> Unit = { _, _ -> },
+    /** Имя ГУ (HU_INFO) или channel (STATISTIC_INFO): запоминаем для «Известное для вашей ГУ». */
+    private val onHuId: (name: String?, channel: String?) -> Unit = { _, _ -> },
     private val onClosed: (String) -> Unit,
 ) : VideoSource.Listener, CarlifeLink {
 
@@ -407,6 +409,7 @@ class CarLifeSession(
                     bridge.onHuInfo(PbReader.str(it, 13), PbReader.str(it, 14), PbReader.str(it, 15), PbReader.str(it, 2))
                     CarLifeState.huName = listOfNotNull(PbReader.str(it, 13), PbReader.str(it, 14))
                         .filter { s -> s.isNotBlank() }.joinToString(" ").ifEmpty { null }
+                    CarLifeState.huName?.let { n -> onHuId(n, null) }
                     CarLifeState.huCarlifeVersion = PbReader.str(it, 24)?.takeIf { s -> s.isNotBlank() }
                 }
                 applyMobis()
@@ -420,6 +423,7 @@ class CarLifeSession(
                     WLog.ev(WLog.HS, "STATISTIC_INFO", "channel" to PbReader.str(it, 4))
                     bridge.onHuStatistic(PbReader.str(it, 4))
                     CarLifeState.huChannel = PbReader.str(it, 4)?.takeIf { s -> s.isNotBlank() }
+                    CarLifeState.huChannel?.let { ch -> onHuId(null, ch) }
                     CarLifeState.huStatVersion = PbReader.str(it, 2)?.takeIf { s -> s.isNotBlank() }
                 }
                 applyMobis()

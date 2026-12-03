@@ -5,6 +5,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.yegorkapomidorka.headswap.AppLog
+import com.yegorkapomidorka.headswap.aa.AaPrefs
+import com.yegorkapomidorka.headswap.aa.CAR_MAKES
 import com.yegorkapomidorka.headswap.ui.LogShare
 import java.io.File
 import java.io.RandomAccessFile
@@ -26,14 +28,37 @@ object DiagRunner {
         }, "logdiag").start()
     }
 
+    @Volatile private var cachedRules: LogDiag.Rules? = null
+
+    /** Правила из assets (файл не меняется за жизнь процесса; кэш нужен бейджу на главном, он считается при каждом показе). */
+    fun rules(ctx: Context): LogDiag.Rules = cachedRules
+        ?: ctx.assets.open(RULES_ASSET).use { LogDiag.parseRules(it.readBytes().toString(Charsets.UTF_8)) }.also { cachedRules = it }
+
+    fun appVersion(ctx: Context): String? = try {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Факты связки для known: телефон и последняя запомненная ГУ (AaPrefs.lastHu*). */
+    fun knownFacts(ctx: Context): Map<String, Any?> {
+        val aa = AaPrefs(ctx)
+        return KnownIssues.facts(
+            Build.MANUFACTURER, Build.BRAND, Build.MODEL, Build.VERSION.SDK_INT,
+            aa.carMake ?: KnownIssues.makeFromPreset(aa.carPreset?.name, CAR_MAKES), aa.lastHuName, aa.lastHuChannel,
+        )
+    }
+
+    /** Совпадения known для этой связки; пусто, если правила не прочитались. */
+    fun knownMatches(ctx: Context): List<KnownIssues.Match> =
+        runCatching { KnownIssues.match(rules(ctx), knownFacts(ctx), appVersion(ctx)) }
+            .onFailure { AppLog.e("известное для ГУ: правила не разобраны", it) }
+            .getOrDefault(emptyList())
+
     private fun analyze(ctx: Context): LogDiag.Result {
-        val rules = ctx.assets.open(RULES_ASSET).use { LogDiag.parseRules(it.readBytes().toString(Charsets.UTF_8)) }
+        val rules = rules(ctx)
         val logs = LogShare.logFiles(ctx).take(MAX_LOGS).reversed().map { it.name to readTail(it) }
-        val ver = try {
-            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
-        } catch (_: Exception) {
-            null
-        }
+        val ver = appVersion(ctx)
         val env = LogDiag.Env(ver, "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.RELEASE, Build.VERSION.SDK_INT)
         val en = ctx.resources.configuration.locales[0].language != "ru"
         return LogDiag.run(logs, env, rules, en)

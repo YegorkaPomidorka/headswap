@@ -36,6 +36,901 @@
     "own_idr_rejected": "BRIDGE свой IDR .*не принят CarLife",
     "bitrate_swing": "битрейт энкодера (8000 -> 5600|941 -> 800)"
   },
+  "known": [
+    {
+      "id": "any_battery_unrestricted",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Система усыпляет Headswap в фоне",
+      "title_en": "Android puts Headswap to sleep in the background",
+      "what": "Android экономит батарею и останавливает Headswap и Android Auto, пока телефон лежит с погашенным экраном: связь с машиной рвётся или не поднимается.",
+      "what_en": "Android saves battery and stops Headswap and Android Auto while the phone lies with the screen off: the link to the car drops or never comes up.",
+      "steps": [
+        {"text": "В настройках батареи Headswap выберите «Без ограничений»", "text_en": "In Headswap battery settings choose \"Unrestricted\"", "action": "battery"},
+        {"text": "То же сделайте для Android Auto и для навигатора", "text_en": "Do the same for Android Auto and for your navigator"},
+        {"text": "Откройте список недавних приложений: кнопка ▢ внизу экрана или свайп от нижнего края вверх с задержкой посередине", "text_en": "Open recent apps: the ▢ button at the bottom or swipe up from the bottom edge and hold in the middle"},
+        {"text": "На карточке Headswap нажмите на значок приложения над ней (или задержите палец на карточке) и выберите «Закрепить» или «Не закрывать»: на карточке появится замок", "text_en": "On the Headswap card tap the app icon above it (or long-press the card) and choose \"Pin\" or \"Keep open\": a lock appears on the card"}
+      ]
+    },
+    {
+      "id": "any_aa_not_responding",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Android Auto не отвечает",
+      "title_en": "Android Auto is not responding",
+      "what": "Магнитола подключилась, но Android Auto на телефоне молчит или закрывается: чаще всего сервер головного устройства не включён или Android Auto завис.",
+      "what_en": "The head unit connected, but Android Auto on the phone is silent or closes: most often the head unit server is off or Android Auto has hung.",
+      "steps": [
+        {"text": "Откройте Android Auto", "text_en": "Open Android Auto", "action": "open_aa"},
+        {"text": "Нажмите ⋮ вверху справа и выберите «Вкл. сервер головного устр-ва»", "text_en": "Tap ⋮ at the top right and choose \"Start head unit server\""},
+        {"text": "Нет такого пункта — 10 раз нажмите на строку «Версия» в настройках Android Auto", "text_en": "No such item - tap the \"Version\" row in Android Auto settings 10 times"},
+        {"text": "Остановите Android Auto принудительно: Настройки → Приложения → Android Auto → Остановить", "text_en": "Force stop Android Auto: Settings → Apps → Android Auto → Force stop"},
+        {"text": "Обновите Android Auto и Сервисы Google Play", "text_en": "Update Android Auto and Google Play services"}
+      ]
+    },
+    {
+      "id": "any_cable_drops",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Связь по кабелю обрывается",
+      "title_en": "The cable connection keeps dropping",
+      "what": "USB рвётся со стороны кабеля или порта. При запуске двигателя или задетом кабеле единичный обрыв — это нормально.",
+      "what_en": "USB drops on the cable or port side. A single drop when the engine starts or the cable is bumped is normal.",
+      "steps": [
+        {"text": "Возьмите оригинальный короткий кабель с передачей данных, без хабов и переходников", "text_en": "Use a short original data cable, no hubs or adapters"},
+        {"text": "Подключайте в порт USB с иконкой передачи данных", "text_en": "Plug into a USB port with a data icon"},
+        {"text": "Включите перекодирование и 15 FPS", "text_en": "Turn on re-encoding and 15 fps", "action": "video"},
+        {"text": "Если обрывы повторяются, отправьте лог разработчику", "text_en": "If drops keep happening, send the log to the developer", "action": "share_log"}
+      ]
+    },
+    {
+      "id": "any_air_drops",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "По воздуху связь обрывается в поездке",
+      "title_en": "Wireless connection drops during a drive",
+      "what": "Телефон сам закрывает соединение: из-за VPN, экономии энергии или слабого Wi-Fi между телефоном и магнитолой.",
+      "what_en": "The phone closes the connection itself: because of a VPN, power saving or weak Wi-Fi between the phone and the head unit.",
+      "steps": [
+        {"text": "Выключите VPN в машине или добавьте Headswap в исключения VPN", "text_en": "Turn off the VPN in the car or exclude Headswap from the VPN"},
+        {"text": "В настройках батареи Headswap выберите «Без ограничений»", "text_en": "In Headswap battery settings choose \"Unrestricted\"", "action": "battery"},
+        {"text": "Переведите точку доступа на 5 ГГц (при возможности) и отключите её автовыключение", "text_en": "Move the hotspot to 5 GHz if possible and turn off its auto-off", "action": "hotspot"},
+        {"text": "Самый надёжный вариант — кабель", "text_en": "The cable is the most reliable option"}
+      ]
+    },
+    {
+      "id": "any_nav_not_listed",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Навигатора нет в списке Android Auto",
+      "title_en": "Navigator is missing from the Android Auto list",
+      "what": "Headswap показывает обычный Android Auto, а список приложений в нём решает сам Android Auto. Чаще всего навигатор не включён в меню запуска.",
+      "what_en": "Headswap shows regular Android Auto, and Android Auto itself decides which apps it lists. Most often the navigator is not enabled in the launcher menu.",
+      "steps": [
+        {"text": "Обновите навигатор и Android Auto", "text_en": "Update the navigator and Android Auto"},
+        {"text": "Настройки → Подключённые устройства → Настройки подключения → Android Auto → «Настроить меню запуска»: включите навигатор", "text_en": "Settings → Connected devices → Connection preferences → Android Auto → \"Customize launcher\": enable the navigator"},
+        {"text": "Перезапустите Android Auto", "text_en": "Restart Android Auto"},
+        {"text": "Навигатор не из Google Play: включите «Неизвестные источники» в настройках Android Auto (10 нажатий на строку версии)", "text_en": "Navigator not from Google Play: turn on \"Unknown sources\" in Android Auto settings (tap the version row 10 times)", "action": "open_aa"},
+        {"text": "Яндекс Навигатору и Картам нужна подписка Яндекс Плюс, 2ГИС — версия 5.40 или новее", "text_en": "Yandex Navigator and Maps need a Yandex Plus subscription, 2GIS needs version 5.40 or newer"}
+      ]
+    },
+    {
+      "id": "any_nav_black_map",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Навигатор открыт, но экран чёрный или карта пропадает",
+      "title_en": "Navigator is open but the screen is black or the map disappears",
+      "what": "Телефон лежит с погашенным экраном, и прошивка усыпляет навигатор или отнимает у него геолокацию и интернет.",
+      "what_en": "The phone lies with the screen off, and the firmware puts the navigator to sleep or takes away its location and internet.",
+      "steps": [
+        {"text": "Навигатору, Android Auto и Headswap поставьте в батарее «Без ограничений»", "text_en": "Set the navigator, Android Auto and Headswap to \"Unrestricted\" in battery settings", "action": "battery"},
+        {"text": "Для навигатора и Android Auto: Настройки приложения → Разрешения → Местоположение (Геолокация) → «Разрешить в любом режиме»", "text_en": "For the navigator and Android Auto: App settings → Permissions → Location → \"Allow all the time\""},
+        {"text": "Выключите для навигатора экономию трафика", "text_en": "Turn off data saver for the navigator"},
+        {"text": "Выключите VPN или добавьте навигатор и Headswap в исключения VPN", "text_en": "Turn off the VPN or exclude the navigator and Headswap from it"},
+        {"text": "Карта почернела — остановите навигатор принудительно и откройте заново", "text_en": "Map went black - force stop the navigator and open it again"}
+      ]
+    },
+    {
+      "id": "any_phone_heat",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Телефон сильно греется в поездке",
+      "title_en": "The phone gets very hot on the road",
+      "what": "Видео и перекодирование нагружают процессор. На жаре телефон сбрасывает частоту: картинка и звук начинают подтормаживать.",
+      "what_en": "Video and re-encoding load the processor. In the heat the phone throttles: picture and sound start to lag.",
+      "steps": [
+        {"text": "Включите перекодирование и 15 FPS", "text_en": "Turn on re-encoding and 15 fps", "action": "video"},
+        {"text": "Уберите телефон с солнца и поставьте под обдув кондиционера", "text_en": "Keep the phone out of the sun, in the air-conditioner flow"},
+        {"text": "Снимите чехол и отключите беспроводную зарядку", "text_en": "Take off the case and turn off wireless charging"}
+      ]
+    },
+    {
+      "id": "any_call_sound_in_phone",
+      "scope": "any",
+      "category": "user_setup",
+      "title": "Звонок звучит из телефона, а не из машины",
+      "title_en": "The call sounds from the phone, not the car",
+      "what": "Голос звонка по проекции не передаётся: он идёт по Bluetooth-гарнитуре. Без сопряжения телефона с ГУ звук остаётся в телефоне.",
+      "what_en": "Call audio is not passed through the projection: it goes over a Bluetooth headset. Without pairing the phone with the head unit, the sound stays in the phone.",
+      "steps": [
+        {"text": "Сопрягите телефон с ГУ по Bluetooth как гарнитуру", "text_en": "Pair the phone with the head unit over Bluetooth as a headset", "action": "bluetooth"},
+        {"text": "Разрешите на ГУ звонки и контакты", "text_en": "Allow calls and contacts on the head unit"}
+      ]
+    },
+    {
+      "id": "xiaomi_background_kill",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Xiaomi, Redmi, POCO: система замораживает Headswap",
+      "title_en": "Xiaomi, Redmi, POCO: the system freezes Headswap",
+      "all": [["maker", "==", "xiaomi"]],
+      "what": "HyperOS и MIUI останавливают приложение в фоне: связь с магнитолой рвётся, когда вы открываете другие приложения.",
+      "what_en": "HyperOS and MIUI stop the app in the background: the link to the head unit drops when you open other apps.",
+      "steps": [
+        {"text": "Включите Headswap «Автозапуск»", "text_en": "Turn on \"Autostart\" for Headswap", "action": "autostart"},
+        {"text": "В настройках батареи Headswap выберите «Нет ограничений»", "text_en": "In Headswap battery settings choose \"No restrictions\"", "action": "battery"},
+        {"text": "То же сделайте для Android Auto", "text_en": "Do the same for Android Auto"},
+        {"text": "Откройте список недавних приложений: кнопка ▢ внизу экрана или свайп от нижнего края вверх с задержкой посередине", "text_en": "Open recent apps: the ▢ button at the bottom or swipe up from the bottom edge and hold in the middle"},
+        {"text": "Задержите палец на карточке Headswap и нажмите на замок", "text_en": "Long-press the Headswap card and tap the lock"}
+      ]
+    },
+    {
+      "id": "xiaomi_cn_rom",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Китайская прошивка Xiaomi: Android Auto может молчать",
+      "title_en": "Chinese Xiaomi firmware: Android Auto may stay silent",
+      "all": [["maker", "==", "xiaomi"], ["model", "~", "[0-9A-Z]C$"]],
+      "what": "На китайской HyperOS нет Google-сервисов или они урезаны. Android Auto тогда не отвечает и проекция не стартует.",
+      "what_en": "Chinese HyperOS has no Google services or has trimmed ones. Android Auto then does not respond and projection does not start.",
+      "steps": [
+        {"text": "Проверьте, что Google Play и Сервисы Google Play установлены и включены", "text_en": "Check that Google Play and Google Play services are installed and enabled"},
+        {"text": "Запустите Android Auto на самом телефоне и обновите его", "text_en": "Launch Android Auto on the phone itself and update it"},
+        {"text": "Если сервисов нет, нужен телефон с глобальной прошивкой", "text_en": "If there are no services, you need a phone with the global firmware"}
+      ]
+    },
+    {
+      "id": "huawei_gms",
+      "scope": "phone",
+      "category": "user_setup",
+      "title": "Huawei: Android Auto без Сервисов Google",
+      "title_en": "Huawei: Android Auto without Google services",
+      "all": [["maker", "==", "huawei"]],
+      "what": "На Huawei нет Сервисов Google, и Android Auto из коробки не запускается. Его можно поставить по инструкции с 4pda — тогда Headswap работает.",
+      "what_en": "Huawei has no Google services, and Android Auto does not start out of the box. It can be installed with a guide from 4pda, then Headswap works.",
+      "steps": [
+        {"text": "Установите Android Auto по инструкции на 4pda", "text_en": "Install Android Auto using the 4pda guide", "action": "open_url", "url": "https://4pda.to/forum/index.php?showtopic=1103217#entry130203897"},
+        {"text": "Откройте Android Auto на телефоне и проверьте, что он запускается", "text_en": "Open Android Auto on the phone and check that it starts", "action": "open_aa"},
+        {"text": "Подключитесь к машине", "text_en": "Connect to the car"}
+      ]
+    },
+    {
+      "id": "huawei_honor_background",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Huawei и Honor: система останавливает Headswap в фоне",
+      "title_en": "Huawei and Honor: the system stops Headswap in the background",
+      "any": [["maker", "==", "huawei"], ["maker", "==", "honor"]],
+      "what": "EMUI и MagicOS замораживают приложение или режут ему сеть: обрывы по воздуху, зависания на 6–7 секунд, ГУ сбрасывает соединение.",
+      "what_en": "EMUI and MagicOS freeze the app or cut its network: wireless drops, 6-7 second freezes, the head unit resets the connection.",
+      "steps": [
+        {"text": "Откройте Батарея → Запуск приложений и найдите Headswap", "text_en": "Open Battery → App launch and find Headswap"},
+        {"text": "Переключите его на «Управлять вручную»", "text_en": "Switch it to \"Manage manually\""},
+        {"text": "Включите все три переключателя", "text_en": "Turn on all three toggles"},
+        {"text": "То же сделайте для Android Auto", "text_en": "Do the same for Android Auto"},
+        {"text": "В настройках батареи Headswap выберите «Без ограничений»", "text_en": "In Headswap battery settings choose \"Unrestricted\"", "action": "battery"},
+        {"text": "Откройте список недавних приложений: кнопка ▢ внизу экрана или свайп от нижнего края вверх с задержкой посередине", "text_en": "Open recent apps: the ▢ button at the bottom or swipe up from the bottom edge and hold in the middle"},
+        {"text": "Потяните карточку Headswap вниз: на ней появится замок", "text_en": "Pull the Headswap card down: a lock appears on it"}
+      ]
+    },
+    {
+      "id": "honor_a17_screen_off",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Honor, Android 17: «Свой лаунчер» гаснет с экраном",
+      "title_en": "Honor, Android 17: Own launcher goes dark with the screen",
+      "all": [["maker", "==", "honor"], ["sdk", ">=", 37]],
+      "what": "В режиме «Свой лаунчер» картинка на магнитоле замирает, когда гаснет экран телефона: при подключении USB отладка слетает.",
+      "what_en": "In Own launcher mode the picture on the head unit freezes when the phone screen goes off: when USB is connected, debugging gets switched off.",
+      "steps": [
+        {"text": "Настройки → О телефоне → 7 раз нажмите «Номер сборки»", "text_en": "Settings → About phone → tap \"Build number\" 7 times", "action": "about_phone"},
+        {"text": "Настройки → Система и обновления → Для разработчиков → включите «Отладка по USB»", "text_en": "Settings → System & updates → Developer options → turn on \"USB debugging\"", "action": "dev_options"},
+        {"text": "Подключите телефон к магнитоле и активируйте Headswap заново", "text_en": "Connect the phone to the head unit and activate Headswap again", "action": "onboarding"},
+        {"text": "Если картинка всё равно замирает, не выключайте экран телефона в поездке и пришлите полный лог разработчику", "text_en": "If the picture still freezes, don't turn the phone screen off while driving and send the full log to the developer", "action": "share_log"}
+      ]
+    },
+    {
+      "id": "samsung_sleeping_apps",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Samsung: приложение уходит в «Спящие»",
+      "title_en": "Samsung: the app goes to \"Sleeping apps\"",
+      "all": [["maker", "==", "samsung"]],
+      "what": "One UI усыпляет редко используемые приложения: связь с магнитолой не поднимается или рвётся, пока телефон лежит с погашенным экраном.",
+      "what_en": "One UI puts rarely used apps to sleep: the link to the head unit does not come up or drops while the phone lies with the screen off.",
+      "steps": [
+        {"text": "Откройте Настройки → Батарея → Ограничения работы в фоновом режиме", "text_en": "Open Settings → Battery → Background usage limits"},
+        {"text": "Уберите Headswap и Android Auto из «Спящих приложений»", "text_en": "Remove Headswap and Android Auto from \"Sleeping apps\""},
+        {"text": "Добавьте их в «Никогда не спящие приложения»", "text_en": "Add them to \"Never sleeping apps\""},
+        {"text": "В настройках батареи Headswap выберите «Без ограничений»", "text_en": "In Headswap battery settings choose \"Unrestricted\"", "action": "battery"}
+      ]
+    },
+    {
+      "id": "samsung_a17_usb_debug",
+      "scope": "phone",
+      "category": "user_setup",
+      "title": "Samsung на Android 17: нужна «Отладка по USB»",
+      "title_en": "Samsung on Android 17: \"USB debugging\" is required",
+      "all": [["maker", "==", "samsung"], ["sdk", ">=", 37]],
+      "what": "Без «Отладки по USB» экран на магнитоле гаснет вместе с экраном телефона: при подключении USB система останавливает отладку, на которой держится рабочий стол.",
+      "what_en": "Without USB debugging the head unit screen goes dark with the phone screen: when USB is connected, the system stops the debugging the desktop relies on.",
+      "steps": [
+        {"text": "Настройки → Сведения о телефоне → Сведения о ПО → 7 раз нажмите «Номер сборки» и введите PIN-код", "text_en": "Settings → About phone → Software information → tap \"Build number\" 7 times and enter your PIN", "action": "about_phone"},
+        {"text": "Настройки → Параметры разработчика (в самом низу) → включите «Отладка по USB» и «Отладка по Wi-Fi»", "text_en": "Settings → Developer options (at the very bottom) → turn on \"USB debugging\" and \"Wireless debugging\"", "action": "dev_options"},
+        {"text": "Дома, на Wi-Fi, активируйте Headswap заново", "text_en": "At home on Wi-Fi, activate Headswap again", "action": "onboarding"}
+      ]
+    },
+    {
+      "id": "vivo_a17_usb_debug",
+      "scope": "phone",
+      "category": "user_setup",
+      "title": "vivo на Android 17: нужна «Отладка по USB»",
+      "title_en": "vivo on Android 17: \"USB debugging\" is required",
+      "all": [["maker", "==", "vivo"], ["sdk", ">=", 37]],
+      "what": "Без «Отладки по USB» экран на магнитоле гаснет вместе с экраном телефона: при подключении USB система останавливает отладку, на которой держится рабочий стол.",
+      "what_en": "Without USB debugging the head unit screen goes dark with the phone screen: when USB is connected, the system stops the debugging the desktop relies on.",
+      "steps": [
+        {"text": "Настройки → О телефоне → Информация о версии → 7 раз нажмите «Версия ПО»", "text_en": "Settings → About phone → Version info → tap \"Software version\" 7 times", "action": "about_phone"},
+        {"text": "Настройки → Система → Для разработчиков → включите «Отладка по USB» и «Отладка по Wi-Fi»", "text_en": "Settings → System → Developer options → turn on \"USB debugging\" and \"Wireless debugging\"", "action": "dev_options"},
+        {"text": "Дома, на Wi-Fi, активируйте Headswap заново", "text_en": "At home on Wi-Fi, activate Headswap again", "action": "onboarding"}
+      ]
+    },
+    {
+      "id": "samsung_a16_desktop_sleep",
+      "scope": "phone",
+      "category": "user_setup",
+      "title": "Samsung, Android 16: «Свой лаунчер» гаснет с экраном",
+      "title_en": "Samsung, Android 16: Own launcher goes dark with the screen",
+      "all": [["maker", "==", "samsung"], ["sdk", ">=", 36], ["sdk", "<", 37]],
+      "what": "В режиме «Свой лаунчер» картинка на магнитоле замирает, когда гаснет экран телефона. На Android 16 нужно включить служебный режим вручную.",
+      "what_en": "In Own launcher mode the picture on the head unit freezes when the phone screen goes off. On Android 16 you need to turn on a service mode manually.",
+      "steps": [
+        {"text": "В Headswap откройте «Для разработчиков» и включите «Хост VirtualDevice на Android 16»", "text_en": "In Headswap open \"For developers\" and turn on \"VirtualDevice host on Android 16\""},
+        {"text": "Настройки → Сведения о телефоне → Сведения о ПО → 7 раз нажмите «Номер сборки» и введите PIN-код", "text_en": "Settings → About phone → Software information → tap \"Build number\" 7 times and enter your PIN", "action": "about_phone"},
+        {"text": "Настройки → Параметры разработчика (в самом низу) → включите «Отладка по USB»", "text_en": "Settings → Developer options (at the very bottom) → turn on \"USB debugging\"", "action": "dev_options"},
+        {"text": "Активируйте Headswap заново", "text_en": "Activate Headswap again", "action": "onboarding"}
+      ]
+    },
+    {
+      "id": "vivo_a16_desktop_sleep",
+      "scope": "phone",
+      "category": "user_setup",
+      "title": "vivo, Android 16: «Свой лаунчер» гаснет с экраном",
+      "title_en": "vivo, Android 16: Own launcher goes dark with the screen",
+      "all": [["maker", "==", "vivo"], ["sdk", ">=", 36], ["sdk", "<", 37]],
+      "what": "В режиме «Свой лаунчер» тач и картинка на магнитоле замирают через 15–60 секунд: vivo усыпляет экран рабочего стола вместе с телефоном.",
+      "what_en": "In Own launcher mode touch and picture on the head unit freeze after 15-60 seconds: vivo puts the desktop screen to sleep together with the phone.",
+      "steps": [
+        {"text": "В Headswap откройте «Для разработчиков» и включите «Хост VirtualDevice на Android 16»", "text_en": "In Headswap open \"For developers\" and turn on \"VirtualDevice host on Android 16\""},
+        {"text": "Настройки → О телефоне → Информация о версии → 7 раз нажмите «Версия ПО»", "text_en": "Settings → About phone → Version info → tap \"Software version\" 7 times", "action": "about_phone"},
+        {"text": "Настройки → Система → Для разработчиков → включите «Отладка по USB»", "text_en": "Settings → System → Developer options → turn on \"USB debugging\"", "action": "dev_options"},
+        {"text": "Активируйте Headswap заново", "text_en": "Activate Headswap again", "action": "onboarding"}
+      ]
+    },
+    {
+      "id": "coloros_background",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "ColorOS и realme UI: система убивает Headswap",
+      "title_en": "ColorOS and realme UI: the system kills Headswap",
+      "any": [["maker", "==", "oppo"], ["maker", "==", "realme"], ["maker", "==", "oneplus"]],
+      "what": "Прошивка останавливает приложение в фоне: связь рвётся, звук запинается, а рабочий стол снова просит активацию.",
+      "what_en": "The firmware stops the app in the background: the link drops, sound stutters, and the desktop asks for activation again.",
+      "steps": [
+        {"text": "Откройте настройки приложения Headswap → «Использование батареи»", "text_en": "Open Headswap app settings → \"Battery usage\""},
+        {"text": "Разрешите автозапуск и фоновую активность", "text_en": "Allow autostart and background activity"},
+        {"text": "Выберите «Без ограничений»", "text_en": "Choose \"Unrestricted\"", "action": "battery"},
+        {"text": "Откройте список недавних приложений: кнопка ▢ внизу экрана или свайп от нижнего края вверх с задержкой посередине", "text_en": "Open recent apps: the ▢ button at the bottom or swipe up from the bottom edge and hold in the middle"},
+        {"text": "Нажмите ⋮ над карточкой Headswap и выберите «Заблокировать»: появится замок", "text_en": "Tap ⋮ above the Headswap card and choose \"Lock\": a lock appears"}
+      ]
+    },
+    {
+      "id": "vivo_background",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "vivo: система ограничивает Headswap в фоне",
+      "title_en": "vivo: the system restricts Headswap in the background",
+      "all": [["maker", "==", "vivo"]],
+      "what": "Funtouch и OriginOS ограничивают приложения при погашенном экране: связь с магнитолой обрывается, рабочий стол замирает.",
+      "what_en": "Funtouch and OriginOS restrict apps while the screen is off: the link to the head unit drops, the desktop freezes.",
+      "steps": [
+        {"text": "Включите автозапуск для Headswap и Android Auto", "text_en": "Turn on autostart for Headswap and Android Auto", "action": "autostart"},
+        {"text": "В настройках батареи разрешите Headswap работать в фоне без ограничений", "text_en": "In battery settings let Headswap run in the background without restrictions", "action": "battery"},
+        {"text": "Откройте список недавних приложений: кнопка ▢ внизу экрана или свайп от нижнего края вверх с задержкой посередине", "text_en": "Open recent apps: the ▢ button at the bottom or swipe up from the bottom edge and hold in the middle"},
+        {"text": "Потяните карточку Headswap вниз или задержите на ней палец и выберите замок", "text_en": "Pull the Headswap card down or long-press it and choose the lock"}
+      ]
+    },
+    {
+      "id": "tecno_infinix_autostart",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Tecno и Infinix: нужен автозапуск в Phone Master",
+      "title_en": "Tecno and Infinix: autostart is needed in Phone Master",
+      "any": [["maker", "==", "tecno"], ["maker", "==", "infinix"], ["maker", "==", "itel"]],
+      "what": "Оболочка HiOS и XOS закрывает фоновые приложения: навигатор и Headswap перестают работать при погашенном экране.",
+      "what_en": "HiOS and XOS close background apps: the navigator and Headswap stop working while the screen is off.",
+      "steps": [
+        {"text": "Откройте Phone Master → Управление автозапуском", "text_en": "Open Phone Master → Autostart manager"},
+        {"text": "Разрешите автозапуск Headswap, Android Auto и навигатора", "text_en": "Allow autostart for Headswap, Android Auto and the navigator"},
+        {"text": "В настройках батареи Headswap выберите «Без ограничений»", "text_en": "In Headswap battery settings choose \"Unrestricted\"", "action": "battery"}
+      ]
+    },
+    {
+      "id": "desktop_touch_screen_off_a15",
+      "scope": "phone",
+      "category": "our_bug_fixed",
+      "title": "Касания не работают при погашенном экране телефона",
+      "title_en": "Touch does not work while the phone screen is off",
+      "all": [["sdk", "<", 36]],
+      "what": "В режиме «Свой лаунчер» на Android 15 и старше картинка есть, а нажатия на магнитоле не доходят, пока экран телефона погашен.",
+      "what_en": "In Own launcher mode on Android 15 and older the picture is there, but taps on the head unit do not reach the phone while its screen is off.",
+      "steps": [
+        {"text": "Обновите Headswap до последней версии", "text_en": "Update Headswap to the latest version", "action": "update"},
+        {"text": "Пока не обновились: включите «Не выключать экран» при зарядке в настройках разработчика Android", "text_en": "Until you update: turn on \"Stay awake\" (screen stays on while charging) in Android developer options"}
+      ],
+      "fixed_in": "4.2.1"
+    },
+    {
+      "id": "activation_lost",
+      "scope": "phone",
+      "category": "user_setup",
+      "title": "«Свой лаунчер» просит активацию заново",
+      "title_en": "Own launcher asks for activation again",
+      "all": [["sdk", ">=", 30]],
+      "what": "Активация держится в памяти: после перезагрузки, убийства приложения системой или выключения отладки по Wi-Fi её нужно повторить.",
+      "what_en": "Activation is kept in memory: after a reboot, the system killing the app or turning off wireless debugging you have to repeat it.",
+      "steps": [
+        {"text": "Настройки → О телефоне → 7 раз нажмите «Номер сборки» (на Xiaomi — «Версия ОС»), пока не появится «Вы стали разработчиком»", "text_en": "Settings → About phone → tap \"Build number\" 7 times (on Xiaomi: \"OS version\") until \"You are now a developer\" appears", "action": "about_phone"},
+        {"text": "Настройки → Система (на Xiaomi — Расширенные настройки) → Для разработчиков → включите «Отладка по USB» и «Отладка по Wi-Fi»", "text_en": "Settings → System (on Xiaomi: Additional settings) → Developer options → turn on \"USB debugging\" and \"Wireless debugging\"", "action": "dev_options"},
+        {"text": "В Headswap → Настройки → Режим включите «Восстанавливать активацию»", "text_en": "In Headswap → Settings → Mode turn on \"Restore activation\""},
+        {"text": "Не помогло — нажмите «Активировать» и повторите, это полминуты", "text_en": "Didn't help - tap \"Activate\" and repeat, it takes half a minute", "action": "onboarding"}
+      ]
+    },
+    {
+      "id": "portrait_apps_not_stretched",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Некоторые приложения открываются узкой полосой",
+      "title_en": "Some apps open as a narrow strip",
+      "all": [["sdk", ">=", 36]],
+      "what": "Яндекс Go, Air China и ещё несколько приложений сами запрещают растягивание: в «Своём лаунчере» они идут узким столбиком.",
+      "what_en": "Yandex Go, Air China and a few other apps forbid stretching themselves: in Own launcher they appear as a narrow column.",
+      "steps": [
+        {"text": "Пользуйтесь ими на телефоне, а не в «Своём лаунчере»", "text_en": "Use them on the phone, not in Own launcher"},
+        {"text": "Остальные портретные приложения растягиваются сами", "text_en": "Other portrait apps stretch on their own"}
+      ]
+    },
+    {
+      "id": "huawei_honor_black_after_reverse",
+      "scope": "phone",
+      "category": "phone_limit",
+      "title": "Huawei, Honor: чёрный экран после заднего хода",
+      "title_en": "Huawei, Honor: black screen after reversing",
+      "any": [["maker", "==", "huawei"], ["maker", "==", "honor"]],
+      "what": "На процессорах HiSilicon Headswap не может сам создать ключевой кадр, и после камеры заднего вида картинка возвращается долго или не возвращается.",
+      "what_en": "On HiSilicon processors Headswap cannot create a keyframe itself, so after the rear camera the picture comes back slowly or not at all.",
+      "steps": [
+        {"text": "Включите перекодирование в настройках видео", "text_en": "Turn on re-encoding in video settings", "action": "video"}
+      ]
+    },
+    {
+      "id": "vw_skoda_pick_carlife_tile",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "На VW и Skoda выберите плитку Baidu CarLife",
+      "title_en": "On VW and Skoda pick the Baidu CarLife tile",
+      "any": [["car_make", "==", "Volkswagen"], ["car_make", "==", "Skoda"]],
+      "what": "Магнитола по кабелю сама запускает штатный Android Auto, и Headswap не подключается. Ему нужен режим Baidu CarLife.",
+      "what_en": "Over the cable the head unit launches the built-in Android Auto itself, and Headswap does not connect. It needs Baidu CarLife mode.",
+      "steps": [
+        {"text": "Отключите кабель от телефона", "text_en": "Unplug the cable from the phone"},
+        {"text": "На экране App-Connect нажмите плитку Baidu CarLife", "text_en": "On the App-Connect screen tap the Baidu CarLife tile"},
+        {"text": "Подключите кабель снова", "text_en": "Plug the cable in again"},
+        {"text": "Если плитки нет, удалите телефон из списка устройств на ГУ и подключите заново", "text_en": "If there is no tile, remove the phone from the device list on the head unit and connect again"}
+      ]
+    },
+    {
+      "id": "vw_cns3_no_cluster_nav",
+      "scope": "car",
+      "category": "hu_limit",
+      "title": "VW с ГУ CNS3: подсказок навигатора на приборке нет",
+      "title_en": "VW with a CNS3 head unit: no navigation prompts on the instrument cluster",
+      "any": [["hu", "~", "CNS3"], ["channel", "~", "^(20082122|20082130|20082141)$"]],
+      "what": "Эта магнитола не подписывается на подсказки навигации, поэтому стрелки на приборку и HUD не уходят. Это ограничение ГУ, не телефона.",
+      "what_en": "This head unit does not subscribe to navigation prompts, so arrows do not reach the cluster and HUD. It's a head unit limitation, not the phone's.",
+      "steps": [
+        {"text": "Смотрите стрелки и расстояние на экране магнитолы", "text_en": "Watch the arrows and distance on the head unit screen"},
+        {"text": "Название играющего трека на приборке появляется, пока музыка играет", "text_en": "The track name appears on the cluster while music plays"}
+      ]
+    },
+    {
+      "id": "skoda_wide_2_1_stretched",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "На Skoda картинка растянута по ширине",
+      "title_en": "On Skoda the picture is stretched",
+      "any": [["car_make", "==", "Skoda"], ["hu", "~", "(?i)skoda"]],
+      "what": "У экрана Octavia Pro соотношение 2:1, обычный кадр 16:9 растягивается, а на 1080p ГУ зависает. Нужен режим «Широкий 2:1».",
+      "what_en": "The Octavia Pro screen is 2:1, a regular 16:9 frame gets stretched, and the head unit hangs at 1080p. You need the \"Wide 2:1\" mode.",
+      "steps": [
+        {"text": "Или в настройках видео выберите «Широкий 2:1»", "text_en": "Or in video settings choose \"Wide 2:1\"", "action": "video"},
+        {"text": "Не ставьте 1920×1080", "text_en": "Do not use 1920×1080"}
+      ]
+    },
+    {
+      "id": "vw_desktop_heavy_video_720",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "VW ID, Bora, Tayron, Jetta: связь рвётся на 1080p",
+      "title_en": "VW ID, Bora, Tayron, Jetta: the link drops at 1080p",
+      "any": [["channel", "~", "^(20082128|20082123|20082124)$"]],
+      "what": "Эти магнитолы плохо читают тяжёлое видео: картинка замирает, потом USB обрывается. Кадр 1280×720 держится стабильно.",
+      "what_en": "These head units read heavy video badly: the picture freezes, then USB drops. A 1280×720 frame stays stable.",
+      "steps": [
+        {"text": "В настройках видео выберите 1280×720 (стандарт)", "text_en": "In video settings choose 1280×720 (standard)", "action": "video"},
+        {"text": "Если обрывы остались, включите перекодирование и 15 FPS", "text_en": "If drops remain, turn on re-encoding and 15 fps", "action": "video"},
+        {"text": "Попробуйте другой кабель и другой USB-порт", "text_en": "Try another cable and another USB port"}
+      ]
+    },
+    {
+      "id": "vw_skoda_car_wifi_no_internet",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "После входа в Wi-Fi машины пропал интернет",
+      "title_en": "Internet disappeared after joining the car Wi-Fi",
+      "any": [["car_make", "==", "Volkswagen"], ["car_make", "==", "Skoda"]],
+      "what": "Если войти в сеть магнитолы через системные настройки, Android делает её основной, а в ней интернета нет. Headswap умеет входить сам, интернет остаётся.",
+      "what_en": "If you join the head unit network through system settings, Android makes it the main one, and it has no internet. Headswap can join on its own, and the internet stays.",
+      "steps": [
+        {"text": "Забудьте сеть машины в системных настройках Wi-Fi", "text_en": "Forget the car network in system Wi-Fi settings", "action": "wifi"},
+        {"text": "В настройках «По воздуху» откройте «Wi-Fi машины»", "text_en": "In \"Wireless\" settings open \"Car Wi-Fi\"", "action": "app_settings"},
+        {"text": "Введите имя сети и пароль с экрана магнитолы", "text_en": "Enter the network name and password from the head unit screen"},
+        {"text": "Нажмите «Сохранить и проверить»", "text_en": "Tap \"Save and check\""}
+      ]
+    },
+    {
+      "id": "vw_skoda_air_needs_hotspot",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "По воздуху магнитола ждёт точку доступа телефона",
+      "title_en": "Wirelessly the head unit waits for the phone hotspot",
+      "any": [["car_make", "==", "Volkswagen"], ["car_make", "==", "Skoda"]],
+      "what": "В беспроводном режиме ГУ подключается к точке доступа телефона. Headswap её сам не включает, без неё магнитола не появится.",
+      "what_en": "In wireless mode the head unit connects to the phone's hotspot. Headswap does not turn it on by itself, and without it the head unit won't appear.",
+      "steps": [
+        {"text": "Включите точку доступа на телефоне до подключения к машине", "text_en": "Turn on the hotspot on the phone before connecting to the car", "action": "hotspot"},
+        {"text": "Если ГУ раздаёт свою сеть, укажите её в «Wi-Fi машины»", "text_en": "If the head unit broadcasts its own network, set it in \"Car Wi-Fi\"", "action": "wifi"},
+        {"text": "Не получается: подключитесь по кабелю", "text_en": "Doesn't work: connect by cable"}
+      ]
+    },
+    {
+      "id": "mazda_g6s_touch_locked_driving",
+      "scope": "car",
+      "category": "hu_limit",
+      "title": "Mazda: на ходу экран ГУ не реагирует на касания",
+      "title_en": "Mazda: the head unit screen ignores touch while driving",
+      "all": [["channel", "==", "20622116"]],
+      "what": "Магнитола сама блокирует касания, пока машина едет, до телефона они не доходят. Оригинальный CarLife ведёт себя так же. Настройками это не лечится.",
+      "what_en": "The head unit blocks touch while the car is moving, so it never reaches the phone. The original CarLife behaves the same. Settings cannot fix it.",
+      "steps": [
+        {"text": "Касайтесь экрана, когда машина стоит", "text_en": "Touch the screen when the car is stopped"},
+        {"text": "Используйте шайбу для управления", "text_en": "Use the rotary knob to control it"}
+      ]
+    },
+    {
+      "id": "mazda_g6s_navigator_freeze",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Mazda: картинка замерзает на карте навигатора",
+      "title_en": "Mazda: the picture freezes on the navigator map",
+      "all": [["channel", "==", "20622116"]],
+      "what": "На тяжёлой карте ГУ перестаёт читать видео: картинка стоит, касания при этом идут. Меньшее разрешение это снимает.",
+      "what_en": "On a heavy map the head unit stops reading video: the picture stands still while touch keeps working. A lower resolution fixes it.",
+      "steps": [
+        {"text": "В настройках видео выберите «Широкий 8:3 (обрезка)» 1280×480", "text_en": "In video settings choose \"Wide 8:3 (crop)\" 1280×480", "action": "video"},
+        {"text": "Если картинка уже встала, переподключите кабель", "text_en": "If the picture has already frozen, replug the cable"}
+      ]
+    },
+    {
+      "id": "mazda_g6s_mtk_no_picture",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Mazda: на ГУ нет картинки, телефон не кодирует кадр",
+      "title_en": "Mazda: no picture on the head unit, the phone does not encode the frame",
+      "all": [["channel", "==", "20622116"]],
+      "what": "Некоторые телефоны не умеют кодировать широкий кадр Mazda 1728×648: на ГУ заставка или чёрный экран. Кадр 1280×480 кодируется везде.",
+      "what_en": "Some phones cannot encode Mazda's wide 1728×648 frame: the head unit shows a splash screen or a black screen. A 1280×480 frame encodes everywhere.",
+      "steps": [
+        {"text": "В настройках видео выберите «Широкий 8:3 (обрезка)» 1280×480", "text_en": "In video settings choose \"Wide 8:3 (crop)\" 1280×480", "action": "video"},
+        {"text": "Переподключите кабель", "text_en": "Replug the cable"}
+      ]
+    },
+    {
+      "id": "mazda_g6s_air_hu_stuck",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Mazda по воздуху: ГУ не принимает приглашение",
+      "title_en": "Mazda wirelessly: the head unit does not accept the invitation",
+      "all": [["channel", "==", "20622116"]],
+      "what": "Иногда ГУ зависает: телефон шлёт приглашение, а соединения нет, хотя вчера работало. Помогает перезапуск магнитолы.",
+      "what_en": "Sometimes the head unit hangs: the phone sends an invitation but there is no connection, though it worked yesterday. Restarting the head unit helps.",
+      "steps": [
+        {"text": "Заглушите машину и подождите 5–10 минут", "text_en": "Turn off the car and wait 5-10 minutes"},
+        {"text": "Удалите ГУ из сохранённых Bluetooth-устройств и сопрягите заново", "text_en": "Remove the head unit from saved Bluetooth devices and pair again", "action": "bluetooth"},
+        {"text": "Перезагрузите телефон и подключитесь снова", "text_en": "Restart the phone and connect again"}
+      ]
+    },
+    {
+      "id": "mazda_g6s_splash_stuck",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Mazda: на ГУ висит заставка, а музыка играет",
+      "title_en": "Mazda: a splash screen stays on the head unit while music plays",
+      "all": [["channel", "==", "20622116"]],
+      "what": "Android Auto на телефоне завис и не отвечает, поэтому магнитола показывает загрузку. Перезагружать ГУ не нужно.",
+      "what_en": "Android Auto on the phone has hung and does not respond, so the head unit shows loading. You don't need to restart the head unit.",
+      "steps": [
+        {"text": "Остановите Android Auto принудительно в настройках телефона", "text_en": "Force stop Android Auto in phone settings"},
+        {"text": "Откройте Headswap и подключитесь заново", "text_en": "Open Headswap and connect again", "action": "open_aa"}
+      ]
+    },
+    {
+      "id": "honda_civic_black_after_camera",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Civic: чёрный экран после камеры заднего вида",
+      "title_en": "Civic: black screen after the rear camera",
+      "any": [["channel", "~", "^(20772104|20772121)$"]],
+      "what": "После камеры или меню машины ГУ Civic сбрасывает видео и ждёт новый кадр, картинка возвращается долго. С перекодированием она быстрее.",
+      "what_en": "After the camera or the car menu the Civic head unit resets video and waits for a new frame, so the picture comes back slowly. With re-encoding it is faster.",
+      "steps": [
+        {"text": "В настройках видео включите «Перекодирование»", "text_en": "In video settings turn on \"Re-encoding\"", "action": "video"},
+        {"text": "Выберите 1280×720 и 15 кадров/с", "text_en": "Choose 1280×720 and 15 fps", "action": "video"}
+      ]
+    },
+    {
+      "id": "honda_xga_hu_heavy_video",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Honda: связь рвётся на 1080p",
+      "title_en": "Honda: the link drops at 1080p",
+      "any": [["channel", "~", "^(20772119|20772115|20832121)$"]],
+      "what": "Эти ГУ просят экран 1024×768 и не тянут Full HD: USB обрывается, картинка пропадает. Хватает 1280×720.",
+      "what_en": "These head units ask for a 1024×768 screen and can't handle Full HD: USB drops, the picture disappears. 1280×720 is enough.",
+      "steps": [
+        {"text": "В настройках видео выберите 1280×720 (стандарт)", "text_en": "In video settings choose 1280×720 (standard)", "action": "video"},
+        {"text": "Если обрывы остались, включите перекодирование и 15 FPS", "text_en": "If drops remain, turn on re-encoding and 15 fps", "action": "video"},
+        {"text": "Попробуйте другой кабель и другой USB-порт", "text_en": "Try another cable and another USB port"}
+      ]
+    },
+    {
+      "id": "honda_xrv_big_frames_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "XR-V: рабочий стол обрывался на карте навигатора",
+      "title_en": "XR-V: the desktop dropped on the navigator map",
+      "all": [["channel", "==", "20772122"]],
+      "what": "ГУ XR-V сбрасывала USB, когда карта навигатора давала очень тяжёлый кадр. Приложение теперь само снижает качество в такие моменты.",
+      "what_en": "The XR-V head unit reset USB when the navigator map produced a very heavy frame. The app now lowers quality by itself at such moments.",
+      "steps": [
+        {"text": "Обновите Headswap до 4.4.0 или новее", "text_en": "Update Headswap to 4.4.0 or newer", "action": "update"},
+        {"text": "Если обрывы остались, выберите разрешение 1280×720", "text_en": "If drops remain, choose 1280×720 resolution", "action": "video"},
+        {"text": "Сохраните лог сразу после обрыва и отправьте нам", "text_en": "Save the log right after a drop and send it to us", "action": "share_log"}
+      ],
+      "fixed_in": "4.4.0"
+    },
+    {
+      "id": "honda_cluster_street_name",
+      "scope": "car",
+      "category": "hu_limit",
+      "title": "Honda: длинные названия улиц на приборке обрезаются",
+      "title_en": "Honda: long street names on the cluster are cut off",
+      "all": [["car_make", "==", "Honda"]],
+      "what": "Приборка показывает лишь часть названия улицы, а слишком длинные не выводит совсем. Это ограничение ГУ, настройки не помогут.",
+      "what_en": "The cluster shows only part of the street name, and names that are too long are not shown at all. It's a head unit limitation, settings won't help.",
+      "steps": []
+    },
+    {
+      "id": "honda_hyundai_kia_bt_source_manual",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Нет музыки по Bluetooth: выберите источник на ГУ",
+      "title_en": "No Bluetooth music: pick the source on the head unit",
+      "any": [["car_make", "==", "Honda"], ["car_make", "==", "Hyundai"], ["car_make", "==", "Kia"]],
+      "what": "Если «Звук через Headswap» выключен, музыка идёт по Bluetooth, но ГУ сама на него не переключается. Приложение на это не влияет.",
+      "what_en": "If \"Sound through Headswap\" is off, music goes over Bluetooth, but the head unit does not switch to it by itself. The app has no influence on this.",
+      "steps": [
+        {"text": "На ГУ нажмите «Источник звука» (Audio source) и выберите Bluetooth", "text_en": "On the head unit tap \"Audio source\" and choose Bluetooth"},
+        {"text": "Или включите «Звук через Headswap»: музыка пойдёт по кабелю или Wi-Fi", "text_en": "Or turn on \"Sound through Headswap\": music will go over the cable or Wi-Fi", "action": "audio"}
+      ]
+    },
+    {
+      "id": "honda_crv_bt_drops",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "CR-V: Bluetooth-звук пропадает, пока работает CarLife",
+      "title_en": "CR-V: Bluetooth sound drops while CarLife is running",
+      "any": [["channel", "~", "^(21580005|20772120)$"]],
+      "what": "Эти ГУ отключают Bluetooth-музыку, как только запускается CarLife, а после камер звук не возвращается. По кабелю звук идёт ровно.",
+      "what_en": "These head units cut Bluetooth music as soon as CarLife starts, and after the cameras the sound does not return. Over the cable the sound is steady.",
+      "steps": [
+        {"text": "Включите «Звук через Headswap»", "text_en": "Turn on \"Sound through Headswap\"", "action": "audio"},
+        {"text": "Если звук не вернулся после камер, переподключите кабель", "text_en": "If the sound did not return after the cameras, replug the cable"}
+      ]
+    },
+    {
+      "id": "honda_double_tap_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "Honda: нажатия на ГУ срабатывали дважды",
+      "title_en": "Honda: taps on the head unit fired twice",
+      "all": [["car_make", "==", "Honda"]],
+      "what": "Некоторые ГУ Honda шлют нажатие дважды: «Назад» срабатывало два раза, значки мигали. Теперь приложение отсеивает дубли.",
+      "what_en": "Some Honda head units send a tap twice: Back fired two times, icons flickered. The app now filters out the duplicates.",
+      "steps": [
+        {"text": "Обновите Headswap до 4.1.0 или новее", "text_en": "Update Headswap to 4.1.0 or newer", "action": "update"}
+      ],
+      "fixed_in": "4.1.0"
+    },
+    {
+      "id": "honda_crv_permissions_inform",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Honda CR-V: ГУ просит разрешения для CarLife",
+      "title_en": "Honda CR-V: the head unit asks for CarLife permissions",
+      "all": [["car_make", "==", "Honda"]],
+      "what": "Если на ГУ окно «Permissions Inform», CarLife там выключен до выдачи разрешений, и телефон магнитола не видит. Вход в аккаунт Honda не нужен.",
+      "what_en": "If the head unit shows the \"Permissions Inform\" window, CarLife is disabled there until permissions are granted, and the head unit does not see the phone. Signing in to a Honda account is not needed.",
+      "steps": [
+        {"text": "В окне «Permissions Inform» нажмите «Enable Now»", "text_en": "In the \"Permissions Inform\" window tap \"Enable Now\""},
+        {"text": "Разрешите личные данные и микрофон для CarLife", "text_en": "Allow personal data and microphone for CarLife"},
+        {"text": "Подключите кабель после этого", "text_en": "Plug in the cable after that"}
+      ]
+    },
+    {
+      "id": "nav_prompts_music_break_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "Музыка вставала или рвалась на подсказках навигатора",
+      "title_en": "Music paused or cut out on navigation prompts",
+      "any": [["channel", "~", "^(20022155|20022179|20832125)$"]],
+      "what": "В 4.3.4 голос навигатора шёл по другому каналу ГУ, и музыка вставала на паузу или обрывалась на 2–3 секунды. В 4.3.5 вернули прежний канал.",
+      "what_en": "In 4.3.4 the navigator voice went through another head unit channel, and music paused or cut out for 2-3 seconds. 4.3.5 restored the previous channel.",
+      "steps": [
+        {"text": "Обновите Headswap до последней версии", "text_en": "Update Headswap to the latest version", "action": "update"},
+        {"text": "Проверьте: Настройки → Звук и микрофон → «Подсказки навигатора» → «Приглушать музыку»", "text_en": "Check: Settings → Sound and microphone → \"Navigation prompts\" → \"Lower music\""}
+      ],
+      "fixed_in": "4.3.5"
+    },
+    {
+      "id": "hyundai_kia_weak_hu_lighten",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Слабая ГУ Hyundai или Kia тормозит и рвёт связь",
+      "title_en": "A weak Hyundai or Kia head unit lags and drops the link",
+      "any": [["car_make", "==", "Hyundai"], ["car_make", "==", "Kia"]],
+      "what": "Многие такие магнитолы не тянут 48 кГц и 30 кадров/с: музыка тянется, видео стоит, USB обрывается. Помогает облегчить поток.",
+      "what_en": "Many such head units can't handle 48 kHz and 30 fps: music drags, video stands still, USB drops. A lighter stream helps.",
+      "steps": [
+        {"text": "«Частота музыки»: выберите 32 кГц", "text_en": "\"Music sample rate\": choose 32 kHz", "action": "audio"},
+        {"text": "«Частота кадров»: выберите 15 кадров/с", "text_en": "\"Frame rate\": choose 15 fps", "action": "video"},
+        {"text": "Включите «Перекодирование»", "text_en": "Turn on \"Re-encoding\"", "action": "video"}
+      ]
+    },
+    {
+      "id": "hyundai_fixed_16x9_window",
+      "scope": "car",
+      "category": "hu_limit",
+      "title": "Hyundai: картинка не на весь экран, окно задаёт ГУ",
+      "title_en": "Hyundai: the picture is not full screen, the head unit sets the window",
+      "any": [["channel", "==", "20022155"], ["hu", "~", "(?i)BHCN"]],
+      "what": "На дорестайлинговых ix35 и Elantra ГУ сама рисует окно 16:9 с чёрной полосой, полный экран не включить. На рестайлинге картинка во весь экран.",
+      "what_en": "On pre-facelift ix35 and Elantra the head unit draws its own 16:9 window with a black bar, full screen cannot be turned on. On the facelift the picture is full screen.",
+      "steps": [
+        {"text": "Выберите 1280×720: другие разрешения только искажают картинку", "text_en": "Choose 1280×720: other resolutions only distort the picture", "action": "video"}
+      ]
+    },
+    {
+      "id": "tucson_portrait_desktop_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "Tucson: вертикальный экран был растянут в лаунчере",
+      "title_en": "Tucson: the vertical screen was stretched in the launcher",
+      "all": [["channel", "~", "^(20022161|20022162)$"]],
+      "what": "Рабочий стол раньше открывался на вертикальном экране Tucson в горизонтальном кадре и растягивался. С 4.2.0 он подстраивается под вертикаль.",
+      "what_en": "The desktop used to open on the Tucson's vertical screen in a horizontal frame and got stretched. Since 4.2.0 it adapts to the vertical screen.",
+      "steps": [
+        {"text": "Обновите Headswap до 4.2.0 или новее", "text_en": "Update Headswap to 4.2.0 or newer", "action": "update"},
+        {"text": "Пройдите настройку заново и на шаге «Автомобиль» выберите Hyundai Tucson NX4c", "text_en": "Run setup again and pick Hyundai Tucson NX4c at the \"Car\" step", "action": "onboarding"}
+      ],
+      "fixed_in": "4.2.0"
+    },
+    {
+      "id": "elantra_cn7_call_camera_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "Elantra: после звонка нет звука, после камеры зелёный экран",
+      "title_en": "Elantra: no sound after a call, green screen after the camera",
+      "all": [["channel", "==", "20022179"]],
+      "what": "После звонка ГУ оставалась на Bluetooth-звуке, а после камеры заднего вида картинка была зелёной до 22 секунд. Оба случая исправлены.",
+      "what_en": "After a call the head unit stayed on Bluetooth sound, and after the rear camera the picture was green for up to 22 seconds. Both are fixed.",
+      "steps": [
+        {"text": "Обновите Headswap до 4.3.4 или новее", "text_en": "Update Headswap to 4.3.4 or newer", "action": "update"}
+      ],
+      "fixed_in": "4.3.4"
+    },
+    {
+      "id": "hyundai_kia_usb_drops_cable",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Связь рвётся сразу или каждые минуты: проверьте кабель",
+      "title_en": "The link drops at once or every few minutes: check the cable",
+      "any": [["car_make", "==", "Hyundai"], ["car_make", "==", "Kia"]],
+      "what": "Магнитолы Hyundai и Kia часто сбрасывают USB при плохом контакте. Видно по обрывам в первую секунду, когда с видео всё в порядке.",
+      "what_en": "Hyundai and Kia head units often reset USB on a poor contact. You can tell by drops in the first second while the video is fine.",
+      "steps": [
+        {"text": "Попробуйте сменить кабель", "text_en": "Try changing the cable"}
+      ]
+    },
+    {
+      "id": "desay_toyota_cluster_nav",
+      "scope": "car",
+      "category": "hu_limit",
+      "title": "Toyota: подсказки навигатора на приборку не идут",
+      "title_en": "Toyota: navigation prompts don't reach the cluster",
+      "any": [["hu", "~", "G6SA"], ["channel", "~", "^(21050015|21050016|21050023)$"]],
+      "what": "Приборка с картой навигации завязана на штатную китайскую навигацию. Подсказки приложений ГУ принимает, но на приборку не выводит.",
+      "what_en": "The cluster with a navigation map is tied to the built-in Chinese navigation. The head unit accepts app prompts but does not show them on the cluster.",
+      "steps": [
+        {"text": "Смотрите стрелки и расстояние на экране магнитолы", "text_en": "Watch the arrows and distance on the head unit screen"}
+      ]
+    },
+    {
+      "id": "desay_toyota_bt_audio_drop",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Toyota: музыка звучит из телефона, а не из машины",
+      "title_en": "Toyota: music plays from the phone, not the car",
+      "any": [["channel", "~", "^(21050015|21050023)$"]],
+      "what": "ГУ Desay отключает Bluetooth-звук, пока работает CarLife. В лаунчере звук должен идти через Headswap, иначе он остаётся в динамике телефона.",
+      "what_en": "The Desay head unit cuts Bluetooth sound while CarLife is running. In the launcher the sound must go through Headswap, otherwise it stays in the phone speaker.",
+      "steps": [
+        {"text": "Включите «Звук через Headswap»", "text_en": "Turn on \"Sound through Headswap\"", "action": "audio"},
+        {"text": "Повторите активацию доступа для рабочего стола", "text_en": "Repeat the access activation for the desktop"}
+      ]
+    },
+    {
+      "id": "toyota_music_after_call_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "Toyota: после звонка музыка не возобновлялась",
+      "title_en": "Toyota: music did not resume after a call",
+      "any": [["hu", "~", "G6SA"], ["channel", "~", "^(21050015|21050016|21050023)$"]],
+      "what": "После звонка ГУ дважды меняла источник, и музыка оставалась на паузе. Теперь приложение само нажимает «играть», когда ГУ готова.",
+      "what_en": "After a call the head unit changed the source twice and music stayed paused. The app now presses play itself when the head unit is ready.",
+      "steps": [
+        {"text": "Обновите Headswap до 4.3.4 или новее", "text_en": "Update Headswap to 4.3.4 or newer", "action": "update"}
+      ],
+      "fixed_in": "4.3.4"
+    },
+    {
+      "id": "toyota_air_not_started",
+      "scope": "car",
+      "category": "note",
+      "title": "Toyota по воздуху: ГУ часто не подключается",
+      "title_en": "Toyota wirelessly: the head unit often does not connect",
+      "all": [["car_make", "==", "Toyota"]],
+      "what": "На bZ4X, Venza и RAV4 беспроводной режим не всегда заводится: ГУ не отвечает по Bluetooth. По кабелю всё стабильно.",
+      "what_en": "On bZ4X, Venza and RAV4 wireless mode does not always start: the head unit does not answer over Bluetooth. Over the cable everything is stable.",
+      "steps": [
+        {"text": "Подключайтесь по кабелю", "text_en": "Connect by cable"},
+        {"text": "RAV4: включите точку доступа на телефоне, ГУ ждёт именно её", "text_en": "RAV4: turn on the hotspot on the phone, the head unit waits for exactly that", "action": "hotspot"}
+      ]
+    },
+    {
+      "id": "c5x_wide_3_1_borders",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "C5 X: по бокам картинки синие поля",
+      "title_en": "C5 X: blue bars on the sides of the picture",
+      "all": [["channel", "==", "20582118"]],
+      "what": "ГУ Citroen C5 X ждёт кадр 3:1 (1920×640). В обычном режиме по бокам остаются поля, режим «Широкий 3:1» их убирает.",
+      "what_en": "The Citroen C5 X head unit expects a 3:1 frame (1920×640). In the normal mode bars are left at the sides, the \"Wide 3:1\" mode removes them.",
+      "steps": [
+        {"text": "Или в настройках видео выберите «Широкий 3:1 (Citroen C5 X)»", "text_en": "Or in video settings choose \"Wide 3:1 (Citroen C5 X)\"", "action": "video"}
+      ]
+    },
+    {
+      "id": "nac_usb_reset",
+      "scope": "car",
+      "category": "user_setup",
+      "title": "Citroen и Peugeot с ГУ NAC: связь рвётся сразу",
+      "title_en": "Citroen and Peugeot with a NAC head unit: the link drops at once",
+      "any": [["channel", "~", "^(20582102|20582114)$"]],
+      "what": "Эти магнитолы часто сбрасывают USB сразу после подключения, независимо от настроек. Чаще помогает смена кабеля и порта.",
+      "what_en": "These head units often reset USB right after connecting, regardless of settings. Changing the cable and port usually helps.",
+      "steps": [
+        {"text": "Попробуйте другой кабель с передачей данных", "text_en": "Try another data cable"},
+        {"text": "Включите его в другой USB-порт машины", "text_en": "Plug it into another USB port in the car"},
+        {"text": "Выберите разрешение 800×480 и «Перекодирование»", "text_en": "Choose 800×480 resolution and \"Re-encoding\"", "action": "video"}
+      ]
+    },
+    {
+      "id": "bonauto_outlander_garbage_fixed",
+      "scope": "car",
+      "category": "our_bug_fixed",
+      "title": "Outlander: нижняя часть экрана была в полосах",
+      "title_en": "Outlander: the lower part of the screen was streaked",
+      "all": [["channel", "==", "20362105"]],
+      "what": "ГУ Bon-Auto не переваривает крупные пакеты видео, и низ картинки был каша. С 4.3.0 приложение режет их мельче.",
+      "what_en": "The Bon-Auto head unit can't digest large video packets, and the bottom of the picture was garbage. Since 4.3.0 the app slices them smaller.",
+      "steps": [
+        {"text": "Обновите Headswap до 4.3.0 или новее", "text_en": "Update Headswap to 4.3.0 or newer", "action": "update"},
+        {"text": "Выберите разрешение 1024×600, как просит ГУ", "text_en": "Choose 1024×600 resolution, as the head unit asks", "action": "video"}
+      ],
+      "fixed_in": "4.3.0"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Headswap правда бесплатный?",
+      "q_en": "Is Headswap really free?",
+      "a": "Да. Ключа лицензии, активации и платной версии нет. Исходный код открыт на GitHub (https://github.com/YegorkaPomidorka/headswap) под GPL-3.0.",
+      "a_en": "Yes. There is no license key, no activation and no paid version. The source code is open on GitHub (https://github.com/YegorkaPomidorka/headswap) under GPL-3.0."
+    },
+    {
+      "q": "Чем Headswap отличается от адаптеров WIZCAR и MyCarPlay?",
+      "q_en": "How is it different from WIZCAR or MyCarPlay adapters?",
+      "a": "Адаптер — отдельная коробочка, которая подключается к ГУ и сама изображает CarLife-телефон. Headswap делает то же самое прямо на смартфоне: нужен только USB-кабель или Wi-Fi (если машина поддерживает), лишнего устройства в машине нет.",
+      "a_en": "An adapter is a separate box that plugs into the head unit and pretends to be a CarLife phone. Headswap does the same thing on your phone: you only need a USB cable or Wi-Fi (if your car supports it), and there is no extra device in the car."
+    },
+    {
+      "q": "Можно ли получить Android Auto на ГУ, которое умеет только Baidu CarLife?",
+      "q_en": "Can I get Android Auto on a head unit that only has Baidu CarLife?",
+      "a": "Да. Headswap подключается к ГУ по USB или Wi-Fi как CarLife-телефон, а с Android Auto на этом же телефоне работает как головное устройство. На экране машины — полноценный Android Auto с тачем.",
+      "a_en": "Yes. Headswap connects to the head unit over USB or Wi-Fi as a CarLife phone, and works as a head unit for Android Auto on the same phone. You get full Android Auto with touch on the car screen."
+    },
+    {
+      "q": "Нужно ли что-то прошивать в машине?",
+      "q_en": "Do I need to flash anything in the car?",
+      "a": "Нет. Штатное ГУ остаётся как есть, всё работает через приложение на Android-смартфоне и USB-кабель или Wi-Fi (если машина поддерживает).",
+      "a_en": "No. The head unit stays as it is. Everything works through the app on your Android phone and a USB cable or Wi-Fi (if your car supports it)."
+    },
+    {
+      "q": "Звук идёт по Bluetooth?",
+      "q_en": "Does the sound go over Bluetooth?",
+      "a": "Как выберете. По умолчанию музыка и подсказки навигатора идут через Headswap по кабелю или Wi-Fi в штатные колонки, а Bluetooth нужен только для звонков. Если удобнее по Bluetooth, выключите в настройках Headswap «Звук и микрофон» → «Звук через Headswap».",
+      "a_en": "Your choice. By default music and navigation prompts go through Headswap over the cable or Wi-Fi to the car speakers, and Bluetooth is only needed for calls. If you prefer Bluetooth, turn off Headswap settings → \"Sound and microphone\" → \"Sound through Headswap\"."
+    },
+    {
+      "q": "На каких машинах работает?",
+      "q_en": "Which cars does it work on?",
+      "a": "Проверено на машинах для китайского рынка: Citroen C5 Aircross 2021 (нужна ручная настройка разрешения), Citroen C5 X, Dongfeng Peugeot 2008, Dongfeng Peugeot 5008 2024, GAC GS5, Honda Breeze 2 поколения, Honda Civic, 11 поколение, 2022–2023 (только по кабелю), Honda CR-V 6 поколения (дорестайл), Honda CR-V 2026 1.5T, Honda CR-V 2026 гибрид (работает с оговорками), Honda e:NP1 (работает с оговорками), Honda e:NS1 (работает с оговорками), Honda Fit Crosstar 2020, Honda Integra 2022 (работает с оговорками), Honda Vezel 2022–2024, Honda XR-V, 2 поколение, 2022–2023 (только с перекодированием видео), Honda ZR-V 2022 (только по кабелю), Hyundai Elantra 7 поколения (дорестайл), Hyundai ix35 2021, Hyundai Tucson NX4 2022–2023, дорестайл (на весь экран — с пропатченной Baidu CarLife на ГУ), Jaguar F-Type (рестайлинг), Jetta VS5/VS7 (только версия с Baidu CarLife, не J-Link), Kia K3 2023, Kia Seltos 2023 (рестайлинг), Kia Sportage Ace, Mazda 3 2025, Mazda CX-30 2026 (настройки как для Mazda 3), Mazda CX-5 2025–2026, Mazda CX-50, Mercedes-Benz E-Class W213 (европейская версия), Mitsubishi ASX 2022 (работает не всегда стабильно), Mitsubishi Outlander 4 2022, Skoda Kamiq GT 2021, Skoda Octavia Pro, Toyota bZ4X, Toyota Corolla Cross 2024–2025, Toyota Levin, Toyota RAV4 2025, Toyota Venza 2022, Volkswagen Bora 2021, Volkswagen Golf 8 Pro 2021, Volkswagen ID.4 Crozz, Volkswagen ID.6, Volkswagen ID.Unyx, Volkswagen Lamando L, Volkswagen Lavida, Volkswagen Passat 2020, Volkswagen Polo Plus, Volkswagen Sagitar 2021–2022 (дорестайл), Volkswagen T-Roc рестайлинг 2026, Volkswagen Tavendor, Volkswagen Tayron GTE 2022 (дорестайл, MIB3), Volkswagen Tayron L 2026 (по воздуху — только через точку доступа телефона), Volkswagen Teramont, рестайлинг 2022, MIB3 (работает с оговорками), Volkswagen Tharu 2020 (работает с оговорками), Volkswagen Tharu XR 2025–2026, Volkswagen Tiguan L Pro / Teramont Pro. Полный список с версиями CarLife — в разделе «Поддерживаемые автомобили». Владельцев других машин с CarLife приглашаю потестить.",
+      "a_en": "Tested on Chinese-market cars: Citroen C5 Aircross 2021 (resolution needs manual setup), Citroen C5 X, Dongfeng Peugeot 2008, Dongfeng Peugeot 5008 2024, GAC GS5, Honda Breeze 2nd generation, Honda Civic 11th generation 2022-2023 (cable only), Honda CR-V 6th generation (pre-facelift), Honda CR-V 2026 1.5T, Honda CR-V 2026 hybrid (works with caveats), Honda e:NP1 (works with caveats), Honda e:NS1 (works with caveats), Honda Fit Crosstar 2020, Honda Integra 2022 (works with caveats), Honda Vezel 2022-2024, Honda XR-V 2nd generation 2022-2023 (only with video re-encoding), Honda ZR-V 2022 (cable only), Hyundai Elantra 7th generation (pre-facelift), Hyundai ix35 2021, Hyundai Tucson NX4 2022-2023, pre-facelift (full screen needs a patched Baidu CarLife on the head unit), Jaguar F-Type (facelift), Jetta VS5/VS7 (Baidu CarLife version only, not J-Link), Kia K3 2023, Kia Seltos 2023 (facelift), Kia Sportage Ace, Mazda 3 2025, Mazda CX-30 2026 (same settings as Mazda 3), Mazda CX-5 2025-2026, Mazda CX-50, Mercedes-Benz E-Class W213 (European version), Mitsubishi ASX 2022 (not always stable), Mitsubishi Outlander 4 2022, Skoda Kamiq GT 2021, Skoda Octavia Pro, Toyota bZ4X, Toyota Corolla Cross 2024-2025, Toyota Levin, Toyota RAV4 2025, Toyota Venza 2022, Volkswagen Bora 2021, Volkswagen Golf 8 Pro 2021, Volkswagen ID.4 Crozz, Volkswagen ID.6, Volkswagen ID.Unyx, Volkswagen Lamando L, Volkswagen Lavida, Volkswagen Passat 2020, Volkswagen Polo Plus, Volkswagen Sagitar 2021-2022 (pre-facelift), Volkswagen T-Roc facelift 2026, Volkswagen Tavendor, Volkswagen Tayron GTE 2022 (pre-facelift, MIB3), Volkswagen Tayron L 2026 (wireless only through the phone hotspot), Volkswagen Teramont facelift 2022, MIB3 (works with caveats), Volkswagen Tharu 2020 (works with caveats), Volkswagen Tharu XR 2025-2026, Volkswagen Tiguan L Pro / Teramont Pro. The full list with CarLife versions is in the \"Supported cars\" section of the website. If you own another car with CarLife, you are welcome to test it."
+    },
+    {
+      "q": "2ГИС, Яндекс Навигатора или Яндекс Карт нет в списке Android Auto",
+      "q_en": "2GIS, Yandex Navigator or Yandex Maps is missing from the Android Auto list",
+      "a": "Headswap показывает на экране машины обычный Android Auto, а какие приложения в нём есть, решает сам Android Auto. Проверьте по порядку:\n1. Обновите навигатор и Android Auto. Если в магазине у навигатора вместо «Открыть» кнопка «Включить», приложение отключено: нажмите «Включить», потом «Обновить» (Drive2: https://www.drive2.ru/l/642988353683194468/).\n2. Меню запуска. На телефоне: Настройки → Подключённые устройства → Настройки подключения → Android Auto → «Настроить меню запуска». Включите навигатор и перезапустите Android Auto, иначе изменения не появятся (Google: https://docs.partner.android.com/drivingux/android-auto/product-experience/system-ui/app-launcher).\n3. Навигатор установлен не из Google Play (RuStore, AppGallery, APK с сайта). Android Auto по умолчанию показывает только приложения из доверенного источника (Google: https://developer.android.com/training/cars/testing). Включите неизвестные источники: в настройках Android Auto прокрутите вниз и нажмите на строку с версией раз десять, согласитесь с предупреждением, затем ⋮ → «Для разработчиков» → галочка «Неизвестные источники» (Drive2: https://www.drive2.ru/l/599019433444267757/). Перезапустите Android Auto. Не помогло — поставьте навигатор из Google Play, если он там есть для вашего аккаунта.\n4. Яндекс Навигатор и Яндекс Карты работают в Android Auto только с мультиподпиской Яндекс Плюс на том аккаунте, под которым вы вошли в приложение. Нужны Навигатор от 6.00 или Карты от 10.5, верные дата и время, интернет, первая настройка — на стоящей машине (справка Яндекса: https://yandex.ru/support/navi-maps-in-car/ru/aa-install, вопросы и ответы: https://yandex.ru/support/navi-maps-in-car/ru/qa).\n5. 2ГИС в Android Auto бесплатный, нужна версия 5.40 или новее (справка 2ГИС: https://help.2gis.ru/question/android-auto).",
+      "a_en": "Headswap shows regular Android Auto on the car screen, and Android Auto itself decides which apps it lists. Check in order:\n1. Update the navigator and Android Auto. If the store shows \"Enable\" instead of \"Open\" for the navigator, the app is disabled: tap \"Enable\", then \"Update\" (Drive2: https://www.drive2.ru/l/642988353683194468/).\n2. Launcher menu. On the phone: Settings → Connected devices → Connection preferences → Android Auto → \"Customize launcher\". Enable the navigator and restart Android Auto, otherwise the changes will not appear (Google: https://docs.partner.android.com/drivingux/android-auto/product-experience/system-ui/app-launcher).\n3. The navigator is not installed from Google Play (RuStore, AppGallery, an APK from a website). By default Android Auto shows only apps from a trusted source (Google: https://developer.android.com/training/cars/testing). Enable unknown sources: in Android Auto settings scroll down and tap the version row about ten times, accept the warning, then ⋮ → \"Developer settings\" → tick \"Unknown sources\" (Drive2: https://www.drive2.ru/l/599019433444267757/). Restart Android Auto. If it did not help, install the navigator from Google Play, if it is available there for your account.\n4. Yandex Navigator and Yandex Maps work in Android Auto only with a Yandex Plus multi-subscription on the account you are signed in with. You need Navigator 6.00+ or Maps 10.5+, correct date and time, internet, and the first setup done while the car is parked (Yandex help: https://yandex.ru/support/navi-maps-in-car/ru/aa-install, Q&A: https://yandex.ru/support/navi-maps-in-car/ru/qa).\n5. 2GIS is free in Android Auto, you need version 5.40 or newer (2GIS help: https://help.2gis.ru/question/android-auto)."
+    },
+    {
+      "q": "Навигатор открывается в Android Auto, но экран чёрный или карта пропадает",
+      "q_en": "The navigator opens in Android Auto, but the screen is black or the map disappears",
+      "a": "Телефон с Headswap обычно лежит с выключенным экраном, и прошивка усыпляет фоновые приложения. Навигатор и Android Auto должны работать в фоне без ограничений:\n1. Яндекс без Плюса вместо карты показывает предложение оформить подписку или отправляет на телефон. Подключите Плюс на телефоне или прямо на экране машины, нажав на иконку приложения (Яндекс: https://yandex.ru/web-maps/auto/android-auto). Приложение работает или на телефоне, или на экране машины, не одновременно: на телефоне его интерфейс блокируется, это нормально.\n2. Обновите навигатор. Чёрный экран 2ГИС в Android Auto у владельцев лечился обновлением 2ГИС (Drive2: https://www.drive2.ru/l/703444175902742276/).\n3. Геолокация. Навигатору и Android Auto — доступ к местоположению «Всегда» и «Точное местоположение».\n4. Батарея. Для навигатора, Android Auto и Headswap: Настройки → Приложения → приложение → Батарея → «Без ограничений» (на Samsung — выключить оптимизацию и убрать из «Спящих приложений»). Разработчики 2ГИС называли агрессивное энергосбережение Huawei и Honor причиной потери GPS в Android Auto (Drive2: https://www.drive2.ru/l/583625171143776066/).\n5. Автозапуск. Xiaomi/Redmi/POCO: разрешить «Автозапуск» и закрепить приложение замком в недавних. Huawei/Honor: Батарея → Запуск приложений → «Управлять вручную», включить все три переключателя. Tecno/Infinix: Phone Master → управление автозапуском. Пошагово по каждому производителю — https://dontkillmyapp.com/\n6. Экономия трафика и VPN. Навигатору нужен интернет в фоне: выключите для него экономию трафика, а VPN выключите или исключите из него навигатор и Headswap (справка Яндекс Навигатора: https://yandex.com.tr/support/navigator/en/troubleshooting-solution.md).",
+      "a_en": "The phone with Headswap usually lies with the screen off, and the firmware puts background apps to sleep. The navigator and Android Auto must run in the background without restrictions:\n1. Yandex without Plus shows an offer to subscribe instead of the map, or sends you to the phone. Get Plus on the phone or right on the car screen by tapping the app icon (Yandex: https://yandex.ru/web-maps/auto/android-auto). The app works either on the phone or on the car screen, not both at once: its interface is locked on the phone, that is normal.\n2. Update the navigator. A black 2GIS screen in Android Auto was cured by updating 2GIS for some owners (Drive2: https://www.drive2.ru/l/703444175902742276/).\n3. Location. Give the navigator and Android Auto location access \"All the time\" and \"Precise location\".\n4. Battery. For the navigator, Android Auto and Headswap: Settings → Apps → the app → Battery → \"Unrestricted\" (on Samsung: turn off optimization and remove from \"Sleeping apps\"). 2GIS developers named aggressive power saving on Huawei and Honor as the cause of GPS loss in Android Auto (Drive2: https://www.drive2.ru/l/583625171143776066/).\n5. Autostart. Xiaomi/Redmi/POCO: allow \"Autostart\" and pin the app with the lock in recents. Huawei/Honor: Battery → App launch → \"Manage manually\", turn on all three toggles. Tecno/Infinix: Phone Master → Autostart manager. Step-by-step for each manufacturer: https://dontkillmyapp.com/\n6. Data saver and VPN. The navigator needs internet in the background: turn off data saver for it, and turn off the VPN or exclude the navigator and Headswap from it (Yandex Navigator help: https://yandex.com.tr/support/navigator/en/troubleshooting-solution.md)."
+    }
+  ],
   "rules": [
     {
       "id": "aoa_not_started",

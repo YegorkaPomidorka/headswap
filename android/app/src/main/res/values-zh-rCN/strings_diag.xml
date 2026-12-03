@@ -5,7 +5,6 @@
     <string name="diag_failed">无法分析日志。</string>
     <string name="diag_send">将日志发送给开发者</string>
     <string name="diag_privacy">分析在手机本地进行，日志不会被发送到任何地方</string>
-    <string name="diag_home_btn">自助诊断</string>
     <string name="diag_settings_item">连接诊断</string>
 
     <string name="diag_lead_one">已找到一个可能的原因。</string>
@@ -48,4 +47,36 @@
     <string name="diag_act_onboarding">重新运行设置向导</string>
     <string name="diag_act_update">检查更新</string>
     <string name="diag_act_share_log">发送日志</string>
+
+    <string name="diag_act_about_phone">关于手机</string>
+    <string name="diag_act_dev_options">开发者选项</string>
+    <string name="diag_act_open_url">打开</string>
+    <string name="help_btn_desc">帮助</string>
+    <string name="help_known">您的车机已知问题</string>
+    <string name="help_diag">分析行程日志</string>
+    <string name="help_faq">常见问题</string>
+    <string name="known_title">您的车机已知问题</string>
+    <string name="known_android">Android %s</string>
+    <string name="known_connected">连接于 %s</string>
+    <string name="known_change">更改</string>
+    <string name="known_no_car">尚未识别车辆</string>
+    <string name="known_no_car_sub">连接一次，Headswap 会记住车机</string>
+    <string name="known_pick_make">选择品牌</string>
+    <string name="known_matched_car">匹配您的手机与车机：%d</string>
+    <string name="known_matched_phone">匹配您的手机：%d</string>
+    <string name="known_solved">· 已解决 %d</string>
+    <string name="known_cat_phone">手机特性</string>
+    <string name="known_cat_hu">车机特性</string>
+    <string name="known_cat_setup">设置</string>
+    <string name="known_cat_note">说明</string>
+    <string name="known_cat_fixed">自 %s 起已修复</string>
+    <string name="known_helped_q">有帮助吗？</string>
+    <string name="known_yes">有</string>
+    <string name="known_no">没有</string>
+    <string name="known_helped_row">✓ %s · 有帮助</string>
+    <string name="known_not_helped">没有帮助——我们会看看行程中发生了什么。</string>
+    <string name="known_empty">您的手机与车机暂无已知问题</string>
+    <string name="known_not_found">没找到您的问题？</string>
+    <string name="known_not_found_link">分析最近一次行程日志</string>
+    <string name="faq_title">常见问题</string>
 </resources>
