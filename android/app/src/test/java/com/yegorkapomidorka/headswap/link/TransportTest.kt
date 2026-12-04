@@ -91,6 +91,31 @@ class TransportTest {
     }
 
     @Test
+    fun streamClosesWhenWriteHangs() {
+        // h1668: ГУ VW CNS3 перестала читать USB, write висел минутами при «подключено»
+        val inWrite = CountDownLatch(1)
+        val out = object : OutputStream() {
+            override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                inWrite.countDown()
+                Thread.sleep(60_000)
+            }
+        }
+        var now = 1_000L
+        val t = StreamTransport(BlockingIn(), out, TransportCaps.USB_AOA, "test", clock = { now })
+        val reason = AtomicReference<String>()
+        t.start({ _, _ -> }, { _, _ -> }, { reason.compareAndSet(null, it) })
+        t.send(Ch.CMD, Wire.cmdInner(Msg.MD_INFO, ByteArray(10)))
+        assertTrue(inWrite.await(5, TimeUnit.SECONDS))
+        now += StreamTransport.WRITE_STALL_MS - 1
+        assertTrue("ещё рано", !t.checkWriteStall())
+        now += 1
+        assertTrue(t.checkWriteStall())
+        assertTrue(reason.get(), reason.get().startsWith("ГУ не читает USB"))
+        assertTrue("второй раз не закрывает", !t.checkWriteStall())
+    }
+
+    @Test
     fun streamDropQueuedRemovesOnlyMatchingMediaData() {
         // писатель не запущен: всё лежит в очереди. h425: из неё уходит только MEDIA_DATA, остальное на месте
         val out = RecordingOut()
