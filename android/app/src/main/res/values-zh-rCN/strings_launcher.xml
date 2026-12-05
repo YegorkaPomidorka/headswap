@@ -17,7 +17,6 @@
     <string name="l_starting">正在启动%1$s…</string>
     <string name="l_prev_page">上一页</string>
     <string name="l_next_page">下一页</string>
-    <string name="l_apps_empty_hint">点按 + 添加应用</string>
 
     <string name="l_nav_choose">选择导航应用</string>
     <string name="l_nav_not_installed">未安装导航应用</string>
@@ -41,8 +40,6 @@
     <string name="l_nav_hints_off_aa">与手机上一致 · Android Auto 未启动</string>
     <string name="l_nav_location_hint">请将导航应用的位置权限设为“始终允许”，否则没有 GPS。点按打开设置</string>
     <string name="l_nav_aa_server_hint">请在手机上打开 AA 设置\n⋮ → 启动车机服务</string>
-    <string name="l_view_navigator">导航</string>
-    <string name="l_view_clock">时钟</string>
 
     <string name="l_music_idle">未在播放</string>
     <string name="l_music_no_access">无法访问播放器。请打开“设置 > 模式”并再次点按“激活”。</string>
@@ -53,15 +50,10 @@
     <string name="l_next">下一首</string>
     <string name="l_play">播放</string>
     <string name="l_pause">暂停</string>
-    <string name="l_like">喜欢</string>
-    <string name="l_player_phone">手机播放器</string>
     <string name="l_player_yandex">Yandex Music</string>
     <string name="l_player_ytm">YouTube Music</string>
 
     <string name="l_phone">电话</string>
-    <string name="l_phone_missed">未接来电 · %1$d</string>
-    <string name="l_phone_incoming">来电</string>
-    <string name="l_phone_talk">通话中 %1$s</string>
     <string name="l_phone_calling">正在呼叫…</string>
     <string name="l_phone_none">没有通话</string>
     <string name="l_call_hidden">来电</string>
@@ -89,18 +81,6 @@
     <string name="l_favorites_empty">没有收藏的联系人。请在手机通讯录中加星标</string>
     <string name="l_calls_no_permission">请在手机上允许访问通话记录和联系人</string>
 
-    <string name="l_set_theme">主题</string>
-    <string name="l_theme_gold">金色</string>
-    <string name="l_theme_gold_deep">深金色</string>
-    <string name="l_theme_gold_light">浅金色</string>
-    <string name="l_theme_dark">深色</string>
-    <string name="l_set_navigator">导航</string>
-    <string name="l_set_default">默认</string>
-    <string name="l_set_hand">方向盘位置</string>
-    <string name="l_left">左</string>
-    <string name="l_right">右</string>
-    <string name="l_set_apps">应用列表</string>
-    <string name="l_set_apps_empty">列表为空</string>
 
     <!-- 设置（手机界面）：模式 / 桌面 -->
     <string name="l_perm_granted">已授予所有权限</string>
@@ -132,7 +112,6 @@
     <string name="l_s_colors_accent">强调色</string>
     <string name="l_s_colors_bg_hue">背景色相</string>
     <string name="l_s_colors_bg_sat">背景饱和度</string>
-    <string name="l_s_colors_hint">此页面打开期间，桌面会显示您正在编辑的颜色。夜间颜色用于深色主题，白天颜色用于浅色主题。</string>
     <string name="l_s_colors_presets">预设</string>
     <string name="l_s_preset_default">默认</string>
     <string name="l_s_preset_tree">圣诞树</string>
@@ -171,7 +150,6 @@
     <string name="l_s_date_dmy">日.月</string>
     <string name="l_s_date_mdy">月.日</string>
     <string name="l_s_map_scale">地图缩放</string>
-    <string name="l_s_map_scale_sub">仅适用于%1$s · 立即生效</string>
     <string name="l_s_scale_smaller">较小</string>
     <string name="l_s_scale_larger">较大</string>
     <string name="l_s_scale_largest">最大</string>
@@ -185,14 +163,12 @@
     <string name="l_s_layout">布局</string>
     <string name="l_s_layers">图层</string>
     <string name="l_s_clock">时钟</string>
-    <string name="l_s_layer_add">添加到图层：%1$s</string>
     <string name="l_s_layer_remove">从图层中移除：%1$s</string>
     <string name="l_swap_tiles">交换卡片</string>
     <string name="l_expand">全屏</string>
     <string name="l_app_not_installed">应用未安装</string>
     <string name="l_s_hu">车机</string>
     <string name="l_s_link">连接</string>
-    <string name="l_s_video">视频</string>
     <string name="l_s_version">版本</string>
     <string name="l_s_hu_channel">通道 %1$s</string>
     <string name="l_s_fps">%1$s · %2$s 帧/秒</string>

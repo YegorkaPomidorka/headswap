@@ -17,7 +17,6 @@
     <string name="l_starting">Lancement de %1$s…</string>
     <string name="l_prev_page">Page précédente</string>
     <string name="l_next_page">Page suivante</string>
-    <string name="l_apps_empty_hint">Appuyez sur + pour ajouter une appli</string>
 
     <string name="l_nav_choose">Choisir un navigateur GPS</string>
     <string name="l_nav_not_installed">Aucun navigateur GPS installé</string>
@@ -41,8 +40,6 @@
     <string name="l_nav_hints_off_aa">Comme sur le téléphone · Android Auto n\'est pas lancé</string>
     <string name="l_nav_location_hint">Donnez au navigateur la localisation « Toujours autoriser », sinon pas de GPS. Touchez pour ouvrir les réglages</string>
     <string name="l_nav_aa_server_hint">Ouvrez les réglages d\'AA sur le téléphone\n⋮ → Démarrer le serveur de l\'unité principale</string>
-    <string name="l_view_navigator">Navigation</string>
-    <string name="l_view_clock">Horloge</string>
 
     <string name="l_music_idle">Aucune lecture en cours</string>
     <string name="l_music_no_access">Pas d\'accès aux lecteurs. Ouvrez Réglages > Mode et appuyez de nouveau sur Activer.</string>
@@ -53,15 +50,10 @@
     <string name="l_next">Suivant</string>
     <string name="l_play">Lecture</string>
     <string name="l_pause">Pause</string>
-    <string name="l_like">J\'aime</string>
-    <string name="l_player_phone">Lecteur du téléphone</string>
     <string name="l_player_yandex">Yandex Music</string>
     <string name="l_player_ytm">YouTube Music</string>
 
     <string name="l_phone">Téléphone</string>
-    <string name="l_phone_missed">Manqués · %1$d</string>
-    <string name="l_phone_incoming">Appel entrant</string>
-    <string name="l_phone_talk">Appel : %1$s</string>
     <string name="l_phone_calling">Appel en cours…</string>
     <string name="l_phone_none">Aucun appel</string>
     <string name="l_call_hidden">Appel</string>
@@ -90,18 +82,6 @@
     <string name="l_favorites_empty">Aucun contact favori. Ajoutez-les aux favoris dans le répertoire</string>
     <string name="l_calls_no_permission">Autorisez l\'accès aux appels et aux contacts sur le téléphone</string>
 
-    <string name="l_set_theme">Thème</string>
-    <string name="l_theme_gold">Or</string>
-    <string name="l_theme_gold_deep">Or foncé</string>
-    <string name="l_theme_gold_light">Or clair</string>
-    <string name="l_theme_dark">Sombre</string>
-    <string name="l_set_navigator">Navigation</string>
-    <string name="l_set_default">Par défaut</string>
-    <string name="l_set_hand">Volant</string>
-    <string name="l_left">À gauche</string>
-    <string name="l_right">À droite</string>
-    <string name="l_set_apps">Liste des applis</string>
-    <string name="l_set_apps_empty">La liste est vide</string>
 
     <!-- Settings (phone UI): Mode / Desktop -->
     <string name="l_perm_granted">Toutes les autorisations sont accordées</string>
@@ -133,7 +113,6 @@
     <string name="l_s_colors_accent">Accent</string>
     <string name="l_s_colors_bg_hue">Teinte du fond</string>
     <string name="l_s_colors_bg_sat">Saturation du fond</string>
-    <string name="l_s_colors_hint">Tant que cet écran est ouvert, le bureau affiche les couleurs que vous modifiez. Les couleurs de nuit s\'affichent avec le thème sombre, celles de jour avec le thème clair.</string>
     <string name="l_s_colors_presets">Préréglages</string>
     <string name="l_s_preset_default">Par défaut</string>
     <string name="l_s_preset_tree">Sapin</string>
@@ -172,7 +151,6 @@
     <string name="l_s_date_dmy">JJ.MM</string>
     <string name="l_s_date_mdy">MM.JJ</string>
     <string name="l_s_map_scale">Échelle</string>
-    <string name="l_s_map_scale_sub">Uniquement pour %1$s · s\'applique immédiatement</string>
     <string name="l_s_scale_smaller">Plus petite</string>
     <string name="l_s_scale_larger">Plus grande</string>
     <string name="l_s_scale_largest">La plus grande</string>
@@ -186,14 +164,12 @@
     <string name="l_s_layout">Disposition</string>
     <string name="l_s_layers">Couches</string>
     <string name="l_s_clock">Horloge</string>
-    <string name="l_s_layer_add">Ajouter aux couches : %1$s</string>
     <string name="l_s_layer_remove">Retirer des couches : %1$s</string>
     <string name="l_swap_tiles">Échanger les tuiles</string>
     <string name="l_expand">Plein écran</string>
     <string name="l_app_not_installed">L\'appli n\'est pas installée</string>
     <string name="l_s_hu">Autoradio</string>
     <string name="l_s_link">Connexion</string>
-    <string name="l_s_video">Vidéo</string>
     <string name="l_s_version">Version</string>
     <string name="l_s_hu_channel">Canal %1$s</string>
     <string name="l_s_fps">%1$s · %2$s i/s</string>
