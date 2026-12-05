@@ -61,12 +61,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
     private var customCalc: View? = null
     private val customVals = arrayOfNulls<TextView>(4)
     private var customUpdating = false
-    private val chunkRows = LinkedHashMap<MediaChunk, RadioRow>()
-    private val voiceChunkRows = LinkedHashMap<VoiceChunk, RadioRow>()
-    private val ttsPrerollRows = LinkedHashMap<TtsPreroll, RadioRow>()
-    private val touchDecimationRows = LinkedHashMap<TouchDecimation, RadioRow>()
-    private val dupDownRows = LinkedHashMap<DupDownFilter, RadioRow>()
-    private val pauseHeartbeatRows = LinkedHashMap<PauseHeartbeat, RadioRow>()
 
     /** AVC-энкодеры телефона (null = список получить не удалось, тогда размер не проверяем). Список не меняется, считаем один раз. */
     private val avcEncoders: List<MediaCodecInfo.VideoCapabilities>? by lazy {
@@ -108,80 +102,15 @@ class DevScreen(host: MainActivity) : Screen(host) {
             )),
         )
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_music_chunk)))
-        for (m in MediaChunk.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setMediaChunk(m) }
-            chunkRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_music_chunk_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshMediaChunk()
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_voice_chunk)))
-        for (m in VoiceChunk.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setVoiceChunk(m) }
-            voiceChunkRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_voice_chunk_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshVoiceChunk()
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_tts_preroll)))
-        for (m in TtsPreroll.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setTtsPreroll(m) }
-            ttsPrerollRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_tts_preroll_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshTtsPreroll()
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_touch_decimation)))
-        for (m in TouchDecimation.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setTouchDecimation(m) }
-            touchDecimationRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_touch_decimation_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshTouchDecimation()
+        radioSection(body, R.string.dev_section_music_chunk, R.string.dev_music_chunk_note, MediaChunk.values(), { it.titleRes }, { aa.mediaChunk }) { aa.mediaChunk = it }
+        radioSection(body, R.string.dev_section_voice_chunk, R.string.dev_voice_chunk_note, VoiceChunk.values(), { it.titleRes }, { aa.voiceChunk }) { aa.voiceChunk = it }
+        radioSection(body, R.string.dev_section_tts_preroll, R.string.dev_tts_preroll_note, TtsPreroll.values(), { it.titleRes }, { aa.ttsPreroll }) { aa.ttsPreroll = it }
+        radioSection(body, R.string.dev_section_touch_decimation, R.string.dev_touch_decimation_note, TouchDecimation.values(), { it.titleRes }, { aa.touchDecimation }) { aa.touchDecimation = it }
         body.addView(
             group(listOf(row(c.getString(R.string.dev_volume_swipe_title), c.getString(R.string.dev_volume_swipe_sub), aa.volumeSwipe) { aa.volumeSwipe = it })),
         )
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_dup_down)))
-        for (m in DupDownFilter.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setDupDownFilter(m) }
-            dupDownRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_dup_down_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshDupDownFilter()
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_pause_heartbeat)))
-        for (m in PauseHeartbeat.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setPauseHeartbeat(m) }
-            pauseHeartbeatRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_pause_heartbeat_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshPauseHeartbeat()
+        radioSection(body, R.string.dev_section_dup_down, R.string.dev_dup_down_note, DupDownFilter.values(), { it.titleRes }, { aa.dupDownFilter }) { aa.dupDownFilter = it }
+        radioSection(body, R.string.dev_section_pause_heartbeat, R.string.dev_pause_heartbeat_note, PauseHeartbeat.values(), { it.titleRes }, { aa.pauseHeartbeat }) { aa.pauseHeartbeat = it }
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_video)))
         body.addView(
@@ -297,58 +226,24 @@ class DevScreen(host: MainActivity) : Screen(host) {
         view = scaffold(c, c.getString(R.string.dev_title), { host.back() }, body)
     }
 
-    private fun setMediaChunk(m: MediaChunk) {
-        aa.mediaChunk = m
-        refreshMediaChunk()
-    }
-
-    private fun refreshMediaChunk() {
-        for ((m, row) in chunkRows) row.setSelected(aa.mediaChunk == m)
-    }
-
-    private fun setVoiceChunk(m: VoiceChunk) {
-        aa.voiceChunk = m
-        refreshVoiceChunk()
-    }
-
-    private fun refreshVoiceChunk() {
-        for ((m, row) in voiceChunkRows) row.setSelected(aa.voiceChunk == m)
-    }
-
-    private fun setTtsPreroll(m: TtsPreroll) {
-        aa.ttsPreroll = m
-        refreshTtsPreroll()
-    }
-
-    private fun refreshTtsPreroll() {
-        for ((m, row) in ttsPrerollRows) row.setSelected(aa.ttsPreroll == m)
-    }
-
-    private fun setTouchDecimation(m: TouchDecimation) {
-        aa.touchDecimation = m
-        refreshTouchDecimation()
-    }
-
-    private fun refreshTouchDecimation() {
-        for ((m, row) in touchDecimationRows) row.setSelected(aa.touchDecimation == m)
-    }
-
-    private fun setDupDownFilter(m: DupDownFilter) {
-        aa.dupDownFilter = m
-        refreshDupDownFilter()
-    }
-
-    private fun refreshDupDownFilter() {
-        for ((m, row) in dupDownRows) row.setSelected(aa.dupDownFilter == m)
-    }
-
-    private fun setPauseHeartbeat(m: PauseHeartbeat) {
-        aa.pauseHeartbeat = m
-        refreshPauseHeartbeat()
-    }
-
-    private fun refreshPauseHeartbeat() {
-        for ((m, row) in pauseHeartbeatRows) row.setSelected(aa.pauseHeartbeat == m)
+    /** Раздел с выбором одного значения из [values]: заголовок, строка на значение, примечание; выбор сразу пишется через [set]. */
+    private fun <T> radioSection(body: LinearLayout, head: Int, note: Int, values: Array<T>, title: (T) -> Int, get: () -> T, set: (T) -> Unit) {
+        val c = ctx
+        val rows = LinkedHashMap<T, RadioRow>()
+        fun refresh() {
+            for ((m, row) in rows) row.setSelected(get() == m)
+        }
+        body.addView(c.sectionTitle(c.getString(head)))
+        for (m in values) {
+            val row = RadioRow(c, c.getString(title(m)), "") {
+                set(m)
+                refresh()
+            }
+            rows[m] = row
+            body.addView(row.view, lp(MATCH, WRAP))
+        }
+        body.addView(c.text(c.getString(note), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 2, 8, 0))
+        refresh()
     }
 
     private fun row(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) =
