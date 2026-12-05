@@ -56,6 +56,11 @@ class AaPrefs(ctx: Context) {
         get() = DupDownFilter.parse(sp.getString("dupDownFilter", DupDownFilter.DEFAULT.name))
         set(v) = sp.edit().putString("dupDownFilter", v.name).apply()
 
+    /** Heartbeat на паузе видео (имя PauseHeartbeat, по умолчанию Авто = по списку ГУ). Сессия читает на каждом тике паузы. */
+    var pauseHeartbeat: PauseHeartbeat
+        get() = PauseHeartbeat.parse(sp.getString("pauseHeartbeat", PauseHeartbeat.DEFAULT.name))
+        set(v) = sp.edit().putString("pauseHeartbeat", v.name).apply()
+
     /**
      * Режим моста (ключ BridgeMode, по умолчанию Android Auto): сырое сохранённое значение, на Android ниже 13 оно
      * может быть DESKTOP - применяемый режим даёт [BridgeMode.effective]. Читается один раз на подключение.

@@ -196,6 +196,10 @@
     <string name="dup_down_auto">自动（150 毫秒内重复）</string>
     <string name="dup_down_on">始终过滤</string>
     <string name="dup_down_off">不过滤</string>
+    <!-- 视频暂停时的心跳（PauseHeartbeat） -->
+    <string name="pause_heartbeat_auto">自动（按车机）</string>
+    <string name="pause_heartbeat_on">始终</string>
+    <string name="pause_heartbeat_off">关闭</string>
 
     <!-- 帧率（FpsSetting） -->
     <string name="fps_auto_title">自动</string>

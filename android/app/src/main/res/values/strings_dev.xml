@@ -32,6 +32,8 @@
     <string name="dev_touch_decimation_note">Skip every second MOVE: the head unit sends up to ~70 events per second, video runs at up to 30 fps. The last point before the finger lifts is never lost.</string>
     <string name="dev_section_dup_down">Double touch from head unit</string>
     <string name="dev_dup_down_note">Some head units (Honda) send every touch twice: launcher buttons fire twice, Settings opens and closes at once. The filter drops the second DOWN at the same point without an UP.</string>
+    <string name="dev_section_pause_heartbeat">Heartbeat on video pause</string>
+    <string name="dev_pause_heartbeat_note">When you leave the Headswap screen for another head unit screen, it pauses the video. Some head units (VW, Skoda CNS3) drop USB after 5–9 s without a frequent heartbeat. Auto enables it for known head units. Applies at the next pause.</string>
 
 
     <string name="dev_section_video">Video (applies on reconnect)</string>

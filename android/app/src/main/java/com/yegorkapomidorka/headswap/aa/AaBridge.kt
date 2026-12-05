@@ -513,6 +513,10 @@ class AaBridgeCore(
     /** Режим фильтра повторного DOWN без UP ([DupDownFilter]), читается на каждое касание. */
     @Volatile var dupDownFilterProvider: () -> DupDownFilter = { DupDownFilter.DEFAULT }
     fun dupDownFilter() = dupDownFilterProvider()
+
+    /** Режим heartbeat на паузе видео ([PauseHeartbeat]), читается на каждом тике паузы. */
+    @Volatile var pauseHeartbeatProvider: () -> PauseHeartbeat = { PauseHeartbeat.DEFAULT }
+    fun pauseHeartbeat() = pauseHeartbeatProvider()
     private val mediaReleaseTimer = AudioTimer()
     private val voiceExitTimer = AudioTimer()
     private var carlifePaused = false          // VIDEO_ENCODER_PAUSE после последнего START
