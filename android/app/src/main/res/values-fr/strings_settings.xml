@@ -198,6 +198,10 @@
     <string name="dup_down_auto">Auto (répétition &lt; 150 ms)</string>
     <string name="dup_down_on">Toujours filtrer</string>
     <string name="dup_down_off">Ne pas filtrer</string>
+    <!-- Heartbeat on video pause (PauseHeartbeat) -->
+    <string name="pause_heartbeat_auto">Auto (selon l\'autoradio)</string>
+    <string name="pause_heartbeat_on">Toujours</string>
+    <string name="pause_heartbeat_off">Désactivé</string>
 
     <!-- Frame rate (FpsSetting) -->
     <string name="fps_auto_title">Auto</string>

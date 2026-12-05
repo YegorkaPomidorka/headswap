@@ -513,6 +513,10 @@ class AaBridgeCore(
     /** Режим фильтра повторного DOWN без UP ([DupDownFilter]), читается на каждое касание. */
     @Volatile var dupDownFilterProvider: () -> DupDownFilter = { DupDownFilter.DEFAULT }
     fun dupDownFilter() = dupDownFilterProvider()
+
+    /** Режим heartbeat на паузе видео ([PauseHeartbeat]), читается на каждом тике паузы. */
+    @Volatile var pauseHeartbeatProvider: () -> PauseHeartbeat = { PauseHeartbeat.DEFAULT }
+    fun pauseHeartbeat() = pauseHeartbeatProvider()
     private val mediaReleaseTimer = AudioTimer()
     private val voiceExitTimer = AudioTimer()
     private var carlifePaused = false          // VIDEO_ENCODER_PAUSE после последнего START
@@ -1185,7 +1189,7 @@ class AaBridgeCore(
             log("BRIDGE ГУ Bon-Auto 20362105: потолок битрейта ${BONAUTO_20362105_CEILING_BPS / 1000} кбит/с (h1111)", true)
         }
         if (channel == VW_20082120_CHANNEL || channel == VW_CNS3_20082122_CHANNEL || channel == VW_CNS3_20082134_CHANNEL ||
-            channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huVw20082120 = true
+            channel == VW_CNS3_20082141_CHANNEL || channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huVw20082120 = true
         if (channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huIdleVideoHeartbeat = true
         if (channel == VW_CNS3_20082122_CHANNEL && !huVwCns3_20082122) {
             huVwCns3_20082122 = true
@@ -3568,6 +3572,7 @@ class AaBridgeCore(
         const val VW_20082120_CHANNEL = "20082120"        // VW, protocol 1.0, versionName="RADIO" (h93)
         const val VW_CNS3_20082122_CHANNEL = "20082122"   // VW CNS3 (Tharu и др.): рвёт USB через ~5,6 с PAUSE без heartbeat (h222)
         const val VW_CNS3_20082134_CHANNEL = "20082134"   // VW CNS3 Tiguan L Pro: рвёт CarLife по Wi-Fi через ~5,1-5,7 с PAUSE (h224)
+        const val VW_CNS3_20082141_CHANNEL = "20082141"   // VW CNS3 Teramont Pro / Tiguan L Pro: рвёт USB через ~5,5-9 с PAUSE (h1668)
         const val VW_CNS2_20082114_CHANNEL = "20082114"   // VW CNS2 Delphi (Tharu 2020): рвёт USB через 6-8 с PAUSE (h425)
         const val SKODA_CNS3_21290002_CHANNEL = "21290002" // Skoda Octavia Pro CNS3: рвёт USB через 5-6 с PAUSE и статичного AA (h625)
         const val VW_20082138_CHANNEL = "20082138"        // VW ID: HU_INFO manufacturer=model="VW BT 1538" (h196), "VW BT 4370" (ID. UNYX)

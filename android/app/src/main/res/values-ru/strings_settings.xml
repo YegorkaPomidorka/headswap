@@ -201,6 +201,10 @@
     <string name="dup_down_auto">Авто (повтор до 150 мс)</string>
     <string name="dup_down_on">Фильтровать всегда</string>
     <string name="dup_down_off">Не фильтровать</string>
+    <!-- Heartbeat на паузе видео (PauseHeartbeat) -->
+    <string name="pause_heartbeat_auto">Авто (по ГУ)</string>
+    <string name="pause_heartbeat_on">Всегда</string>
+    <string name="pause_heartbeat_off">Выключен</string>
 
     <!-- Frame rate (FpsSetting) -->
     <string name="fps_auto_title">Авто</string>

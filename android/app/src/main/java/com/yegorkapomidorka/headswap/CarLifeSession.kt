@@ -10,6 +10,7 @@ import com.yegorkapomidorka.headswap.aa.BitratePolicy
 import com.yegorkapomidorka.headswap.aa.BitrateProfile
 import com.yegorkapomidorka.headswap.aa.DesktopVideoQuality
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
 import com.yegorkapomidorka.headswap.aa.DesktopVideoSelection
 import com.yegorkapomidorka.headswap.aa.DesktopVideoGeometry
 import com.yegorkapomidorka.headswap.aa.CallStateSource
@@ -1476,7 +1477,10 @@ class CarLifeSession(
      * и Desay G6S по воздуху (h211).
      */
     private val pauseHeartbeatHu: Boolean
-        get() = bridge.huVw20082120 || (air && (bridge.huVwBt1420 || bridge.huDesayG6S))
+        get() = PauseHeartbeat.on(
+            bridge.pauseHeartbeat(),
+            bridge.huVw20082120 || (air && (bridge.huVwBt1420 || bridge.huDesayG6S)),
+        )
 
     private fun pauseHeartbeat() {
         if (closed.get()) return

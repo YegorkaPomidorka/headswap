@@ -33,6 +33,7 @@ import com.yegorkapomidorka.headswap.aa.AaState
 import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
 import com.yegorkapomidorka.headswap.aa.MediaChunk
 import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
@@ -65,6 +66,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
     private val ttsPrerollRows = LinkedHashMap<TtsPreroll, RadioRow>()
     private val touchDecimationRows = LinkedHashMap<TouchDecimation, RadioRow>()
     private val dupDownRows = LinkedHashMap<DupDownFilter, RadioRow>()
+    private val pauseHeartbeatRows = LinkedHashMap<PauseHeartbeat, RadioRow>()
 
     /** AVC-энкодеры телефона (null = список получить не удалось, тогда размер не проверяем). Список не меняется, считаем один раз. */
     private val avcEncoders: List<MediaCodecInfo.VideoCapabilities>? by lazy {
@@ -168,6 +170,18 @@ class DevScreen(host: MainActivity) : Screen(host) {
             lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
         )
         refreshDupDownFilter()
+
+        body.addView(c.sectionTitle(c.getString(R.string.dev_section_pause_heartbeat)))
+        for (m in PauseHeartbeat.values()) {
+            val row = RadioRow(c, c.getString(m.titleRes), "") { setPauseHeartbeat(m) }
+            pauseHeartbeatRows[m] = row
+            body.addView(row.view, lp(MATCH, WRAP))
+        }
+        body.addView(
+            c.text(c.getString(R.string.dev_pause_heartbeat_note), 13f, 400, c.clr(R.color.on2)),
+            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
+        )
+        refreshPauseHeartbeat()
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_video)))
         body.addView(
@@ -326,6 +340,15 @@ class DevScreen(host: MainActivity) : Screen(host) {
 
     private fun refreshDupDownFilter() {
         for ((m, row) in dupDownRows) row.setSelected(aa.dupDownFilter == m)
+    }
+
+    private fun setPauseHeartbeat(m: PauseHeartbeat) {
+        aa.pauseHeartbeat = m
+        refreshPauseHeartbeat()
+    }
+
+    private fun refreshPauseHeartbeat() {
+        for ((m, row) in pauseHeartbeatRows) row.setSelected(aa.pauseHeartbeat == m)
     }
 
     private fun row(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) =
