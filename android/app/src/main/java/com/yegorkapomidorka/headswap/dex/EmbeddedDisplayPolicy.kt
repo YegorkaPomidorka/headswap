@@ -66,6 +66,8 @@ internal object EmbeddedDisplayPolicy {
     /** ActivityOptions.KEY_LAUNCH_WINDOWING_MODE (скрытая константа; Bundle читает system_server, не hidden API). */
     const val KEY_LAUNCH_WINDOWING_MODE = "android.activity.windowingMode"
     private val multiWindowPackages = setOf("org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.messenger.beta")
+    // MIUI в многооконном режиме не обрезает зону касания пустых попапов Compose по рамке - они съедают весь тач
+    private val fullscreenPackages = setOf("to.boosty.android")
 
     /**
      * Telegram в полноэкранном режиме берёт высоту строки состояния телефона (152 px при 520 dpi), если уже открывался
@@ -75,10 +77,11 @@ internal object EmbeddedDisplayPolicy {
      * Запуск часто идёт через заставку без ориентации (Звук: SplashAliasDefault), а портрет просят остальные экраны,
      * поэтому при UNSPECIFIED у запускаемого смотрим на весь пакет: портретных больше половины - тоже портретное.
      * Остальным не включаем: YouTube в многооконном режиме не уходит на весь экран.
+     * [fullscreenPackages] - портретные, которым многооконный режим ломает тач (ADR 0031).
      */
     fun multiWindowLaunch(packageName: String, screenOrientation: Int = -1, packageOrientations: List<Int> = emptyList()): Boolean =
-        packageName in multiWindowPackages || screenOrientation in portraitOrientations ||
-            screenOrientation == -1 && packageOrientations.count { it in portraitOrientations } * 2 > packageOrientations.size
+        packageName !in fullscreenPackages && (packageName in multiWindowPackages || screenOrientation in portraitOrientations ||
+            screenOrientation == -1 && packageOrientations.count { it in portraitOrientations } * 2 > packageOrientations.size)
 
     /** Ориентации всех activity пакета для [multiWindowLaunch]; пусто, если пакет не виден. */
     fun packageOrientations(pm: android.content.pm.PackageManager, packageName: String): List<Int> = runCatching {
