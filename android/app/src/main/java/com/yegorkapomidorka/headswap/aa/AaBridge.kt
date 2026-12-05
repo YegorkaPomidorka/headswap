@@ -145,12 +145,9 @@ class AaBridgeCore(
         private set
     var sent = 0L
         private set
-    var idrSent = 0L
-        private set
     var keyframeRequests = 0
         private set
     private var dropLogged = 0L
-    private var touchDown = false
 
     // --- видео: перекодирование (по умолчанию в приложении) или passthrough ---
     /** Режим видео моста: true = AA -> декодер -> энкодер (кадры повторяются на статике), false = H.264 как есть. */
@@ -562,8 +559,6 @@ class AaBridgeCore(
         navRearm = { rearmNavi() },
         emptyRoadText = { huHonda },
     )
-
-    val metaRelay: MetaRelay get() = meta
 
     /** Звук идёт по USB: включён в UI и ГУ не просит Bluetooth. Читает AapOptions.sdProvider (какие синки объявлять). */
     val audioViaUsb: Boolean get() = usbAudioEnabled && !btAudio
@@ -2412,7 +2407,6 @@ class AaBridgeCore(
             gotIdr = true
             waitSince = 0
             sent++
-            idrSent++
             lastIdrSentMs = clockMs()
             latStats.sent(lastIdrSentMs, own = false)
             // h529 (Vezel): первый IDR AA сразу за IDR заглушки ГУ иногда теряет, и экран чёрный до следующего IDR AA (~60 с).
@@ -2446,7 +2440,6 @@ class AaBridgeCore(
         sent++
         latStats.sent(clockMs(), own = false)
         if (5 in types) {
-            idrSent++
             lastIdrSentMs = clockMs()
         }
         AaState.bridgeSent = sent
@@ -2830,7 +2823,6 @@ class AaBridgeCore(
         gotIdr = true
         waitSince = 0
         sent++
-        idrSent++
         lastIdrSentMs = now
         if (recovered || sp.spliced <= 5 || sp.spliced % 30 == 0L) {
             log("BRIDGE свой IDR #${sp.spliced}${if (recovered) " (ГУ была без IDR)" else ""}: ${payload.size} Б, " +
@@ -3255,7 +3247,6 @@ class AaBridgeCore(
             }
             outGotIdr = true
             sent++
-            idrSent++
             if (active != Source.AA) {
                 active = Source.AA
                 log("BRIDGE источник -> ${if (desktopSurfaceEnabled) "DeX Surface" else "AA"} (первый IDR ${payload.size} Б, nal=${AnnexB.nalTypes(payload)})", true)
@@ -3286,7 +3277,6 @@ class AaBridgeCore(
             return
         }
         sent++
-        if (idr) idrSent++
         AaState.bridgeSent = sent
         if (idr && (huVw20082138 || huMobisNx4c || huHonda20772122)) link.onEncodedKeyFrame(data.size)
     }
