@@ -46,7 +46,6 @@ import com.yegorkapomidorka.headswap.aa.RefDecoder
 import com.yegorkapomidorka.headswap.aa.VideoGeometry
 import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DelegatedDexConnector
-import com.yegorkapomidorka.headswap.dex.DesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioCapture
 import com.yegorkapomidorka.headswap.dex.DesktopAudioState
 import com.yegorkapomidorka.headswap.dex.DesktopFailure
@@ -1288,7 +1287,7 @@ class BridgeService : Service() {
      * (foreground-уведомление уйдёт вместе с сервисом). true = старт отменён.
      */
     private fun desktopNotActivated(transport: CarTransport): Boolean {
-        if (DesktopAccess.isReady(this)) return false
+        if (DelegatedDesktopAccess.isReady(this)) return false
         val msg = getString(R.string.desk_not_activated)
         AppLog.i("DESKTOP: сессия не стартует, доступ не активирован (${DelegatedDesktopAccess.status(this)}): $msg")
         DexState.error = msg
@@ -1468,7 +1467,7 @@ class BridgeService : Service() {
     /** Всё состояние восстановления принадлежит сервису, а не Activity. */
     private fun canRecoverDesktop(current: CarLifeSession): Boolean = runCatching {
         alive && !stopRequested && session === current &&
-            current.transportKind == TransportCaps.USB_AOA.kind && DesktopAccess.isReady(this) &&
+            current.transportKind == TransportCaps.USB_AOA.kind && DelegatedDesktopAccess.isReady(this) &&
             getSystemService(PowerManager::class.java).isInteractive &&
             !getSystemService(KeyguardManager::class.java).isDeviceLocked &&
             getSystemService(UsbManager::class.java).let { usb ->
@@ -1483,7 +1482,7 @@ class BridgeService : Service() {
     private fun canRecoverDesktop(current: CarLifeSession, reason: DesktopFailure): Boolean = when (reason) {
         DesktopFailure.HELPER_UNAVAILABLE -> canRecoverDesktop(current)
         DesktopFailure.VDM_HOST_RESTARTING -> runCatching {
-            alive && !stopRequested && session === current && DesktopAccess.isReady(this)
+            alive && !stopRequested && session === current && DelegatedDesktopAccess.isReady(this)
         }.getOrDefault(false)
         DesktopFailure.OTHER -> false
     }
