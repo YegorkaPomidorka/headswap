@@ -151,6 +151,7 @@
     <string name="l_s_wallpaper_custom">Ma photo</string>
     <string name="l_s_wallpaper_gallery">Galerie</string>
     <string name="l_s_wallpaper_blur">Flou</string>
+    <string name="l_s_wallpaper_card_blur">Flou des cartes</string>
     <string name="l_s_wallpaper_dim">Assombrir</string>
     <string name="l_wallpaper_set">Fond d\'écran défini</string>
     <string name="l_wallpaper_failed">Impossible de définir le fond d\'écran</string>

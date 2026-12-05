@@ -55,6 +55,10 @@ import com.yegorkapomidorka.headswap.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 
 /**
  * Корень лаунчера: фон по теме, рейка у начала строки (слева; при арабском языке экран зеркален и рейка справа; кроме
@@ -106,8 +110,14 @@ fun LauncherRoot(connected: Boolean) {
         val pal = model.palette
         // обои - только в «Стекле»; null (нет обоев, файла, картинка ещё читается) = всё как без них: градиент и bgSolid справа от рейки
         val wallpaper = rememberWallpaper(model.railStyle == RailStyle.GLASS, model.wallpaper, model.wallpaperVer, w, h, model.context)
+        // масштаб, с которым [WallpaperLayer] рисует картинку: карточкам настроек нужен тот же, иначе их вырезка уедет
+        val wallpaperScale = remember(w, h, model.wallpaperBlur) {
+            val minSide = minOf(w, h)
+            WallpaperLogic.overscan(WallpaperLogic.blurPx(model.wallpaperBlur, minSide), minSide)
+        }
         CompositionLocalProvider(LocalMetrics provides metrics, LocalAccent provides pal.accent, LocalPalette provides pal,
-            LocalLocaleDirection provides localeDir) {
+            LocalLocaleDirection provides localeDir,
+            LocalWallpaperBackdrop provides wallpaper?.let { WallpaperBackdrop(it, w, h, wallpaperScale) }) {
             Box(Modifier.fillMaxSize().launcherBackground(pal)) {
                 if (wallpaper != null && model.foreign == null) WallpaperLayer(wallpaper, model.wallpaperBlur, model.wallpaperDim, minOf(w, h))
                 if (!connected) {
@@ -342,42 +352,45 @@ private fun Modifier.glassBottom(k: Float): Modifier = drawBehind {
 private const val NAV_MASS_SHIFT = 1.67f / 24f
 
 /**
- * Круглая золотая линза навигации стеклянной рейки: диаметр rb, радиальный градиент из точки (32%, 24%) и блик сверху.
- * Цвета - от акцента темы (при золоте #D4AF37 выходит близко к макету). Тап - как у [NavBlock].
+ * Круглая кнопка навигации стеклянной рейки: диаметр rb. Внутри - значок выбранного навигатора (круглая обрезка),
+ * сменил карту в настройках - сменился и значок; пока значка нет - нейтральный круг со стрелкой. Тап - как у [NavBlock].
  */
 @Composable
 private fun NavLens(modifier: Modifier) {
     val m = LocalMetrics.current
     val s = m.spec
-    val accent = LocalAccent.current
-    val hi = androidx.compose.ui.graphics.lerp(accent, Color.White, 0.8f).copy(alpha = 0.95f)
-    val mid = androidx.compose.ui.graphics.lerp(accent, Color.White, 0.15f).copy(alpha = 0.88f)
-    val lo = androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.2f).copy(alpha = 0.92f)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // navigatorPkg - состояние модели: после смены карты кнопка перерисовывается сама
+    val navPkg = LauncherModel.navigatorPkg
+    val navIcon by produceState<ImageBitmap?>(initialValue = null, navPkg) {
+        value = navPkg?.let { pkg ->
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val d = ctx.packageManager.getApplicationIcon(pkg)
+                    android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+                        d.setBounds(0, 0, 128, 128); d.draw(android.graphics.Canvas(b))
+                    }.asImageBitmap()
+                }.getOrNull()
+            }
+        }
+    }
     Pressable(
-        modifier.size(m.dp(s.rb)).clip(CircleShape).drawBehind {
-            // CSS circle at 32% 24%: радиус до дальнего угла
-            val at = Offset(size.width * 0.32f, size.height * 0.24f)
-            drawCircle(Brush.radialGradient(0f to hi, 0.38f to mid, 1f to lo, center = at, radius = size.width * 1.02f))
-            // внутренний блик сверху 2px: круг минус он же, сдвинутый вниз
-            val dy = 2f * s.t / 96f
-            val full = androidx.compose.ui.graphics.Path().apply {
-                addOval(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-            }
-            val lower = androidx.compose.ui.graphics.Path().apply {
-                addOval(androidx.compose.ui.geometry.Rect(0f, dy, size.width, size.height + dy))
-            }
-            val crescent = androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, full, lower)
-            drawPath(crescent, Color.White.copy(alpha = 0.7f))
-        },
+        // без золотого диска: кнопка - это сам круглый значок выбранного навигатора
+        modifier.size(m.dp(s.rb)).clip(CircleShape),
         description = stringResource(R.string.l_navigation), onTap = { LauncherActions.openNavigator() },
         focusShape = CircleShape, ringColor = Color.White,
     ) { pressed ->
         if (pressed) Box(Modifier.matchParentSize().background(Color(0x33000000)))
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-            // центр масс стрелки Ico.NAV (13.67, 10.33) из 24 смещён вправо-вверх: сдвигаем на (-1.67, +1.67), иначе в круге она не по центру
-            // размер от диаметра линзы, а не icBig: в маленькой и средней рейке icBig почти во всю линзу (58 из 77)
-            SvgIcon(Ico.NAV, (s.rb * 0.52f).roundToInt(), Color(0xFF2A1E02), fill = true,
-                modifier = Modifier.graphicsLayer { translationX = -size.width * NAV_MASS_SHIFT; translationY = size.height * NAV_MASS_SHIFT })
+            val img = navIcon
+            if (img != null) {
+                Image(img, null, Modifier.fillMaxSize().clip(CircleShape))
+            } else {
+                // значок ещё не прочитан или навигатор не выбран: нейтральный круг со стрелкой, без акцента
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                SvgIcon(Ico.NAV, (s.rb * 0.52f).roundToInt(), Color.White, fill = true,
+                    modifier = Modifier.graphicsLayer { translationX = -size.width * NAV_MASS_SHIFT; translationY = size.height * NAV_MASS_SHIFT })
+            }
         }
     }
 }

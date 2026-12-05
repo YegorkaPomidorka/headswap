@@ -150,6 +150,7 @@
     <string name="l_s_wallpaper_custom">我的照片</string>
     <string name="l_s_wallpaper_gallery">图库</string>
     <string name="l_s_wallpaper_blur">模糊</string>
+    <string name="l_s_wallpaper_card_blur">卡片模糊</string>
     <string name="l_s_wallpaper_dim">变暗</string>
     <string name="l_wallpaper_set">壁纸已设置</string>
     <string name="l_wallpaper_failed">无法设置壁纸</string>

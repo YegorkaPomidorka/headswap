@@ -174,7 +174,14 @@ internal fun Modifier.homeGlassEdge(shape: Shape, k: Float, enabled: Boolean = h
 internal val GlassPanelBg = Color(14, 20, 26).copy(alpha = 0.86f)
 
 /** Стекло панели поверх карты и плиток: [GlassPanelBg] (alpha .86) и тот же слой, что у [homeGlass]. Рисуется внутри clip по форме. */
-internal fun Modifier.homeGlassPanel(shape: Shape, k: Float): Modifier = drawBehind { drawHomeGlass(shape, k, base = GlassPanelBg) }
+internal fun Modifier.homeGlassPanel(shape: Shape, k: Float, base: Color = GlassPanelBg): Modifier =
+    drawBehind { drawHomeGlass(shape, k, base = base) }
+
+/** Подложка карточек настроек в «Стекле», ночь: тоньше и прозрачнее - карточка просвечивает, размытие видно, но не «залипает». */
+internal val SettingsCardGlassBg = Color(14, 20, 26).copy(alpha = 0.30f)
+
+/** То же для светлой темы (день): белее и плотнее, чтобы тёмный текст читался поверх светлых обоев. */
+internal val SettingsCardGlassBgLight = Color(255, 255, 255).copy(alpha = 0.56f)
 
 /**
  * Слой карточки «Телефон» по стилю: [glass] - [drawHomeGlass] и, у входящего, пульсация (700 мс туда, 700 обратно, цикл

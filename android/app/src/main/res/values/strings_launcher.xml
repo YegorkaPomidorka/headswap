@@ -151,6 +151,7 @@
     <string name="l_s_wallpaper_custom">My photo</string>
     <string name="l_s_wallpaper_gallery">Gallery</string>
     <string name="l_s_wallpaper_blur">Blur</string>
+    <string name="l_s_wallpaper_card_blur">Card blur</string>
     <string name="l_s_wallpaper_dim">Dim</string>
     <string name="l_wallpaper_set">Wallpaper set</string>
     <string name="l_wallpaper_failed">Could not set the wallpaper</string>
