@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -319,7 +321,7 @@ fun LauncherSettingsScreen() {
                         } else {
                             // «Раскладка» ужата до 0,87 высоты, чтобы снизу выглядывала шапка «Слои» - видно, что есть
                             // куда листать (макет SettingsHomeLayers, Егор 06.11). «Слои» - два ряда в том же масштабе.
-                            val layoutH = (h * HOME_SHRINK).roundToInt()
+                            val layoutH = (h * HOME_SHRINK * 1.5).roundToInt()
                             val layersH = ((2 * rowH + gap) * HOME_SHRINK).roundToInt()
                             // прокрутка живёт в модели: после выбора слоя в Picker возвращаемся к «Слоям», а не наверх
                             val scroll = rememberScrollState(model.settingsHomeScroll)
@@ -1162,6 +1164,8 @@ private fun MapSideCard(d: SettingsDims, modifier: Modifier) {
     val rows = listOf(
         listOf(LayoutOpt(HomeLayout.QUAD, false, stringResource(R.string.l_s_right)), LayoutOpt(HomeLayout.QUAD, true, stringResource(R.string.l_s_left))),
         listOf(LayoutOpt(HomeLayout.WIDE_LEFT, false, "2 : 1"), LayoutOpt(HomeLayout.WIDE_RIGHT, false, "1 : 2")),
+        listOf(LayoutOpt(HomeLayout.SIDE_LEFT, true, stringResource(R.string.l_s_left)),
+            LayoutOpt(HomeLayout.SIDE_RIGHT, false, stringResource(R.string.l_s_right))),
     )
     Card(modifier) {
         Column(Modifier.fillMaxSize().padding(start = m.dp(r(24)), end = m.dp(r(24)), top = m.dp(r(14)), bottom = m.dp(r(20))),
@@ -1176,8 +1180,11 @@ private fun MapSideCard(d: SettingsDims, modifier: Modifier) {
                             verticalArrangement = Arrangement.spacedBy(m.dp(r(8)))) {
                             // миниатюры показывают физическую сторону карты, как сам главный: рисуем их слева направо при любом языке
                             Ltr {
-                                if (opt.layout == HomeLayout.QUAD) HomeMiniature(opt.left, r(6), Modifier.weight(1f).fillMaxWidth())
-                                else TwoMiniature(opt.layout == HomeLayout.WIDE_LEFT, r(6), Modifier.weight(1f).fillMaxWidth())
+                                when {
+                                    opt.layout == HomeLayout.QUAD -> HomeMiniature(opt.left, r(6), Modifier.weight(1f).fillMaxWidth())
+                                    opt.layout.side -> SideMiniature(opt.layout.sideLeft, r(6), Modifier.weight(1f).fillMaxWidth())
+                                    else -> TwoMiniature(opt.layout == HomeLayout.WIDE_LEFT, r(6), Modifier.weight(1f).fillMaxWidth())
+                                }
                             }
                             Txt(opt.label, s.f2, weight = FontWeight.SemiBold, ellipsis = false)
                         }
@@ -1494,6 +1501,37 @@ private fun LicenseCard(lic: OpenSource, d: SettingsDims, modifier: Modifier, on
         Column(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), verticalArrangement = Arrangement.Center) {
             Txt(lic.title, s.f2, weight = FontWeight.SemiBold)
             Txt("${lic.license} · ${lic.holder}", d.sub, color = Pal.SEC)
+        }
+    }
+}
+
+/** 侧栏缩略图：导航大块（与第二组同款 accent）+ 右列（上=天气小图标块，下=音乐块，同第二组配色）。 */
+@Composable
+private fun SideMiniature(left: Boolean, gapPx: Int, modifier: Modifier) {
+    val m = LocalMetrics.current
+    val k = m.spec.t / 96.0
+    val pal = LocalPalette.current
+    val gap = m.dp(gapPx)
+    val small = RoundedCornerShape(m.dp(gapPx))
+    Row(modifier.clip(RoundedCornerShape(m.dp(max(1, (10 * k).roundToInt())))).background(pal.mini)) {
+        Row(Modifier.fillMaxSize().padding(gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            val nav: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = { BigMiniCell(1.6f, small) }
+            val column: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    // 天气：小框 + 彩色天气图标
+                    Box(Modifier.fillMaxWidth().weight(1f).clip(small).background(pal.btn2), contentAlignment = Alignment.Center) {
+                        Image(
+                            painterResource(R.drawable.w_sunny), null,
+                            Modifier.fillMaxHeight(0.78f).aspectRatio(1f, false),
+                        )
+                    }
+                    // 音乐：与第二组同一配色
+                    Box(Modifier.fillMaxWidth().weight(1.3f).clip(small).background(Color(0xFF6B5520)), contentAlignment = Alignment.Center) {
+                        SvgIcon(Ico.MUSIC, (26 * k).roundToInt(), Color(0xFFF2E2B0), stroke = 2.4f)
+                    }
+                }
+            }
+            if (left) { nav(this); column(this) } else { column(this); nav(this) }
         }
     }
 }

@@ -75,6 +75,22 @@ fun HomeScreen() {
         // без строки статуса (Для разработчиков) плитки поднимаются к верхнему полю
         if (!model.hideStatusBar) Spacer(Modifier.height(m.dp(s.statusGap)))
         val bigMod = Modifier.onGloballyPositioned { model.bigTileRect = it.boundsInRoot() }
+
+        // 新组合：导航大卡 + 整列（天气 / 音乐），无底部快捷行
+        if (layout.side) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
+                val nav: @Composable RowScope.() -> Unit = { TileCard(tiles.big, Modifier.weight(1f).fillMaxHeight().then(bigMod)) }
+                val sideCol: @Composable RowScope.() -> Unit = {
+                    Column(Modifier.width(m.dp(s.tileSmall)).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
+                        WeatherCard(Modifier.fillMaxWidth().weight(1f), compact = true)
+                        MusicCard(Modifier.fillMaxWidth().weight(2f), compact = true)
+                    }
+                }
+                for (cell in if (layout.sideLeft != rtl) listOf(nav, sideCol) else listOf(sideCol, nav)) cell(this)
+            }
+            return@Column
+        }
         if (layout.two) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
                 val cells = listOf<@Composable RowScope.() -> Unit>(
@@ -90,7 +106,15 @@ fun HomeScreen() {
         val mirror = model.mapLeft != rtl
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
             val top = buildList<@Composable RowScope.() -> Unit> {
-                add { MusicCard(Modifier.width(m.dp(s.music)).fillMaxHeight()) }
+                add {
+                    // 天气约占 3 成半，音乐卡压到约 4 成半，之间留缝，底部留白
+                    if (LauncherModel.weatherOn) Column(Modifier.width(m.dp(s.music)).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
+                        WeatherCard(Modifier.fillMaxWidth().weight(0.37f), compact = true)
+                        MusicCard(Modifier.fillMaxWidth().weight(0.47f), compact = true)
+                        Spacer(Modifier.fillMaxWidth().weight(0.16f))
+                    } else MusicCard(Modifier.width(m.dp(s.music)).fillMaxHeight())
+                }
                 add { TileCard(tiles.big, Modifier.weight(1f).fillMaxHeight().then(bigMod)) }
                 if (s.strip) add { CardBox(Modifier.fillMaxHeight()) { AppsGrid(columns = 2, rows = 3) } }
             }
@@ -126,7 +150,14 @@ private fun PortraitHome() {
         StatusBar()
         if (!model.hideStatusBar) Spacer(Modifier.height(m.dp(s.statusGap)))
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
-            val music = @Composable { MusicCard(Modifier.fillMaxWidth().height(m.dp(s.musicH))) }
+            val music = @Composable {
+                // 竖屏：天气占上面一截，音乐变矮但内容不动（只压高度，不改字号）
+                if (LauncherModel.weatherOn) Column(Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(m.dp(s.g8))) {
+                    WeatherCard(Modifier.fillMaxWidth().height(m.dp((s.musicH * 0.45f).toInt())), compact = true)
+                    MusicCard(Modifier.fillMaxWidth().height(m.dp((s.musicH * 0.85f).toInt())))
+                } else MusicCard(Modifier.fillMaxWidth().height(m.dp(s.musicH)))
+            }
             if (model.mapLeft) music()
             TileCard(model.tiles.big, Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { model.bigTileRect = it.boundsInRoot() })
             if (!model.mapLeft) music()

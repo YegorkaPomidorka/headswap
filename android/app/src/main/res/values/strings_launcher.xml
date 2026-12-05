@@ -228,4 +228,5 @@
     <string name="l_notif_clear_all">Clear all</string>
     <string name="l_notif_dismiss">Dismiss</string>
     <string name="l_notif_open_in">Open in %1$s</string>
+    <string name="l_weather_loc_bg">Weather needs location: in app permissions set Location to "Allow all the time".</string>
 </resources>
