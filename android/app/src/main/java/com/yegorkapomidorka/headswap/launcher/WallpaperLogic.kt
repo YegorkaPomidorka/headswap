@@ -14,6 +14,8 @@ enum class WallpaperId(val key: String) {
 object WallpaperLogic {
     const val BLUR_DEFAULT = 35
     const val DIM_DEFAULT = 30
+    /** Размытие подложки карточек настроек в стиле «Стекло» (третий ползунок в «Цветах и обоях»). */
+    const val CARD_BLUR_DEFAULT = 30
     /** Файл своего фото в filesDir; его пишет телефон ([WallpaperImport]), читает лаунчер. */
     const val CUSTOM_FILE = "launcher_wallpaper.jpg"
     /** Ширина своего фото после импорта; встроенные обои нарисованы в 2560. */
@@ -24,6 +26,13 @@ object WallpaperLogic {
 
     /** Размытие 0..100 в пиксели экрана: 100 - 4,5% короткой стороны (на 720p около 32 px). */
     fun blurPx(blur: Int, minSidePx: Int): Float = clamp(blur) / 100f * 0.045f * minSidePx
+
+    /**
+     * Размытие подложки карточек настроек 0..100 в пиксели: 100 - 6% короткой стороны. Мельче общего размытия обоев:
+     * карточка маленькая, крупное размытие съедает фактуру и текст на ней читается хуже. Тема добавляет свой множитель
+     * (день +35%, ночь -30%): днём стекло плотнее, ночью тоньше.
+     */
+    fun cardBlurPx(cardBlur: Int, minSidePx: Int): Float = clamp(cardBlur) / 100f * 0.06f * minSidePx
 
     /** Крупнее на столько, чтобы края размытой картинки не светились (по 2 радиуса на сторону). */
     fun overscan(blurPx: Float, minSidePx: Int): Float = 1f + blurPx * 2f / minSidePx.coerceAtLeast(1)
