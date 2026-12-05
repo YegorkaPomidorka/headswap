@@ -151,6 +151,7 @@ fun LauncherRoot(connected: Boolean) {
                                 NavPlayerPlateOverlay() // плашка плеера над навигатором на весь экран (ADR 0063), под шторкой
                                 Garland(spec) // гирлянда на нижнем краю строки статуса: над окнами плиток, под язычком и шторкой
                                 NotificationsOverlay() // язычок и шторка уведомлений телефона из-под строки статуса; касания берёт только сам
+                                LyricsLayer(Modifier.fillMaxSize()) // 歌词：盖在所有界面之上，只有来电在它之上
                                 AliceVoicePill() // скрытая Алиса: слушаю / думаю / говорю / маршрут - снизу по центру
                                 // входящий звонок поверх чужого приложения или экрана без карточки «Телефон»
                                 if (PhoneController.callState == CallState.RINGING && (model.area != Area.Home || spec.strip || model.layout.two)) {
