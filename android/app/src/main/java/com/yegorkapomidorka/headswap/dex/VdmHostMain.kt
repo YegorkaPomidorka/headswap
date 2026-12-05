@@ -29,11 +29,11 @@ import kotlin.system.exitProcess
  */
 @Keep
 class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
-    private val user = Process.myUid() / 100000
     private val notes = ArrayList<String>()
+    private val link = ShellHostLink(args, "headswap-vdm", ::note)
+    private val user = link.user
     private lateinit var context: Context
     private var associationId = -1
-    private var appUid = -1
     private var device: Any? = null
     private val displays = HashMap<Int, VirtualDisplay>()
     @Volatile private var lastError = ""
@@ -49,7 +49,10 @@ class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
         runCatching { associationId = ensureAssociation() }.onFailure { note("привязка: ${it.describe()}") }
         note("привязка id=${if (associationId > 0) associationId else "нет"}")
         runCatching { note("ppid=${ppidOf(Process.myPid())} adbd=${adbdPid() ?: "нет"} cgroup=${File("/proc/self/cgroup").readText().trim().replace('\n', '|').take(200)}") }
-        if (!deliver()) exitProcess(2)
+        val delivered = link.deliver(VdmDesktop.METHOD, binder, notes.joinToString("; ")) {
+            synchronized(this) { displays.values.forEach { runCatching { it.release() } }; displays.clear(); closeDevice() }
+        }
+        if (!delivered) exitProcess(2)
         reportTcpPort()
         watchForDeath()
         Looper.loop()
@@ -75,7 +78,7 @@ class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
 
     private fun cdm(): Any {
         val stub = Class.forName("android.companion.ICompanionDeviceManager\$Stub")
-        return stub.getMethod("asInterface", IBinder::class.java).invoke(null, service("companiondevice"))!!
+        return stub.getMethod("asInterface", IBinder::class.java).invoke(null, shellService("companiondevice"))!!
     }
 
     private fun existingAssociation(): Int? {
@@ -133,7 +136,7 @@ class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
         val vdmClass = Class.forName("android.companion.virtual.VirtualDeviceManager")
         val iface = Class.forName("android.companion.virtual.IVirtualDeviceManager")
         val service = Class.forName("android.companion.virtual.IVirtualDeviceManager\$Stub")
-            .getMethod("asInterface", IBinder::class.java).invoke(null, service("virtualdevice"))
+            .getMethod("asInterface", IBinder::class.java).invoke(null, shellService("virtualdevice"))
         val vdm = vdmClass.getConstructor(iface, Context::class.java).newInstance(service, context)
         val dev = vdmClass.getMethod("createVirtualDevice", Int::class.javaPrimitiveType, params.javaClass).invoke(vdm, associationId, params)
         note("устройство создано")
@@ -155,7 +158,7 @@ class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
     }.getOrDefault(-1)
 
     private val binder = object : IVdmHost.Stub() {
-        private fun requireApp() { if (getCallingUid() != appUid) throw SecurityException("Только HeadSwap") }
+        private fun requireApp() { if (getCallingUid() != link.appUid) throw SecurityException("Только HeadSwap") }
 
         override fun status(): String { requireApp(); return synchronized(this@VdmHostMain) { notes.joinToString("; ") } }
 
@@ -202,61 +205,11 @@ class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
         }
     }
 
-    // --- передача binder приложению: getContentProviderExternal -> call -> remove (как Shizuku) ---
-
-    private fun deliver(): Boolean {
-        if (!appAlive()) { note("процесс приложения ${args.appPid} уже завершён"); return false }
-        return try {
-            val reply = providerCall(VdmDesktop.METHOD, Bundle().apply {
-                putBinder(VdmDesktop.EXTRA_HOST, binder)
-                putString(VdmDesktop.EXTRA_STATUS, notes.joinToString("; "))
-            })
-            val client = reply?.getBinder(VdmDesktop.EXTRA_CLIENT)
-            if (reply?.getBoolean(VdmDesktop.EXTRA_ACCEPTED) != true || client == null) { note("приложение отказало"); return false }
-            client.linkToDeath({
-                note("приложение завершилось, выхожу")
-                synchronized(this) { displays.values.forEach { runCatching { it.release() } }; displays.clear(); closeDevice() }
-                exitProcess(0)
-            }, 0)
-            note("binder отдан приложению uid=$appUid")
-            true
-        } catch (e: Throwable) {
-            note("передача не удалась: ${e.describe()}")
-            false
-        }
-    }
-
-    /** Вызов нашего провайдера только у живого проверенного процесса (иначе AMS поднял бы приложение без активации). */
-    private fun providerCall(method: String, extras: Bundle): Bundle? {
-        check(appAlive()) { "процесс приложения ${args.appPid} завершён" }
-        val authority = args.packageName + ".vdmhost"
-        val am = Class.forName("android.app.IActivityManager\$Stub").getMethod("asInterface", IBinder::class.java)
-            .invoke(null, service("activity"))!!
-        try {
-            val holder = am.javaClass.getMethod("getContentProviderExternal", String::class.java, Int::class.javaPrimitiveType,
-                IBinder::class.java, String::class.java).invoke(am, authority, user, null, "headswap-vdm")
-                ?: error("провайдер $authority не найден")
-            val info = holder.javaClass.getField("info").get(holder) as android.content.pm.ProviderInfo
-            check(info.packageName == args.packageName) { "провайдер чужого пакета ${info.packageName}" }
-            appUid = info.applicationInfo.uid
-            val provider = checkNotNull(holder.javaClass.getField("provider").get(holder)) { "провайдер не ответил" }
-            val call = Class.forName("android.content.IContentProvider").getMethod("call", AttributionSource::class.java,
-                String::class.java, String::class.java, String::class.java, Bundle::class.java)
-            return call.invoke(provider, AttributionSource.Builder(Process.myUid()).setPackageName(SHELL_PACKAGE).build(),
-                authority, method, null, extras) as Bundle?
-        } finally {
-            runCatching {
-                am.javaClass.getMethod("removeContentProviderExternalAsUser", String::class.java, IBinder::class.java,
-                    Int::class.javaPrimitiveType).invoke(am, authority, null, user)
-            }
-        }
-    }
-
     // --- vdm3: почему хост умирает на Samsung (h768) - отчёт в лог приложения до смерти, где это возможно ---
 
     private fun report(text: String) {
         println("VDMHOST отчёт: $text")
-        runCatching { providerCall(VdmDesktop.METHOD_REPORT, Bundle().apply { putString(VdmDesktop.EXTRA_STATUS, text) }) }
+        runCatching { link.providerCall(VdmDesktop.METHOD_REPORT, Bundle().apply { putString(VdmDesktop.EXTRA_STATUS, text) }) }
     }
 
     private fun watchForDeath() {
@@ -296,22 +249,8 @@ class VdmHostMain private constructor(private val args: VdmHostPolicy.Args) {
         File("/proc/$pid/stat").readText().substringAfterLast(')').trim().split(' ')[1].toInt()
     }.getOrNull()
 
-    /** Провайдер ищем только у живого проверенного процесса: иначе AMS поднял бы приложение без активации. */
-    private fun appAlive(): Boolean = runCatching {
-        File("/proc/${args.appPid}/cmdline").readBytes().takeWhile { it != 0.toByte() }.toByteArray()
-            .toString(Charsets.UTF_8) == args.packageName
-    }.getOrDefault(false)
-
-    private fun service(name: String): IBinder = checkNotNull(Class.forName("android.os.ServiceManager")
-        .getMethod("getService", String::class.java).invoke(null, name) as IBinder?) { "нет сервиса $name" }
-
-    private fun Throwable.describe(): String {
-        val cause = (this as? java.lang.reflect.InvocationTargetException)?.targetException ?: this
-        return "${cause.javaClass.simpleName}: ${cause.message}".take(300)
-    }
-
     companion object {
-        private const val SHELL_PACKAGE = "com.android.shell"
+        private const val SHELL_PACKAGE = ShellHostLink.SHELL_PACKAGE
         private const val APP_STREAMING = "android.app.role.COMPANION_DEVICE_APP_STREAMING"
         private const val MAC = "02:48:53:57:41:50"
 
