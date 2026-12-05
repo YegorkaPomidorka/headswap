@@ -146,6 +146,7 @@ class MainActivity : Activity() {
         applyHideFromRecents()
         PhoneActivation.maybeAutoReactivate(this)
         CarAutoStart.onOpen(this)
+        ensureWeatherLocation()
     }
 
     /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
@@ -215,6 +216,34 @@ class MainActivity : Activity() {
                 }
             }, "headswap-wallpaper").start()
         }
+    }
+
+    /**
+     * 天气卡的定位权限：以前代码里没有任何地方申请，装机后默认是拒绝，
+     * 于是天气一直「坐标已 无」停在待接入数据。只在用到天气时才来问。
+     */
+    private fun ensureWeatherLocation() {
+        val prefs = com.yegorkapomidorka.headswap.launcher.LauncherPrefs(this)
+        if (!prefs.weatherCard && !prefs.homeLayout.side) return
+        val fine = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val sp = getSharedPreferences("weather_loc", MODE_PRIVATE)
+        if (fine || coarse) {
+            // 前台权限有了，但定位跑在桥的服务里（后台）：Android 10+ 还要「始终允许」，只能去系统设置改
+            val bg = Build.VERSION.SDK_INT < 29 ||
+                checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (!bg && !sp.getBoolean("bg_hint", false)) {
+                sp.edit().putBoolean("bg_hint", true).apply()
+                Toast.makeText(this, R.string.l_weather_loc_bg, Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        if (sp.getBoolean("asked", false)) return
+        sp.edit().putBoolean("asked", true).apply()
+        requestPermissions(
+            arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+            REQ_WEATHER_LOCATION,
+        )
     }
 
     /** Отладка беспровода: системный запрос ACCESS_LOCAL_NETWORK (Android 17+). Онбординг с ним появится в Э4. */
@@ -392,6 +421,7 @@ class MainActivity : Activity() {
     companion object {
         const val ACTION_PERMISSION = "com.yegorkapomidorka.headswap.USB_PERMISSION"
         private const val REQ_LOCAL_NETWORK = 37
+        private const val REQ_WEATHER_LOCATION = 44
         private const val REQ_PHONE_STATE = 40      // 38 - диалог CDM (CarPairing), 39 - BLUETOOTH_CONNECT
 
         /** adb shell am start -n com.yegorkapomidorka.headswap/.MainActivity --es cmd aa_selftest */

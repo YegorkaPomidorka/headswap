@@ -13,8 +13,11 @@ enum class CardView { NAVIGATOR, APP, MUSIC, CLOCK;
 }
 
 /** Раскладка главного: четыре плашки или две на всю высоту - 2:1 (большая слева) и 1:2 (большая справа). */
-enum class HomeLayout { QUAD, WIDE_LEFT, WIDE_RIGHT;
+enum class HomeLayout { QUAD, WIDE_LEFT, WIDE_RIGHT, SIDE_LEFT, SIDE_RIGHT;
     val two: Boolean get() = this != QUAD
+    /** 新组合：大卡（导航）+ 右侧整列（天气 / 音乐），导航在左或在右。 */
+    val side: Boolean get() = this == SIDE_LEFT || this == SIDE_RIGHT
+    val sideLeft: Boolean get() = this == SIDE_LEFT
 
     companion object {
         fun restore(name: String?): HomeLayout = entries.firstOrNull { it.name == name } ?: QUAD

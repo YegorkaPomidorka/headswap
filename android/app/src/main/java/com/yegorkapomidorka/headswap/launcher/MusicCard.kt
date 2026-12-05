@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -90,7 +91,7 @@ private fun Modifier.musicBackground(mc: MusicColors): Modifier = drawBehind {
  * под ними прогресс волной (если плеер отдал длительность) и prev / play-pause / next.
  */
 @Composable
-fun MusicCard(modifier: Modifier) {
+fun MusicCard(modifier: Modifier, compact: Boolean = false) {
     val model = LauncherModel
     val m = LocalMetrics.current
     val s = m.spec
@@ -100,6 +101,11 @@ fun MusicCard(modifier: Modifier) {
     val colors = MusicColors.of(LocalAccent.current)
     // «Стекло»: только кромка поверх обложки, сама обложка и затемнение не меняются
     CardBox(modifier.homeGlassEdge(RoundedCornerShape(m.dp(s.radius)), s.t / 96f), background = Color.Transparent) {
+        if (compact) {
+            // 压缩态：封面上、歌名歌手、下一行三个键；只压尺寸，不删内容。
+            MusicBodyCompact(MusicController.state, MusicController.state.pkg ?: model.musicPlayer)
+            return@CardBox
+        }
         MusicCardBody(st, player, colors)
     }
 }
@@ -407,6 +413,85 @@ private fun PackageTile(pkg: String, iconPx: Int, selected: Boolean, onTap: () -
                 if (icon != null) Image(icon, null, Modifier.fillMaxSize())
             }
             Txt(label, s.appLbl, color = Pal.TEXT, weight = FontWeight.Medium, align = TextAlign.Center)
+        }
+    }
+}
+
+/**
+ * Карточка музыки в портрете (h921, макет Main.dc.html): на всю ширину, обложка квадратом слева, справа название (F1),
+ * исполнитель (F2) и prev / play / next; чип плееров остаётся в правом верхнем углу.
+ */
+/**
+ * Сжатая карточка музыки (погода сверху): обложка, название, исполнитель и три кнопки - всё в один столбец,
+ * размеры считаются от фактической высоты плашки, поэтому текст не наезжает на кнопки.
+ * 压缩态音乐卡：封面 + 歌名 + 歌手 + 上一首/暂停/下一首，尺寸按实际高度算，不会互相压住。
+ */
+@Composable
+private fun BoxScope.MusicBodyCompact(st: MusicState, player: String?) {
+    val model = LauncherModel
+    val m = LocalMetrics.current
+    val s = m.spec
+    val ctx = model.context
+    // 与原横屏卡同一套构图：封面铺满 + 渐变、右下标题/歌手、底部三键、右上播放器芯片；只按卡片高度整体缩放
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val hp = with(LocalDensity.current) { maxHeight.toPx() }
+        val k = (hp / 520f).coerceIn(0.5f, 1f)
+        if (st.art == null) {
+            Ltr {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    SvgIcon(Ico.MUSIC, (s.cover * 0.6f * k).toInt(), Pal.WHITE.copy(alpha = 0.3f), stroke = 1.2f,
+                        modifier = Modifier.offset(maxWidth * 0.32f, maxHeight * 0.22f))
+                }
+            }
+        }
+        st.art?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Color(8, 11, 15, 140), 0.38f to Color(8, 11, 15, 64), 1f to Color(8, 11, 15, 209))))
+        Pressable(Modifier.fillMaxSize(), description = stringResource(R.string.l_music_players), onTap = { LauncherActions.openMusicApp() }) {}
+        PlayerChipColumn(Modifier.align(Alignment.TopEnd).padding(end = m.dp(s.g8), top = m.dp(s.g8)))
+        val btnH = (s.tp * k).toInt()
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(start = m.dp(s.g), end = m.dp(s.g), bottom = m.dp(s.g8) + m.dp(btnH + s.g8)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(m.dp(s.g4)),
+        ) {
+            // 歌名和歌手同一字号（两者的中间值），整体居中
+            val fs = ((s.f2 + s.f3) / 2f * k).toInt()
+            when {
+                !st.access -> Txt(stringResource(R.string.l_music_no_access), fs, color = Pal.SEC2, maxLines = 2, align = TextAlign.Center)
+                st.hasSession -> {
+                    Txt(st.title, fs, color = Color.White, weight = FontWeight.Bold, maxLines = 1, align = TextAlign.Center)
+                    Txt(st.artist, fs, color = Color.White, align = TextAlign.Center)
+                }
+                else -> {
+                    Txt(stringResource(R.string.l_music_idle), fs, weight = FontWeight.Bold, maxLines = 1, align = TextAlign.Center)
+                    player?.let { Txt(LauncherModel.packageLabel(it), fs, color = Color(0xFFD9DEF5), align = TextAlign.Center) }
+                }
+            }
+        }
+        Ltr {
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = m.dp(s.g8)).height(m.dp(btnH)),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                if (st.hasSession) {
+                    RoundButton(btnH, stringResource(R.string.l_prev), onTap = { MusicController.previous() }) {
+                        SvgIcon(Ico.PREV, (s.tpIc * k).toInt(), Pal.WHITE, fill = true)
+                    }
+                }
+                if (st.hasSession || (st.access && player != null)) {
+                    RoundButton((s.t * 0.8f * k).toInt(), stringResource(if (st.playing) R.string.l_pause else R.string.l_play),
+                        onTap = { MusicController.playPause(ctx, player) }, background = Color(0x29FFFFFF)) {
+                        SvgIcon(if (st.playing) Ico.PAUSE else Ico.PLAY, (s.ic * k).toInt(), Pal.WHITE, fill = true)
+                    }
+                }
+                if (st.hasSession) {
+                    RoundButton(btnH, stringResource(R.string.l_next), onTap = { MusicController.next() }) {
+                        SvgIcon(Ico.NEXT, (s.tpIc * k).toInt(), Pal.WHITE, fill = true)
+                    }
+                }
+            }
         }
     }
 }
