@@ -1630,7 +1630,7 @@ class AaBridgeCore(
     }
 
     @Synchronized
-    fun onAaEnded(established: Boolean) {
+    fun onAaEnded(established: Boolean, endedText: String? = null) {
         meta.onAaEnded()
         stopAllAudio("AA завершился")
         resetTranscodeForAa()
@@ -1639,7 +1639,7 @@ class AaBridgeCore(
         gotIdr = false
         aaConfig = null
         aaVideoSeen = false
-        if (established || wasAa) placeholderText = disconnectedText
+        if (established || wasAa) placeholderText = endedText ?: disconnectedText
         if (wasAa || established) {
             active = Source.PLACEHOLDER
             log("BRIDGE AA завершился: источник -> заглушка '$placeholderText'", true)
