@@ -201,8 +201,8 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   USB-режима; `VdmHostRestart` поднимает его через свою беспроводную отладку, для этого на 17 нужна «Отладка по USB» (требуем только на Samsung). ADR 0033.
   На Android 16 хост включается вручную тумблером в «Для разработчиков» на любом телефоне (`VdmHostPolicy.optInAvailable`, ADR 0074).
   Смерть хоста при открытом столе: `VdmHostLink` помнит потерянные дисплеи, `requireTrustedDisplay`/`resize` кидают
-  `VdmHostLink.HOST_RESTARTING`, на vivo `DelegatedDexConnector.failureKind` даёт `VDM_HOST_RESTARTING` (без проверок USB/экрана в `canRecoverDesktop`), `DesktopRecoveryPolicy` (бюджет
-  2 попытки, после 30 с жизни стола заново) пересоздаёт стол; новый дисплей ждёт хост (`awaitHost`). ADR 0083.
+  `VdmHostLink.HOST_RESTARTING`, на vivo и Samsung (`VdmHostRestart.restartsAdbdOnUsb`, h1525) `DelegatedDexConnector.failureKind` даёт `VDM_HOST_RESTARTING` (без проверок USB/экрана в `canRecoverDesktop`), `DesktopRecoveryPolicy` (бюджет
+  2 попытки, после 30 с жизни стола заново) пересоздаёт стол; новый дисплей ждёт хост (`awaitHost`), на ГУ «Восстанавливаю рабочий стол…» (`desk_ph_recovering`). ADR 0083.
 - **Активация рабочего стола живёт в главном процессе** (`DelegatedDesktopInstrumentation`): процесс убит — активации нет.
   Против смахивания — «Скрыть Headswap из Недавних» (ADR 0072). «Восстанавливать активацию»: `PhoneActivation.maybeAutoReactivate`
   из `MainActivity.onResume`, без кода, не чаще раза в 5 минут; после активации с телефона `VdmHostRestart.pinAfterActivation`
@@ -257,7 +257,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Приложение в окне открылось поверх лаунчера на весь экран, рейка не возвращается свайпом (h1635, vivo A16) | заставка уходит с дочернего дисплея на дисплей стола: `PhoneAssistant.pullBackApp` (8 с после запуска слота app, из `EmbedHost.reconcileInternal`) и чистый `dex/TaskPullback`; в логе `LAUNCHER активность ушла с экрана (onPause)` сразу после `EMBED app: запуск`, `EMBED app: возврат ...` (перенос), `EMBED app: задача N ... дисплей=` (диагностика +100 мс/1 с/3 с: новая задача или старая на столе); ADR 0084 |
 | Карта и кнопки навигатора в окне мелкие / крупные; «Масштаб карты» не меняет окно | навигаторам (`NavigatorPick.KNOWN`, `KNOWN_ZH`) плотность стола × ступень: `EmbedRenderPolicy.geometry(step=)` ← `EmbedHost.mapScaleFor` ← prefs `map_scale:<пакет>`; смена в `LauncherModel.chooseMapScale` → `EmbedHost.refresh`; в логе `EMBED nav: размер ... dpi=200 -> ... dpi=240`; Яндекс - суперсэмплинг ADR 0050, ступень только множит плотность; ADR 0055 |
 | Я.Карты/Навигатор просят Плюс, или навигатор окном без подсказок | настройка «Подсказки на приборке» (prefs `nav_hints:<pkg>`, по умолчанию выкл у всех) → `CarAppHost.allowFor` в `EmbedHost.carTargetFor`; теневая AA - `NavigatorPick.shadowWanted`; ADR 0028 |
-| Android 17: экран ГУ гаснет с телефоном, в логе `группа=0`, `VDM хост завершился` | отладка по USB (`adb_enabled=0`), `VdmHostLink`/`VdmHostRestart`, строки `VDM` и `VDMHOST`; ADR 0033; хост умер при открытом столе (h1598, vivo) - `DESKTOP: VDM-хост перезапускается`, ADR 0083 |
+| Android 17: экран ГУ гаснет с телефоном, в логе `группа=0`, `VDM хост завершился` | отладка по USB (`adb_enabled=0`), `VdmHostLink`/`VdmHostRestart`, строки `VDM` и `VDMHOST`; ADR 0033; хост умер при открытом столе (h1598 vivo, h1525 Samsung) - `DESKTOP: VDM-хост перезапускается`, ADR 0083 |
 | Навигатор в хосте: голая карта, нет кнопок/списка | шаблон не разобран (`CarUi.Unknown`): `carapp/CarUiMapper.map`, `cmd car_dump` |
 | Мерцание яркости/контраста, «дышит» картинка | `BitratePolicy`/`DesktopVideoQuality` (8 Мбит/с на Wi-Fi), `IdrSplice` (очередь), ADR 0039; в логе `битрейт энкодера`, `бэклог`, `свой IDR ... не принят` |
 | Тач мимо / рывками | `VideoGeometry.mapTouch`, `TouchDecimator`, `TouchPacer` |

@@ -335,8 +335,10 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
 
     private fun fail(message: String, reason: DesktopFailure = DesktopFailure.OTHER) {
         if (stopping.get() || !failureSignalled.compareAndSet(false, true)) return
-        failure = message
-        DexState.error = message
+        // h1525: стол пересоздадут на перезапущенном хосте - на ГУ и в UI это восстановление, а не ошибка
+        val shown = if (reason == DesktopFailure.VDM_HOST_RESTARTING) text(R.string.desk_ph_recovering) else message
+        failure = shown
+        DexState.error = shown
         AppLog.i("DESKTOP delegated: $message")
         // The host must retire this one-shot connector even if the USB transport stays alive.
         runCatching { onFailed(reason) }.onFailure { AppLog.i("DEX failure callback: ${it.javaClass.simpleName}", false) }
@@ -362,7 +364,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 unbind()
                 binderCalls.shutdownNow()
                 if (core.peer === this) core.peer = null
-                core.onAaEnded(established)
+                core.onAaEnded(established, failure)
                 DexState.running = false
                 DexState.displayId = -1
                 DexState.error = failure

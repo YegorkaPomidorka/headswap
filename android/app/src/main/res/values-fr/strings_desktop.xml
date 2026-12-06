@@ -14,6 +14,7 @@
     <string name="desk_ph_ready">Bureau %1$d×%2$d prêt, en attente de la vidéo…</string>
     <string name="desk_ph_wait_usb">En attente de la reconnexion USB CarLife…</string>
     <string name="desk_ph_stopped">Bureau arrêté</string>
+    <string name="desk_ph_recovering">Rétablissement du bureau…</string>
     <string name="aa_ph_connecting">Connexion à Android Auto…</string>
     <string name="aa_ph_start_server">Lancez le serveur de l\'unité principale dans Android Auto</string>
     <string name="aa_ph_wait_frame">Android Auto : en attente d\'une image…</string>
