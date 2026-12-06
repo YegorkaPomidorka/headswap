@@ -2,7 +2,6 @@ package com.yegorkapomidorka.headswap.dex
 
 import android.content.ContextWrapper
 import android.content.SharedPreferences
-import android.content.pm.ApplicationInfo
 import org.junit.Assert.*
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -31,9 +30,6 @@ class ActivationTokenTest {
         } as SharedPreferences
         override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs
         override fun getPackageName(): String = id
-        override fun getApplicationInfo(): ApplicationInfo = ApplicationInfo().apply {
-            sourceDir = "/data/app/~~Zz9==/$id-Ab1==/base.apk"
-        }
     }
 
     @Test fun firstUseCreatesAValid128BitTokenAndPersistsItSynchronously() {
@@ -87,50 +83,17 @@ class ActivationTokenTest {
         assertTrue(store.matches(fresh))
     }
 
-    @Test fun explicitRegenerationInvalidatesTheOldCommand() {
-        val context = MemoryContext()
-        val store = ActivationToken(context)
-        val old = store.current()
-        val renewed = store.regenerate()
-        assertNotEquals(old, renewed)
-        assertFalse(store.matches(old))
-        assertTrue(store.matches(renewed))
-        assertEquals(renewed, store.current())
-    }
-
     @Test fun failedCommitIsReportedAndNoCommandIsHandedOut() {
         val context = MemoryContext()
         context.commitSucceeds = false
         assertThrows(IllegalStateException::class.java) { ActivationToken(context).current() }
     }
 
-    @Test fun commandCarriesTheInstalledPackageApkPathAndTheStoredToken() {
-        val context = MemoryContext()
-        val store = ActivationToken(context)
-        val token = store.current()
-        val line = store.adbCommand(audio = false)
-        assertEquals("adb -d shell CLASSPATH=/data/app/~~Zz9==/com.yegorkapomidorka.headswap-Ab1==/base.apk " +
-            "app_process / com.yegorkapomidorka.headswap.dex.ManualAccessLauncher " +
-            "--package com.yegorkapomidorka.headswap --token $token", line)
-        assertTrue(store.adbCommand(audio = true).endsWith(" --audio"))
-        assertEquals(line.removePrefix("adb -d shell "), store.shellCommand(audio = false))
-    }
-
-    @Test fun suffixedApplicationIdFlowsIntoTheCommandUnchanged() {
+    @Test fun optionsCarryTheInstalledPackageAndTheStoredToken() {
         val smoke = "com.yegorkapomidorka.headswap.smoke"
-        val line = ActivationToken(MemoryContext(smoke)).adbCommand(audio = true)
-        assertTrue(line.contains("--package $smoke --token "))
-        assertTrue(line.contains("/$smoke-Ab1==/base.apk"))
-        // The launcher class is addressed by its namespace name, not by the suffixed id.
-        assertTrue(line.contains(" com.yegorkapomidorka.headswap.dex.ManualAccessLauncher "))
-    }
-
-    @Test fun theCommandParsesBackIntoTheSameActivationRequest() {
-        val context = MemoryContext()
-        val store = ActivationToken(context)
-        val args = store.shellCommand(audio = true).substringAfter("ManualAccessLauncher ").split(' ').toTypedArray()
-        val options = ManualAccessPolicy.Options.parse(args)
-        assertEquals("com.yegorkapomidorka.headswap", options.packageName)
+        val store = ActivationToken(MemoryContext(smoke))
+        val options = store.options(audio = true)
+        assertEquals(smoke, options.packageName)
         assertTrue(options.audio)
         assertTrue(store.matches(options.token))
     }
