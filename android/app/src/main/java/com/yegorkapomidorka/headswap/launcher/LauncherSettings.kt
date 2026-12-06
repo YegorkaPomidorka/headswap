@@ -288,6 +288,8 @@ fun LauncherSettingsScreen() {
                                 if (noBgLocation) Placed(row++) { LocationHintCard(navPkg, d, Modifier) }
                                 else if (carHost || !(hints && google)) MapScaleCard(navPkg, d, cell(row++).fillMaxWidth())
                                 Placed(row++) { RestartNavCard(d, Modifier) } // кнопка - через обёртку, рамка шайбы (h737)
+                                // 高德专用：车机版内置界面 / 上游手机版窗口。切换即自动重启导航（与 RestartNavCard 同一个动作）
+                                if (navPkg == NavigatorPick.AMAP) Placed(4) { AmapUiCard(d, Modifier) }
                                 // Google через AA: сервер ГУ живёт в Android Auto, перезапуск - в её настройках на телефоне
                                 if (hints && google) AaServerHintCard(d, cell(row).fillMaxWidth())
                             }
@@ -1392,6 +1394,17 @@ private fun RestartNavCard(d: SettingsDims, modifier: Modifier) {
         Row(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), verticalAlignment = Alignment.CenterVertically) {
             Txt(label, s.f2, ellipsis = false)
         }
+    }
+}
+
+/** 高德界面：车机版（内置 UcarMapActivity）或手机版（上游窗口），切换后自动重启导航。 */
+@Composable
+private fun AmapUiCard(d: SettingsDims, modifier: Modifier) {
+    val model = LauncherModel
+    LookRow(stringResource(R.string.l_nav_amap_ui), stringResource(R.string.l_nav_amap_ui_sub), d, modifier) {
+        Segmented(listOf(false to stringResource(R.string.l_nav_amap_ui_phone),
+            true to stringResource(R.string.l_nav_amap_ui_car)), model.amapCarUi, d,
+            (LocalMetrics.current.spec.f2 * 0.9f).roundToInt()) { model.chooseAmapCarUi(it) }
     }
 }
 

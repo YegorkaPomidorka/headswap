@@ -179,6 +179,10 @@
     <string name="l_nav_google_maps">Google Maps</string>
     <string name="l_nav_amap">Amap</string>
     <string name="l_nav_amap_auto">Amap Auto</string>
+    <string name="l_nav_amap_ui">Amap interface</string>
+    <string name="l_nav_amap_ui_sub">Switching restarts the navigator</string>
+    <string name="l_nav_amap_ui_car">Car UI</string>
+    <string name="l_nav_amap_ui_phone">Phone</string>
     <string name="l_nav_waze" translatable="false">Waze</string>
     <!-- навигатор на своём хосте Car App -->
     <string name="l_u_m">m</string>

@@ -56,6 +56,8 @@ internal object LauncherModel {
     var railSize by mutableStateOf(RailSize.NORMAL)
     /** Общий «Стиль» ([LauncherPrefs.railStyle]): боковая рейка (в портрете нижняя), плитки главного и обои. */
     var railStyle by mutableStateOf(RailStyle.SOLID)
+    /** 高德界面：车机版（内置 UcarMapActivity，两套 screenMode）或手机版（上游窗口）。 */
+    var amapCarUi by mutableStateOf(false)
     /** Обои стола ([LauncherPrefs.wallpaper]): рисуются только в стиле «Стекло» ([WallpaperLayer]). */
     var wallpaper by mutableStateOf(WallpaperId.NONE)
     var wallpaperBlur by mutableIntStateOf(WallpaperLogic.BLUR_DEFAULT)
@@ -207,6 +209,7 @@ internal object LauncherModel {
         festivePreset = prefs.festivePreset
         railSize = prefs.railSize
         railStyle = prefs.railStyle
+        amapCarUi = prefs.amapCarUi
         wallpaper = prefs.wallpaper
         wallpaperBlur = prefs.wallpaperBlur
         wallpaperDim = prefs.wallpaperDim
@@ -319,6 +322,14 @@ internal object LauncherModel {
     fun openColors() { colorsEditDay = lightTheme; settingsPage = SettingsPage.COLORS }
     fun chooseRailSize(value: RailSize) { railSize = value; prefs.railSize = value }
     fun chooseRailStyle(value: RailStyle) { railStyle = value; prefs.railStyle = value }
+
+    /** 高德「车机版 / 手机版」：保存后自动重启导航器，等同设置页底部的「重启导航」按钮。 */
+    fun chooseAmapCarUi(value: Boolean) {
+        if (amapCarUi == value) return
+        amapCarUi = value
+        prefs.amapCarUi = value
+        EmbedHost.restartNav()
+    }
     fun chooseWallpaper(id: WallpaperId) { wallpaper = id; prefs.wallpaper = id }
     /** Слайдеры обоев двигаются: только состояние (стол перерисовывается сразу); запись - [saveWallpaper] по отпусканию. */
     fun editWallpaper(blur: Int? = null, dim: Int? = null) {
