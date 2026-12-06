@@ -603,11 +603,15 @@ private fun StatusIcons(st: StatusInfo, showNet: Boolean, showBattery: Boolean) 
         // заряд телефона в конце ряда: цифра внутри батарейки, молния справа - на зарядке.
         // Нет данных или выключено в «Вид» - ничего не рисуем
         if (showBattery && st.battery >= 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.dp(s.g4))) {
-            BatteryBadge(st.battery, s.statusFs, Pal.SEC2)
-            if (st.charging) VectorIcon(VIco.BOLT, 24f, s.statusFs, Pal.SEC2)
+            // низкий заряд (<=20%) - контур и цифра красные; зарядка - молния ярко-зелёная
+            BatteryBadge(st.battery, s.statusFs, if (st.battery <= LOW_BATTERY) Pal.BATTERY_LOW else Pal.SEC2)
+            if (st.charging) VectorIcon(VIco.BOLT, 24f, s.statusFs, Pal.CHARGE)
         }
     }
 }
+
+/** Порог «низкого заряда» для статуса: на нём и ниже батарейка красная. */
+private const val LOW_BATTERY = 20
 
 /** Батарейка с цифрой заряда внутри (без «%»): контур со скруглением и «носик» справа. Высота - [fs], ширина - 2·fs. */
 @Composable

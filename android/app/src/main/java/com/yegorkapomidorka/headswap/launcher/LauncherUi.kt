@@ -150,6 +150,9 @@ object Pal {
     val GREEN = Color(0xFF22C55E)
     val ON_GREEN = Color(0xFF06230F)
     val RED = Color(0xFFE03A3A)
+    /** Батарея в статусе: низкий заряд (<=20%) красный, молния зарядки - яркая зелёная, видна в обеих темах. */
+    val BATTERY_LOW = Color(0xFFFF3B30)
+    val CHARGE = Color(0xFF2FD25F)
     /** Белый на обложке, на зелёной и красной кнопках - в обеих темах. */
     val WHITE = Color(0xFFFFFFFF)
 
