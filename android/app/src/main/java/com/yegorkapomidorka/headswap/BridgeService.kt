@@ -1270,6 +1270,10 @@ class BridgeService : Service() {
 
     /** Сессия в режиме DESKTOP (DelegatedDexConnector вместо AA): видео с виртуального дисплея, CarLife-звук по настройке. */
     private fun startDesktopSession(transport: CarTransport) {
+        // Каждое подключение к машине: сразу обновляем погоду (позиция + данные), дальше карточка сама держит ритм
+        runCatching {
+            Thread { com.yegorkapomidorka.headswap.launcher.WeatherData.tick(applicationContext, force = true) }.start()
+        }
         getSystemService(NotificationManager::class.java).cancel(DESKTOP_NOT_ACTIVATED_NOTIF_ID)
         desktopUsed = true
         val isUsb = transport.caps.kind == TransportCaps.USB_AOA.kind
@@ -1618,8 +1622,17 @@ class BridgeService : Service() {
      */
     private fun startForegroundTyped(n: Notification) {
         if (foregroundMode() == BridgeMode.DESKTOP) {
-            // Headswap Desktop не снимает микрофон ни телефона, ни ГУ: только connectedDevice
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            // Headswap Desktop не снимает микрофон ни телефона, ни ГУ: только connectedDevice.
+            // Погода берёт координаты из этого же сервиса, а он в фоне: без типа location система
+            // отказывает в доступе к позиции. Нет разрешения - тип отклонят, тогда остаёмся на connectedDevice.
+            val withLoc = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            try {
+                startForeground(NOTIF_ID, n, withLoc)
+                AppLog.i("сервис: foreground-тип connectedDevice|location")
+            } catch (e: Exception) {
+                AppLog.e("сервис: foreground-тип с location не дали, остаюсь на connectedDevice", e)
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            }
             return
         }
         var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE

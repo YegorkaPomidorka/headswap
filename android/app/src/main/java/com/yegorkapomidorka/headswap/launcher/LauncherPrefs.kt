@@ -186,6 +186,12 @@ class LauncherPrefs(private val context: Context) {
         get() = HomeLayout.restore(prefs.getString("home_layout", null))
         set(value) { prefs.edit().putString("home_layout", value.name).apply() }
 
+    /** «Погода» над музыкой: карточка погоды делит место с карточкой музыки, музыка становится ниже. */
+    var weatherCard: Boolean
+        get() = prefs.getBoolean("weather_card", false)
+        set(value) { prefs.edit().putBoolean("weather_card", value).apply() }
+
+
     /** Пакет выбранного навигатора; null - по умолчанию ([NavigatorPick]). */
     var navigator: String?
         get() = prefs.getString("navigator", null)

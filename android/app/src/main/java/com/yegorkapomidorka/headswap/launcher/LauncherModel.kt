@@ -107,6 +107,8 @@ internal object LauncherModel {
     var cardView by mutableStateOf(CardView.NAVIGATOR)
     var smallView by mutableStateOf(CardView.MUSIC)
     var homeLayout by mutableStateOf(HomeLayout.QUAD)
+    /** «Погода» над музыкой: карточка погоды делит место с карточкой музыки, музыка становится ниже. */
+    var weatherOn by mutableStateOf(false)
     /** Экран вертикальный (h921): ставит [LauncherRoot] по спеке. */
     var portrait by mutableStateOf(false)
     /** Левая рейка скрыта свайпом по экрану ГУ ([com.yegorkapomidorka.headswap.aa.RailSwipe]); не сохраняется. Только ландшафт. */
@@ -227,6 +229,7 @@ internal object LauncherModel {
         cardView = prefs.cardView
         smallView = prefs.smallView
         homeLayout = prefs.homeLayout
+        weatherOn = prefs.weatherCard
         layers = prefs.layers
         tileApp = prefs.tileApp
         apps = prefs.apps
@@ -340,6 +343,7 @@ internal object LauncherModel {
     fun chooseClock12h(on: Boolean) { clock12h = on; prefs.clock12h = on }
     fun chooseDateMdy(on: Boolean) { dateMdy = on; prefs.dateMdy = on }
     fun chooseAutoplay(on: Boolean) { autoplay = on; prefs.autoplay = on }
+
     /** Из «Для разработчиков» на телефоне: лаунчер мог ещё не стартовать, поэтому префы — своим экземпляром. */
     fun chooseHideStatusBar(ctx: Context, on: Boolean) { hideStatusBar = on; LauncherPrefs(ctx.applicationContext).hideStatusBar = on }
     fun chooseAliceVoiceOnly(on: Boolean) {
@@ -368,6 +372,7 @@ internal object LauncherModel {
         if (layout == HomeLayout.QUAD) chooseMapLeft(left)
         setTiles(HomeTilesLogic.normalize(currentTiles, layout, installed(tileApp)))
     }
+    fun chooseWeather(on: Boolean) { weatherOn = on; prefs.weatherCard = on }
     fun setNavigator(pkg: String?) { savedNavigator = pkg; prefs.navigator = pkg; applyShadowNav() }
 
     /** «Подсказки на приборке» по навигатору (h800): вкл - машинная часть / теневая AA, выкл - окно как на телефоне. */
