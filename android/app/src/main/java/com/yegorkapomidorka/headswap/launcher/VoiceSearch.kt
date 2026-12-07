@@ -51,6 +51,8 @@ object VoiceSearch {
             return show(VoiceSearchPhase.NO_MIC, "нет разрешения на микрофон")
         }
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) return show(VoiceSearchPhase.UNAVAILABLE, "на телефоне нет распознавания речи")
+        askLocationOnce(ctx)
+        app = ctx.applicationContext
         val r = runCatching { SpeechRecognizer.createSpeechRecognizer(ctx) }
             .onFailure { AppLog.i("VOICE поиск: распознаватель не создан: ${it.javaClass.simpleName}: ${it.message}", false) }
             .getOrNull() ?: return show(VoiceSearchPhase.UNAVAILABLE, "распознаватель не создан")
@@ -87,11 +89,36 @@ object VoiceSearch {
     private fun search(phrase: String) {
         release()
         text = phrase.trim()
-        val uri = VoiceSearchLogic.navigateUri(phrase)
+        val at = app?.let { lastLocation(it) }
+        val uri = VoiceSearchLogic.navigateUri(phrase, at?.latitude, at?.longitude)
+        AppLog.i("VOICE поиск: центр ${if (at != null) "телефон (${at.provider}, ${(System.currentTimeMillis() - at.time) / 60_000} мин назад)" else "0,0 - нет геолокации"}", false)
         val sent = CarAppHost.newIntent(Intent(RouteIntent.ACTION_NAVIGATE, Uri.parse(uri)))
         AppLog.i("VOICE поиск: «$text» -> ${CarAppHost.pkg} ${if (sent) "отдано" else "не отдано: хост не поднят"}", false)
         phase = if (sent) VoiceSearchPhase.SEARCHING else VoiceSearchPhase.UNAVAILABLE
         main.postDelayed(hide, SHOW_MS)
+    }
+
+    private var app: Context? = null
+
+    /** Свежайшая известная точка телефона (без GMS: у Huawei его нет); null - нет разрешения или точки. */
+    private fun lastLocation(ctx: Context): android.location.Location? {
+        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
+        val lm = ctx.getSystemService(android.location.LocationManager::class.java) ?: return null
+        return runCatching { lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time } }.getOrNull()
+    }
+
+    /** Первый голосовой поиск без геолокации: запрос на экране телефона, один раз (h1702); поиск идёт и без неё. */
+    private fun askLocationOnce(ctx: Context) {
+        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = ctx.getSharedPreferences("headswap_launcher", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("voiceGeoAsked", false)) return
+        prefs.edit().putBoolean("voiceGeoAsked", true).apply()
+        val intent = Intent(ctx, com.yegorkapomidorka.headswap.MainActivity::class.java)
+            .putExtra(com.yegorkapomidorka.headswap.MainActivity.EXTRA_CMD, "voice_geo_perm").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opts = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY)
+        runCatching { ctx.startActivity(intent, opts.toBundle()) }
+            .onSuccess { AppLog.i("VOICE поиск: запрос геолокации открыт на телефоне", false) }
+            .onFailure { AppLog.i("VOICE поиск: запрос геолокации: ${it.javaClass.simpleName}: ${it.message}", false) }
     }
 
     private fun show(p: VoiceSearchPhase, why: String) {
