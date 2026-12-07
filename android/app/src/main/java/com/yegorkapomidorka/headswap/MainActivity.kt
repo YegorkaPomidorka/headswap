@@ -311,6 +311,9 @@ class MainActivity : Activity() {
                     val ask = com.yegorkapomidorka.headswap.launcher.PhoneController.PERMISSIONS.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
                     if (ask.isNotEmpty()) requestPermissions(ask.toTypedArray(), REQ_PHONE_CARD)
                 }
+                // первый голосовой поиск лаунчера: геолокация - центр поиска навигатора (VoiceSearch)
+                "voice_geo_perm" -> if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), REQ_VOICE_GEO)
                 // «Галерея» в обоях стола лаунчера: системный выбор фото на экране телефона
                 "wallpaper_pick" -> try {
                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_WALLPAPER)
@@ -398,7 +401,8 @@ class MainActivity : Activity() {
         private const val REQ_WALLPAPER = 43        // 42 - PhoneActivationBlock
         const val EXTRA_CMD = "cmd"
         /** Команды, которые приложение шлёт себе само (LauncherActions); остальные - только debug/smoke. */
-        private val RELEASE_CMDS = setOf("phone_card_perm", "wallpaper_pick")
+        private val RELEASE_CMDS = setOf("phone_card_perm", "wallpaper_pick", "voice_geo_perm")
+        private const val REQ_VOICE_GEO = 44
         /** Разрешения карточки «Телефон» лаунчера; тот же код, что SettingsScreen.REQ_PHONE_CARD. */
         const val REQ_PHONE_CARD = 41
         private const val STATE_SCREENS = "screens"

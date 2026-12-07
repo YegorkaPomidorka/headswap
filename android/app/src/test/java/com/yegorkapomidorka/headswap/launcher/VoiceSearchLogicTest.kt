@@ -14,6 +14,25 @@ class VoiceSearchLogicTest {
         assertEquals("geo:0,0?q=Gaidara%2C%2093%26x", VoiceSearchLogic.navigateUri("Gaidara, 93&x"))
     }
 
+    @Test fun phone_location_is_the_search_center_with_a_dot_in_any_locale() {
+        val was = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru-RU"))
+            assertEquals("geo:55.75580,37.61730?q=x", VoiceSearchLogic.navigateUri("x", 55.7558, 37.6173))
+        } finally { java.util.Locale.setDefault(was) }
+        assertEquals("geo:0,0?q=x", VoiceSearchLogic.navigateUri("x", null, null))
+    }
+
+    @Test fun route_commands_are_cut_off() {
+        assertEquals("улицу Карла Маркса 62", VoiceSearchLogic.query("Построй маршрут на улицу Карла Маркса 62"))
+        assertEquals("Омск улица Карла Маркса 62", VoiceSearchLogic.query("Построй маршрут Омск улица Карла Маркса 62"))
+        assertEquals("улицу Карла Маркса 62", VoiceSearchLogic.query("маршрут на улицу Карла Маркса 62"))
+        assertEquals("работу", VoiceSearchLogic.query("Поехали на работу"))
+        assertEquals("садовая 12", VoiceSearchLogic.query("Проложи путь до садовая 12"))
+        assertEquals("заправка лукойл", VoiceSearchLogic.query("заправка лукойл"))
+        assertEquals("маршрут", VoiceSearchLogic.query("маршрут"))   // одно слово - не режем в пустоту
+    }
+
     @Test fun errors_map_to_what_the_driver_sees() {
         assertEquals(VoiceSearchPhase.NO_MIC, VoiceSearchLogic.phaseFor(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS))
         assertEquals(VoiceSearchPhase.NO_SPEECH, VoiceSearchLogic.phaseFor(SpeechRecognizer.ERROR_NO_MATCH))
