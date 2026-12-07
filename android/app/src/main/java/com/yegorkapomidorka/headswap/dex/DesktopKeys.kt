@@ -44,4 +44,7 @@ object DesktopKeys {
 
     /** Honda 20772104 со звуком по BT: VR=0 сразу, как Алиса начала, и страж музыки (h1292). null - сессии нет. */
     @Volatile var voiceShortHold: (() -> Boolean)? = null
+
+    /** Звук мимо Headswap (BT): конец разговора со скрытой Алисой - по её аудиофокусу, а не по 10 с микрофона (h1702). null - сессии нет. */
+    @Volatile var voiceFocusTrack: (() -> Boolean)? = null
 }

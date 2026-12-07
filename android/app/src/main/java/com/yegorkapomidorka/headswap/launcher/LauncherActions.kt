@@ -194,9 +194,11 @@ object LauncherActions {
         // запомнить, играла ли музыка, до VR=1 из openAssistant
         if (short) MusicGuard.begin(model.context, GUARD_SKIP)
         voiceHold.short = short
-        // разговор по фокусу Алисы из дампа звука (h1292 test4); не short - плашка и всё остальное как раньше
+        // разговор по фокусу Алисы из дампа звука (h1292 test4)
         AliceAudio.begin(System.currentTimeMillis())
-        voiceHold.talk = if (short) AliceTalk(System.currentTimeMillis()) { AppLog.i(it, false) } else null
+        // звук мимо Headswap: плашка по 10 с микрофона пряталась посреди фразы, и мост возвращал музыку (h1702)
+        val track = short || com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceFocusTrack?.invoke() == true
+        voiceHold.talk = if (track) AliceTalk(System.currentTimeMillis()) { AppLog.i(it, false) } else null
         voiceHold.lastSnap = null
         if (model.assistantOpen) {
             AppLog.i("ASSIST скрытая Алиса: повторное нажатие, панель заново", false)
@@ -249,7 +251,7 @@ object LauncherActions {
         var short = false
         var vrOff = false
         var vrOffAt = 0L
-        /** Разговор по дампу звука ([AliceTalk]); null - не Honda с BT. Нет права DUMP - тоже по-старому, по фазам плашки. */
+        /** Разговор по дампу звука ([AliceTalk]); null - звук через Headswap. Нет права DUMP - по-старому, по фазам плашки. */
         var talk: AliceTalk? = null
         var lastSnap: AliceAudio.Snapshot? = null
         override fun run() {
@@ -281,7 +283,12 @@ object LauncherActions {
                     hiddenHandler.postDelayed({ if (AliceAudio.focus == false) AliceAudio.focus = null }, 2_000L)
                     return
                 }
-            } else if (vrOff) return
+            } else if (vrOff && (t == null || t.ended != null)) {
+                // не short: VR снят по таймеру, фокус Алисы нужен только плашке - тикаем, пока разговор идёт (h1702)
+                if (t == null) { if (AliceAudio.focus == true) AliceAudio.focus = null }
+                else hiddenHandler.postDelayed({ if (AliceAudio.focus == false) AliceAudio.focus = null }, 2_000L)
+                return
+            }
             // ГУ даёт AVRCP play через 1-4 с после VR=0, Яндекс Музыка встаёт на паузу ещё ~1,5 с: страж тикает чаще
             val fast = short && vrOff && now - vrOffAt < GUARD_FAST_MS
             hiddenHandler.postDelayed(this, if (fast) GUARD_FAST_TICK_MS else VOICE_HOLD_TICK_MS)
