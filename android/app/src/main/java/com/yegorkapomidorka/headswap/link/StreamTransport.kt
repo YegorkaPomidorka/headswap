@@ -9,20 +9,23 @@ import com.yegorkapomidorka.headswap.Hex
 import com.yegorkapomidorka.headswap.InnerAssembler
 import com.yegorkapomidorka.headswap.ProtocolDesync
 import com.yegorkapomidorka.headswap.Wire
+import com.yegorkapomidorka.headswap.aa.CarlifeAudio
 import com.yegorkapomidorka.headswap.aa.DrainMeter
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Один байтовый поток с внешним заголовком [chan u32][len u32]: USB AOA и debug-TCP.
- * Код чтения и записи перенесён из CarLifeSession без изменений поведения: одна FIFO-очередь на все каналы,
- * единственный писатель, заголовок отдельным write и тело кусками <= 16384 (Wire.writeSequence), flush на сообщение.
+ * Единственный писатель, заголовок отдельным write и тело кусками <= 16384 (Wire.writeSequence), flush на сообщение.
+ * Очередей две: видео и всё остальное. Писатель сначала берёт «остальное», поэтому звук, команды и тач не стоят
+ * за видеокадрами (ждут только кадр, который уже пишется). Внутри каждой очереди порядок FIFO.
  */
 class StreamTransport(
     private val input: InputStream,
@@ -34,11 +37,14 @@ class StreamTransport(
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) : CarTransport {
 
-    private class Out(val chan: Int, val inner: ByteArray)
+    private class Out(val chan: Int, val inner: ByteArray, val at: Long)
 
-    private val queue = LinkedBlockingQueue<Out>()
+    private val queue = LinkedBlockingQueue<Out>()   // всё, кроме видео
+    private val video = LinkedBlockingQueue<Out>()
+    private val ready = Semaphore(0)                 // по разрешению на каждое поставленное сообщение обеих очередей
     private val videoBytes = AtomicLong()
     private val videoFrames = AtomicInteger()
+    private val staleMedia = AtomicInteger()
     private val drain = DrainMeter()
     private val parser = FrameParser()
     private val assembler = InnerAssembler()
@@ -58,7 +64,9 @@ class StreamTransport(
     override val queuedVideoBytes: Long get() = videoBytes.get()
     override val queuedVideoFrames: Int get() = videoFrames.get()
     override val drainBytesPerSec: Double get() = drain.bytesPerSec
-    override fun queueSize(chan: Int): Int = queue.size
+    override fun queueSize(chan: Int): Int = queue.size + video.size
+    override val dropsStaleMedia: Boolean get() = true
+    private val audioStats = AudioWriteStats()
 
     override fun dropQueued(chan: Int, pred: (ByteArray) -> Boolean): Int {
         var n = 0
@@ -85,7 +93,8 @@ class StreamTransport(
             videoBytes.addAndGet(inner.size.toLong())
             videoFrames.incrementAndGet()
         }
-        queue.put(Out(chan, inner))
+        (if (chan == Ch.VIDEO) video else queue).put(Out(chan, inner, clock()))
+        ready.release()
     }
 
     override fun close() {
@@ -137,9 +146,22 @@ class StreamTransport(
     private fun writeLoop(onWritten: (Int, ByteArray) -> Unit, onClosed: (String) -> Unit) {
         try {
             while (!closed.get()) {
-                val o = queue.take()
-                val video = o.chan == Ch.VIDEO
-                if (video) {
+                ready.acquire()
+                // null = сообщение убрал dropQueued, его разрешение осталось лишним
+                val o = queue.poll() ?: video.poll() ?: continue
+                val wait = clock() - o.at
+                // Устаревший медиа-звук не отправляем: при затыке писателя (сбой Wi-Fi/USB) он копит
+                // буфер плеера ГУ и звук уходит в отставание от видео. INIT/STOP не трогаем.
+                if (o.chan == Ch.MEDIA && o.inner.size >= 12 && Wire.u32(o.inner, 8) == CarlifeAudio.MEDIA_DATA &&
+                    wait > STALE_MEDIA_MS
+                ) {
+                    if (staleMedia.incrementAndGet() % 50 == 0) {
+                        AppLog.i("звук: отброшено ${staleMedia.get()} устаревших MEDIA (> $STALE_MEDIA_MS мс в очереди)")
+                    }
+                    continue
+                }
+                val isVideo = o.chan == Ch.VIDEO
+                if (isVideo) {
                     videoBytes.addAndGet(-o.inner.size.toLong())
                     videoFrames.decrementAndGet()
                 }
@@ -148,7 +170,11 @@ class StreamTransport(
                 val parts = if (wholeWrites) Wire.writeWhole(o.chan, o.inner) else Wire.writeSequence(o.chan, o.inner)
                 for (part in parts) output.write(part)
                 output.flush()
-                drain.onWrite(clock(), video, o.inner.size, System.nanoTime() - t0)
+                drain.onWrite(clock(), isVideo,o.inner.size, System.nanoTime() - t0)
+                if ((o.chan == Ch.MEDIA || o.chan == Ch.TTS) && o.inner.size > 12) {
+                    audioStats.onWrite(o.chan == Ch.TTS, o.inner.size - 12, wait, clock(), staleMedia.get(), queue.size + video.size)
+                        ?.let { AppLog.i(it, false) }
+                }
                 onWritten(o.chan, o.inner)
             }
         } catch (_: InterruptedException) {
@@ -161,6 +187,9 @@ class StreamTransport(
     }
 
     companion object {
+        /** Медиа-звук, пролежавший в очереди дольше этого, при записи выбрасываем, чтобы не копить буфер плеера ГУ. */
+        private const val STALE_MEDIA_MS = 300L
+
         /** USB-аксессуар (AOA) или debug-TCP, открытый как ParcelFileDescriptor. */
         fun fromPfd(pfd: ParcelFileDescriptor, caps: TransportCaps, label: String) = StreamTransport(
             FileInputStream(pfd.fileDescriptor), FileOutputStream(pfd.fileDescriptor), caps, label,

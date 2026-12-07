@@ -21,6 +21,10 @@
 
     <string name="dev_section_music_chunk">Размер пакета музыки (эксперимент)</string>
     <string name="dev_music_chunk_note">Мельче — меньше буфер на ГУ, но больше пакетов по USB. Если звук заикается, верните «Как отдаёт Android Auto»</string>
+    <string name="dev_section_video_hold">Задержка видео при воспроизведении (эксперимент)</string>
+    <string name="dev_video_hold_note">ГУ играет звук с опозданием около секунды. Пока приложение на экране что-то играет, картинка придерживается на это время. Касание экрана сразу возвращает картинку в «сейчас»</string>
+    <string name="dev_video_hold_off">Выкл</string>
+    <string name="dev_video_hold_ms">%1$d мс</string>
     <string name="dev_section_voice_chunk">Размер пакета голоса (эксперимент)</string>
     <string name="dev_voice_chunk_note">Речь ассистента и подсказки навигатора. Авто: 1024 Б на VW CNS2 Delphi, иначе как отдаёт AA</string>
     <string name="dev_section_tts_preroll">Тишина перед подсказкой (эксперимент)</string>
