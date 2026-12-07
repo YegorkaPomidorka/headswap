@@ -491,6 +491,12 @@ class AaBridgeCore(
 
     /** Рабочий стол: рейка лаунчера скрыта (true) / видна (false); null - прятать нечего (чужой лаунчер, нет активности, портрет). */
     @Volatile var railHiddenProvider: () -> Boolean? = { null }
+
+    /** Задержка видео на время воспроизведения (мс, 0 = выкл) и «на экране играет видео»: читаются на каждый кадр энкодера. */
+    @Volatile var videoDelayMsProvider: () -> Int = { 0 }
+    @Volatile var videoPlayingProvider: () -> Boolean = { false }
+    private val videoHold = VideoHold()
+    @Volatile private var lastTouchMs = NEVER   // любое касание и клавиша с ГУ, включая MOVE и съеденные свайпы
     /** Свайп скрыл (hide = true) или вернул рейку лаунчера. Зовётся с потока тача. */
     @Volatile var railToggle: (hide: Boolean) -> Unit = {}
     private val railSwipe = RailSwipe(
@@ -1284,6 +1290,7 @@ class AaBridgeCore(
      * [VideoMode.mapTouch] (без margin-ов 1:1). Один палец уходит в AA так же, как до мультитача (id 0, action_index 0).
      */
     fun onCarlifeTouch(action: Int, x: Int, y: Int, px: Int = 0, py: Int = 0) {
+        lastTouchMs = clockMs()
         if (desktopInputEnabled) {
             val g = videoMode
             if (volumeSwipe.onTouch(action, x, y, px, py, g.outW, g.outH, volumeSwipeEnabled)) return
@@ -1518,6 +1525,7 @@ class AaBridgeCore(
     /** TOUCH_CAR_HARD_KEY_CODE ГУ (кнопки руля) -> AA: нажатие Android KeyEvent по [HARD_KEY_TO_ANDROID]. */
     fun onCarlifeHardKey(code: Int) {
         lastUserInputMs = clockMs()
+        lastTouchMs = lastUserInputMs
         HARD_KEY_TO_ROTARY[code]?.let { delta ->
             val p = peer
             if (p == null) {
@@ -3199,6 +3207,7 @@ class AaBridgeCore(
             return
         }
         if (!outputEnabled || !carlifeStarted) {
+            videoHold.drop()
             encDropped++
             return
         }
@@ -3228,6 +3237,7 @@ class AaBridgeCore(
             }
         }
         if (!outGotIdr) {
+            videoHold.drop()   // придержанные кадры до потерянного уже не нужны; IDR идёт мимо линии
             if (!idr) {
                 encDropped++
                 return
@@ -3270,6 +3280,38 @@ class AaBridgeCore(
             if (huVw20082138 || huMobisNx4c || huHonda20772122) link.onEncodedKeyFrame(payload.size)
             return
         }
+        val now = clockMs()
+        val target = VideoHold.target(videoDelayMsProvider(), videoPlayingProvider(), lastTouchMs, now)
+        if (target == 0L && videoHold.delayMs > 0) {
+            // касание или видео кончилось: картинка нужна сейчас. P после выброшенных не декодируется, ждём IDR выше
+            val n = videoHold.drop()
+            log("BRIDGE видео: задержка снята, выброшено придержанных кадров $n", false)
+            if (n > 0) {
+                outGotIdr = false
+                encDropped += n + 1
+                transcoder?.requestSyncFrame()
+                return
+            }
+        } else if (target != videoHold.delayMs) {
+            log("BRIDGE видео: придерживаю на $target мс (на экране играет видео)", false)
+            videoHold.delayMs = target
+        }
+        while (true) {
+            val held = videoHold.due(now) ?: break
+            if (!link.sendVideo(held)) {
+                outGotIdr = false   // линию очистит ветка !outGotIdr на следующем кадре
+                encDropped++
+                requestIdrOnOverflow()
+                return
+            }
+            sent++
+            AaState.bridgeSent = sent
+        }
+        val keyHook = idr && (huVw20082138 || huMobisNx4c || huHonda20772122)
+        if (videoHold.hold(data, now)) {
+            if (keyHook) link.onEncodedKeyFrame(data.size)   // потолок битрейта считаем на входе в линию, не на выходе
+            return
+        }
         if (!link.sendVideo(data)) {
             // кадр не принят (очередь CarLife переполнена): дальше P нельзя, до следующего IDR всё выбрасывается выше
             outGotIdr = false
@@ -3279,7 +3321,7 @@ class AaBridgeCore(
         }
         sent++
         AaState.bridgeSent = sent
-        if (idr && (huVw20082138 || huMobisNx4c || huHonda20772122)) link.onEncodedKeyFrame(data.size)
+        if (keyHook) link.onEncodedKeyFrame(data.size)
     }
 
     /**

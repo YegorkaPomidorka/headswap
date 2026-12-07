@@ -31,6 +31,14 @@ class AaPrefs(ctx: Context) {
         get() = MediaChunk.parse(sp.getString("mediaChunk", MediaChunk.DEFAULT.name))
         set(v) = sp.edit().putString("mediaChunk", v.name).apply()
 
+    /**
+     * Задержка видео на время воспроизведения в лаунчере, мс (0 = выкл). ГУ играет звук со своим буфером; 500 подобрано
+     * на Vezel и стоит у всех (ADR 0088). Мост читает на каждый кадр.
+     */
+    var videoDelayMs: Int
+        get() = sp.getInt("videoDelayMs", DEFAULT_VIDEO_DELAY_MS)
+        set(v) = sp.edit().putInt("videoDelayMs", v).apply()
+
     /** Размер пакета речи в CarLife (имя VoiceChunk, по умолчанию Авто; эксперимент, не входит в пресеты авто). Мост читает на каждый пакет. */
     var voiceChunk: VoiceChunk
         get() = VoiceChunk.parse(sp.getString("voiceChunk", VoiceChunk.DEFAULT.name))
@@ -260,6 +268,7 @@ class AaPrefs(ctx: Context) {
         }
 
     companion object {
+        const val DEFAULT_VIDEO_DELAY_MS = 500
         const val DEFAULT_CUSTOM_W = 1920
         const val DEFAULT_CUSTOM_H = 720
     }

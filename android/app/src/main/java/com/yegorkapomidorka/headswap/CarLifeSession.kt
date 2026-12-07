@@ -1047,9 +1047,18 @@ class CarLifeSession(
     }
 
     /** Аудио моста: канал MEDIA/TTS, заголовок 12 байт; time = millis & 0xFFFFFFFF в DATA, 0 в INIT/STOP (как Baidu). */
+    private var audioQueueDrops = 0L
+
     override fun sendAudio(channel: Int, type: Int, payload: ByteArray): Boolean {
         if (closed.get()) return false
-        if (payload.isNotEmpty() && transport.queueSize(channel) > MAX_AUDIO_QUEUE) return false   // звук не должен душить видео в очереди
+        // Музыку по возрасту режет сам транспорт (300 мс), счётный лимит ей мешает на мелких пакетах: остаётся только защита памяти.
+        val cap = if (type == CarlifeAudio.MEDIA_DATA && transport.dropsStaleMedia) MEDIA_QUEUE_GUARD else MAX_AUDIO_QUEUE
+        if (payload.isNotEmpty() && transport.queueSize(channel) > cap) {   // звук не должен душить видео в очереди
+            if (++audioQueueDrops == 1L || audioQueueDrops % 100 == 0L) {
+                AppLog.i("звук: очередь ${transport.queueSize(channel)} > $cap, отброшено пакетов $audioQueueDrops (${Ch.name(channel)})")
+            }
+            return false
+        }
         val isData = type == CarlifeAudio.MEDIA_DATA || type == CarlifeAudio.TTS_DATA || type == CarlifeAudio.VR_DATA
         val time = if (isData) (System.currentTimeMillis() and 0xFFFFFFFFL).toInt() else 0
         send(channel, Wire.dataInner(type, time, payload))
@@ -1633,6 +1642,7 @@ class CarLifeSession(
         private val TOUCH_TO_AA = setOf(0, 1, 2, 5, 6)
         private const val TTS_TX_LOGGED = 8           // TTS_DATA после INIT с временем записи в транспорт (h222)
         private const val MAX_AUDIO_QUEUE = 180       // звук не принимается, если в общей очереди больше пакетов
+        private const val MEDIA_QUEUE_GUARD = 4000    // музыка при транспорте с дропом по возрасту: только чтобы очередь не росла без конца, если писатель встал
         private const val BITRATE_POLL_MS = 100L
         /** Вторая копия MEDIA_INFO: ГУ обновляет иконку на приборке только при перечитывании медиасессии. */
         private const val MEDIA_INFO_REPEAT_MS = 700L

@@ -20,6 +20,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import com.yegorkapomidorka.headswap.MainActivity
@@ -103,6 +104,37 @@ class DevScreen(host: MainActivity) : Screen(host) {
         )
 
         radioSection(body, R.string.dev_section_music_chunk, R.string.dev_music_chunk_note, MediaChunk.values(), { it.titleRes }, { aa.mediaChunk }) { aa.mediaChunk = it }
+
+        body.addView(c.sectionTitle(c.getString(R.string.dev_section_video_hold)))
+        val holdValue = c.text("", 14f, 500, c.clr(R.color.on2)).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        fun showHold(ms: Int) {
+            holdValue.text = if (ms == 0) c.getString(R.string.dev_video_hold_off) else c.getString(R.string.dev_video_hold_ms, ms)
+        }
+        body.addView(c.hbox(4).apply {
+            pad(c, 16, 0, 16, 0)
+            addView(SeekBar(c).apply {
+                max = 2000 / VIDEO_HOLD_STEP_MS
+                progress = aa.videoDelayMs / VIDEO_HOLD_STEP_MS
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
+                        if (!fromUser) return
+                        aa.videoDelayMs = progress * VIDEO_HOLD_STEP_MS
+                        showHold(progress * VIDEO_HOLD_STEP_MS)
+                    }
+
+                    override fun onStartTrackingTouch(sb: SeekBar) {}
+
+                    override fun onStopTrackingTouch(sb: SeekBar) {}
+                })
+            }, c.lpDp(0, 44, 1f))
+            addView(holdValue, c.lpDp(c.dp(72), 44))
+        }, lp(MATCH, WRAP))
+        showHold(aa.videoDelayMs)
+        body.addView(
+            c.text(c.getString(R.string.dev_video_hold_note), 13f, 400, c.clr(R.color.on2)),
+            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
+        )
+
         radioSection(body, R.string.dev_section_voice_chunk, R.string.dev_voice_chunk_note, VoiceChunk.values(), { it.titleRes }, { aa.voiceChunk }) { aa.voiceChunk = it }
         radioSection(body, R.string.dev_section_tts_preroll, R.string.dev_tts_preroll_note, TtsPreroll.values(), { it.titleRes }, { aa.ttsPreroll }) { aa.ttsPreroll = it }
         radioSection(body, R.string.dev_section_touch_decimation, R.string.dev_touch_decimation_note, TouchDecimation.values(), { it.titleRes }, { aa.touchDecimation }) { aa.touchDecimation = it }
@@ -494,6 +526,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
     }
 
     private companion object {
+        const val VIDEO_HOLD_STEP_MS = 50
         val ERR_RE = Regex("ERROR|ОШИБКА|FAIL|упал|Exception")
         val WARN_RE = Regex("ОТКАТ|потерян|не пришёл|недоступен|не вышло|!!!|не удалось|отброшен")
         val OK_RE = Regex("\\bOK\\b|загружен|подключена|первый IDR|успеш")

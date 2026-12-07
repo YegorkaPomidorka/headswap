@@ -96,6 +96,7 @@ class BoxConnector(
         val direct = Socket()
         try {
             direct.tcpNoDelay = true
+            capSendBuffer(direct)
             direct.connect(InetSocketAddress(outcome.wifi.ip, outcome.wifi.port), DIRECT_MS)
             WLog.ev(WLog.TCP, "box-connected", "ip" to outcome.wifi.ip, "port" to outcome.wifi.port, "via" to "direct")
             return direct
@@ -111,6 +112,7 @@ class BoxConnector(
         try {
             if (!boundProcess) { sock.bind(null); net.bindSocket(sock) }
             sock.tcpNoDelay = true
+            capSendBuffer(sock)
             sock.connect(InetSocketAddress(outcome.wifi.ip, outcome.wifi.port), CONNECT_MS)
             WLog.ev(WLog.TCP, "box-connected", "ip" to outcome.wifi.ip, "port" to outcome.wifi.port, "via" to "specifier", "proc" to boundProcess)
             return sock
@@ -165,7 +167,19 @@ class BoxConnector(
     private fun randomId(): String =
         (1..8).map { "0123456789abcdef"[(Math.random() * 16).toInt()] }.joinToString("")
 
+    /**
+     * Фиксируем буфер отправки сокета бокса ~64 КБ (ядро удвоит). Иначе Android раздувает SO_SNDBUF до
+     * мегабайтов (tcp_wmem max 16 МБ): при затыке Wi-Fi output.write не блокируется, звук копится в буфере
+     * ядра на секунды и отстаёт от видео. С малым SNDBUF автотюнинг выключается, write блокируется быстро,
+     * и устаревший звук отбрасывается в StreamTransport. Только сокет бокса; задать до connect.
+     */
+    private fun capSendBuffer(sock: Socket) {
+        sock.sendBufferSize = BOX_SNDBUF
+        WLog.ev(WLog.TCP, "box-sndbuf", "want" to BOX_SNDBUF, "got" to sock.sendBufferSize)
+    }
+
     companion object {
+        private const val BOX_SNDBUF = 64 * 1024
         private const val CONNECT_MS = 4000
         private const val DIRECT_MS = 1500   // проверка «Wi-Fi бокса уже основная сеть»: в своей подсети ответ мгновенный
         private const val WIFI_JOIN_S = 25L
