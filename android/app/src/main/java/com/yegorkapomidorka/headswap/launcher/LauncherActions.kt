@@ -157,9 +157,19 @@ object LauncherActions {
 
     /** Кнопка голоса: панель Алисы слева за рейкой; повторное нажатие закрывает. Главный поток. */
     fun toggleAssistant() {
+        // машинный вид навигатора: голосовой поиск в навигатор вместо Алисы (ADR 0090)
+        if (carNavVisible()) {
+            if (model.assistantOpen) closeAssistant("голосовой поиск в навигаторе")
+            VoiceSearch.toggle(model.context)
+            return
+        }
         if (VOICE_ONLY) { voiceOnly(); return }
         if (model.assistantOpen) closeAssistant("повторная кнопка голоса") else openAssistant()
     }
+
+    /** На экране навигатор на весь экран через свой хост Car App - то же условие, что у [NavHostOverlay]. */
+    private fun carNavVisible() = model.area == Area.Navigator && EmbedHost.nav.carHost &&
+        EmbedHost.nav.status == EmbedStatus.READY && com.yegorkapomidorka.headswap.carapp.CarAppHost.pkg != null
 
     /** «Алиса только голосом» (ADR 0034): скрытый дисплей и плашка вместо панели слева. Gemini - всегда голосом. */
     private val VOICE_ONLY get() = model.aliceVoiceOnly || gemini()

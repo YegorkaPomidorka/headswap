@@ -171,6 +171,14 @@
     <string name="l_alice_route">المسار في تطبيق الملاحة</string>
     <string name="l_alice_route_hint">اختر مسارًا واضغط «انطلق»</string>
     <string name="l_alice_close">إغلاق Alice</string>
+    <string name="l_vs_listening">أستمع…</string>
+    <string name="l_vs_searching">جارٍ البحث</string>
+    <string name="l_vs_no_speech">لم أسمع جيدًا</string>
+    <string name="l_vs_no_speech_hint">اضغط على الميكروفون وكرّر</string>
+    <string name="l_vs_unavailable">البحث الصوتي غير متاح</string>
+    <string name="l_vs_unavailable_hint">لا يوجد تعرّف على الكلام في الهاتف</string>
+    <string name="l_vs_no_mic_hint">اسمح لـ Headswap باستخدام الميكروفون</string>
+    <string name="l_vs_close">إغلاق البحث الصوتي</string>
     <string name="l_gemini_close">إغلاق Gemini</string>
     <string name="l_favorites">المفضّلة</string>
     <string name="l_favorites_empty">لا توجد جهات اتصال مفضّلة. ضع عليها نجمة في دفتر الهاتف</string>
