@@ -118,7 +118,8 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_activate) }
                 val intent = Intent(context, DelegatedDesktopService::class.java).setAction(bindAction)
                     .putExtras(Bundle().apply { putBinder(DelegatedInputGateway.EXTRA_BINDER, inputGateway) })
-                bindRequested = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+                bindRequested = context.bindService(intent, connection,
+                    Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)      // :delegated на уровне клиента-FGS, MIUI гасит его реже
                 check(bindRequested) { text(R.string.desk_err_bind) }
             } catch (e: Exception) { connected.countDown(); fail(e.message ?: text(R.string.desk_err_access)) }
         }
@@ -336,7 +337,10 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
     private fun fail(message: String, reason: DesktopFailure = DesktopFailure.OTHER) {
         if (stopping.get() || !failureSignalled.compareAndSet(false, true)) return
         // h1525: стол пересоздадут на перезапущенном хосте - на ГУ и в UI это восстановление, а не ошибка
-        val shown = if (reason == DesktopFailure.VDM_HOST_RESTARTING) text(R.string.desk_ph_recovering) else message
+        // 07.12: смерть :delegated при живой активации BridgeService тоже восстанавливает
+        val recovering = reason == DesktopFailure.VDM_HOST_RESTARTING ||
+            reason == DesktopFailure.HELPER_UNAVAILABLE && DelegatedDesktopAccess.isReady(context)
+        val shown = if (recovering) text(R.string.desk_ph_recovering) else message
         failure = shown
         DexState.error = shown
         AppLog.i("DESKTOP delegated: $message")

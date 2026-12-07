@@ -26,7 +26,7 @@
     <string name="desk_err_prepare">Could not prepare the desktop</string>
     <string name="desk_err_bind">Android did not start the desktop service</string>
     <string name="desk_err_access">Access from a computer is unavailable</string>
-    <string name="desk_err_access_ended">Access ended. Connect the phone to a computer to activate again</string>
+    <string name="desk_err_access_ended">The phone\'s OS closed Headswap and the activation was reset. Open Headswap on the phone and activate again</string>
     <string name="desk_err_no_first_frame">The desktop did not send the first frame in 30 seconds</string>
     <string name="desk_err_generic">Desktop error</string>
     <string name="desk_err_service_timeout">The desktop service did not respond in 12 seconds</string>
@@ -40,7 +40,7 @@
     <string name="desk_err_close_unconfirmed">The service did not confirm closing the screen. Quit HeadSwap before connecting again</string>
     <string name="desk_err_input">Could not pass control to the desktop: %1$s</string>
     <string name="desk_err_input_queue">The control queue is full. Connect again</string>
-    <string name="desk_err_service_died">The desktop service ended; access from a computer is kept</string>
+    <string name="desk_err_service_died">The phone\'s OS stopped the desktop process and it could not be restored. Reconnect the phone to the car</string>
     <string name="desk_err_activate">Activate access from a computer</string>
 
     <!-- Activation from the phone itself (wireless debugging), Settings - Mode -->

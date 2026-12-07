@@ -1,6 +1,5 @@
 package com.yegorkapomidorka.headswap
 
-import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -131,8 +130,8 @@ class BridgeService : Service() {
     /** Режим бокса: телефон играет беспроводной AA, коннектится к боксу (BT-рукопожатие + Wi-Fi + :6733). Есть, пока идёт подключение или его сессия. */
     private var box: com.yegorkapomidorka.headswap.link.box.BoxConnector? = null
     /**
-     * Бокс включён (ACTION_BOX или ACL бокса): в режиме BOX после обрыва и неудачи переподключаемся сами. Стоп и
-     * [BOX_MAX_FAILS] неудач подряд снимают до следующего ACL_CONNECTED или ACTION_BOX. Только главная нить.
+     * Бокс включён (ACTION_BOX или ACL бокса): в режиме BOX после обрыва и неудачи переподключаемся сами. Стоп снимает
+     * до следующего ACL_CONNECTED или ACTION_BOX; после [BOX_MAX_FAILS] неудач подряд пробуем раз в минуту. Только главная нить.
      */
     private var boxWanted = false
     /** Неудачи подключения к боксу подряд; обнуляется стартом сессии, ACTION_BOX и ACTION_BOX_AUTO. Только главная нить. */
@@ -595,8 +594,8 @@ class BridgeService : Service() {
 
     /**
      * После конца сессии бокса или неудачи подключения: режим BOX и бокс не остановлен человеком - переподключаемся
-     * через паузу ([WlPolicy.boxRearmMs]), Bluetooth не смотрим. После [BOX_MAX_FAILS] неудач подряд бокс выключен до
-     * следующего ACL_CONNECTED или ручного старта, сервис гасим, если больше ничего нет.
+     * через паузу ([WlPolicy.boxRearmMs]), Bluetooth не смотрим. После [BOX_MAX_FAILS] неудач подряд - раз в минуту, пока бокс не
+     * остановлен человеком или не выключен режим BOX; тогда сервис гасим, если больше ничего нет.
      */
     private fun scheduleBoxRearm(afterSession: Boolean) {
         main.removeCallbacks(boxRearmTick)
@@ -1426,14 +1425,15 @@ class BridgeService : Service() {
     }
 
     /** Всё состояние восстановления принадлежит сервису, а не Activity. */
+    /**
+     * 07.12: MIUI убивает :delegated (normal_mem_pressure) и посреди сессии бокса по Wi-Fi - активация в главном процессе
+     * жива, стол пересоздаём на любом транспорте и при погашенном экране; аксессуар проверяем только у USB.
+     */
     private fun canRecoverDesktop(current: CarLifeSession): Boolean = runCatching {
-        alive && !stopRequested && session === current &&
-            current.transportKind == TransportCaps.USB_AOA.kind && DelegatedDesktopAccess.isReady(this) &&
-            getSystemService(PowerManager::class.java).isInteractive &&
-            !getSystemService(KeyguardManager::class.java).isDeviceLocked &&
-            getSystemService(UsbManager::class.java).let { usb ->
+        alive && !stopRequested && session === current && DelegatedDesktopAccess.isReady(this) &&
+            (current.transportKind != TransportCaps.USB_AOA.kind || getSystemService(UsbManager::class.java).let { usb ->
                 usb.accessoryList.orEmpty().any { usb.hasPermission(it) }
-            }
+            })
     }.getOrDefault(false)
 
     /**
@@ -1455,8 +1455,7 @@ class BridgeService : Service() {
             return
         }
         val current = session
-        val attempt = desktopRecovery.begin(current != null && canRecoverDesktop(current, reason),
-            renew = reason == DesktopFailure.VDM_HOST_RESTARTING)
+        val attempt = desktopRecovery.begin(current != null && canRecoverDesktop(current, reason), renew = true)
         if (attempt != null && current != null) {
             pendingDesktopRecovery = Recovery(attempt, current, owner, reason)
             AppLog.i("DESKTOP recovery planned attempt=${attempt.number}/2; server ready, keep CarLife transport", false)

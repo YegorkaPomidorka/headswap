@@ -25,7 +25,7 @@
     <string name="desk_err_prepare">Не удалось подготовить рабочий стол</string>
     <string name="desk_err_bind">Android не запустил службу рабочего стола</string>
     <string name="desk_err_access">Доступ с компьютера недоступен</string>
-    <string name="desk_err_access_ended">Доступ завершён. Подключите телефон к компьютеру для повторной активации</string>
+    <string name="desk_err_access_ended">ОС телефона закрыла Headswap, активация сброшена. Откройте Headswap на телефоне и активируйте заново</string>
     <string name="desk_err_no_first_frame">Рабочий стол не передал первый кадр за 30 секунд</string>
     <string name="desk_err_generic">Ошибка рабочего стола</string>
     <string name="desk_err_service_timeout">Служба рабочего стола не ответила за 12 секунд</string>
@@ -39,7 +39,7 @@
     <string name="desk_err_close_unconfirmed">Служба не подтвердила закрытие экрана. Завершите HeadSwap перед повторным подключением</string>
     <string name="desk_err_input">Не удалось передать управление рабочему столу: %1$s</string>
     <string name="desk_err_input_queue">Очередь управления переполнена. Подключитесь снова</string>
-    <string name="desk_err_service_died">Служба рабочего стола завершилась; доступ с компьютера сохранён</string>
+    <string name="desk_err_service_died">ОС телефона остановила процесс рабочего стола, восстановить не вышло. Переподключите телефон к машине</string>
     <string name="desk_err_activate">Активируйте доступ с компьютера</string>
 
     <!-- Активация с самого телефона (беспроводная отладка), Настройки - Режим -->
