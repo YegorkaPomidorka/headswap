@@ -77,11 +77,12 @@ class TransportTest {
         val cmd = Wire.cmdInner(Msg.MD_INFO, ByteArray(300) { it.toByte() })
         val video = Wire.dataInner(Msg.VIDEO_DATA, 7, ByteArray(40_000) { (it * 31).toByte() })
         val media = Wire.dataInner(0x00030006, 1, ByteArray(4096))
+        // видео последним: оно пропускает остальное вперёд, и при любой гонке с писателем порядок записи один
         t.send(Ch.CMD, cmd)
-        t.send(Ch.VIDEO, video)
         t.send(Ch.MEDIA, media)
+        t.send(Ch.VIDEO, video)
         assertTrue(written.await(5, TimeUnit.SECONDS))
-        val expected = Wire.writeSequence(Ch.CMD, cmd) + Wire.writeSequence(Ch.VIDEO, video) + Wire.writeSequence(Ch.MEDIA, media)
+        val expected = Wire.writeSequence(Ch.CMD, cmd) + Wire.writeSequence(Ch.MEDIA, media) + Wire.writeSequence(Ch.VIDEO, video)
         assertEquals("число write()", expected.size, out.calls.size)
         for (i in expected.indices) assertArrayEquals("write #$i", expected[i], out.calls[i])
         assertEquals("flush на сообщение", 3, out.flushes)
@@ -456,5 +457,87 @@ class TransportTest {
         tcp6RoundTripWithoutOuterHeader()
         val hex = Regex("""(\b[0-9a-fA-F]{2}\s){4,}""")
         for (line in wl) assertTrue(line, !hex.containsMatchIn(line))
+    }
+
+    // ---------------- StreamTransport: устаревший медиа-звук при записи ----------------
+
+    /** Выход блокируется на flush, пока не откроют gate: даёт времени очереди накопиться и часам уйти вперёд. */
+    private class GatedOut(private val gate: CountDownLatch) : OutputStream() {
+        override fun write(b: Int) {}
+        override fun write(b: ByteArray, off: Int, len: Int) {}
+        override fun flush() = gate.await()
+    }
+
+    @Test
+    fun streamDropsStaleMediaDataOnWrite() {
+        val tick = java.util.concurrent.atomic.AtomicLong(0)
+        val gate = CountDownLatch(1)
+        val written = Collections.synchronizedList(ArrayList<Pair<Int, ByteArray>>())
+        val t = StreamTransport(BlockingIn(), GatedOut(gate), TransportCaps.USB_AOA, "test", clock = { tick.get() })
+        val latch = CountDownLatch(2)
+        t.start({ _, _ -> }, { c, i -> written += c to i; latch.countDown() }, { })
+        val plug = Wire.cmdInner(Msg.MD_INFO, ByteArray(10))        // затычка: писатель застревает на её flush
+        val stale = Wire.dataInner(0x00030006, 1, ByteArray(4096))  // MEDIA_DATA, встанет в очередь при tick=0
+        val fresh = Wire.dataInner(0x00030006, 2, ByteArray(4096))  // MEDIA_DATA, встанет при tick=400
+        t.send(Ch.CMD, plug)
+        Thread.sleep(50)        // писатель успел взять затычку и ждёт gate на её flush
+        t.send(Ch.MEDIA, stale)
+        tick.set(400)           // > STALE_MEDIA_MS (300)
+        t.send(Ch.MEDIA, fresh)
+        gate.countDown()
+        assertTrue(latch.await(5, TimeUnit.SECONDS))
+        assertEquals("ушли только затычка и свежий звук", 2, written.size)
+        assertEquals(Ch.CMD, written[0].first)
+        assertArrayEquals("устаревший MEDIA_DATA выброшен, остался свежий", fresh, written[1].second)
+        t.close()
+    }
+
+    @Test
+    fun streamKeepsStaleMediaInitAndVideo() {
+        // по возрасту выбрасываем только MEDIA_DATA; MEDIA_INIT (управляющий) и видео не трогаем
+        val tick = java.util.concurrent.atomic.AtomicLong(0)
+        val gate = CountDownLatch(1)
+        val written = Collections.synchronizedList(ArrayList<Pair<Int, ByteArray>>())
+        val t = StreamTransport(BlockingIn(), GatedOut(gate), TransportCaps.USB_AOA, "test", clock = { tick.get() })
+        val latch = CountDownLatch(3)
+        t.start({ _, _ -> }, { c, i -> written += c to i; latch.countDown() }, { })
+        val plug = Wire.cmdInner(Msg.MD_INFO, ByteArray(10))
+        val init = Wire.dataInner(0x00030001, 1, ByteArray(0))          // MEDIA_INIT
+        val video = Wire.dataInner(Msg.VIDEO_DATA, 7, ByteArray(1000))  // видео
+        t.send(Ch.CMD, plug)
+        Thread.sleep(50)
+        t.send(Ch.MEDIA, init)
+        t.send(Ch.VIDEO, video)
+        tick.set(400)
+        gate.countDown()
+        assertTrue(latch.await(5, TimeUnit.SECONDS))
+        assertEquals("устаревшие INIT и видео не выброшены", 3, written.size)
+        t.close()
+    }
+
+    @Test
+    fun streamWritesAudioAndCommandsAheadOfQueuedVideo() {
+        val gate = CountDownLatch(1)
+        val written = Collections.synchronizedList(ArrayList<Pair<Int, ByteArray>>())
+        val t = StreamTransport(BlockingIn(), GatedOut(gate), TransportCaps.USB_AOA, "test", clock = { 0L })
+        val latch = CountDownLatch(5)
+        t.start({ _, _ -> }, { c, i -> written += c to i; latch.countDown() }, { })
+        t.send(Ch.CMD, Wire.cmdInner(Msg.MD_INFO, ByteArray(10)))   // затычка: писатель застревает на её flush
+        Thread.sleep(50)
+        val v1 = Wire.dataInner(Msg.VIDEO_DATA, 1, ByteArray(1000))
+        val v2 = Wire.dataInner(Msg.VIDEO_DATA, 2, ByteArray(1000))
+        val media = Wire.dataInner(0x00030006, 3, ByteArray(1024))
+        val cmd = Wire.cmdInner(Msg.MD_INFO, ByteArray(4))
+        t.send(Ch.VIDEO, v1)
+        t.send(Ch.VIDEO, v2)
+        t.send(Ch.MEDIA, media)
+        t.send(Ch.CMD, cmd)
+        assertEquals("в очереди считаются и видео, и остальное", 4, t.queueSize(Ch.MEDIA))
+        gate.countDown()
+        assertTrue(latch.await(5, TimeUnit.SECONDS))
+        assertEquals(listOf(Ch.CMD, Ch.MEDIA, Ch.CMD, Ch.VIDEO, Ch.VIDEO), written.map { it.first })
+        assertArrayEquals("видео между собой по порядку", v1, written[3].second)
+        assertEquals(0L, t.queuedVideoBytes)
+        t.close()
     }
 }
