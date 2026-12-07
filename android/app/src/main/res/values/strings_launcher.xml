@@ -28,6 +28,14 @@
     <string name="l_alice_route">Route in the navigator</string>
     <string name="l_alice_route_hint">Pick a route and press Go</string>
     <string name="l_alice_close">Close Alice</string>
+    <string name="l_vs_listening">Listening…</string>
+    <string name="l_vs_searching">Searching</string>
+    <string name="l_vs_no_speech">Didn\'t catch that</string>
+    <string name="l_vs_no_speech_hint">Press the mic and say it again</string>
+    <string name="l_vs_unavailable">Voice search unavailable</string>
+    <string name="l_vs_unavailable_hint">No speech recognition on the phone</string>
+    <string name="l_vs_no_mic_hint">Allow Headswap to use the microphone</string>
+    <string name="l_vs_close">Close voice search</string>
     <string name="l_gemini_close">Close Gemini</string>
     <string name="l_nav_failed">The window did not open. Tap to retry.</string>
     <string name="l_nav_restart">Restart navigator</string>

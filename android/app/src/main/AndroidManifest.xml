@@ -74,6 +74,10 @@
         <intent>
             <action android:name="androidx.car.app.CarAppService" />
         </intent>
+        <!-- голосовой поиск в машинном виде навигатора: системное распознавание речи (launcher/VoiceSearch.kt) -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <!-- «Режим» › Android Auto, блок «Приложения для просмотра видео»: статус установки и запуск каталога (Fermata Auto, ParkedTube, AABrowser) -->
         <package android:name="me.aap.fermata.auto.dear.google.why" />
         <package android:name="dev.codex.aaparkedyoutube" />

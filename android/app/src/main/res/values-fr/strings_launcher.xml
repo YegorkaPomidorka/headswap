@@ -28,6 +28,14 @@
     <string name="l_alice_route">Itinéraire dans le navigateur GPS</string>
     <string name="l_alice_route_hint">Choisissez un itinéraire et appuyez sur Go</string>
     <string name="l_alice_close">Fermer Alice</string>
+    <string name="l_vs_listening">J\'écoute…</string>
+    <string name="l_vs_searching">Recherche</string>
+    <string name="l_vs_no_speech">Je n\'ai pas compris</string>
+    <string name="l_vs_no_speech_hint">Appuyez sur le micro et répétez</string>
+    <string name="l_vs_unavailable">Recherche vocale indisponible</string>
+    <string name="l_vs_unavailable_hint">Pas de reconnaissance vocale sur le téléphone</string>
+    <string name="l_vs_no_mic_hint">Autorisez Headswap à utiliser le micro</string>
+    <string name="l_vs_close">Fermer la recherche vocale</string>
     <string name="l_gemini_close">Fermer Gemini</string>
     <string name="l_nav_failed">La fenêtre ne s\'est pas ouverte. Appuyez pour réessayer.</string>
     <string name="l_nav_restart">Redémarrer le navigateur GPS</string>

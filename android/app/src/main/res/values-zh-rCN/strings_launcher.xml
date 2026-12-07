@@ -28,6 +28,14 @@
     <string name="l_alice_route">在导航中查看路线</string>
     <string name="l_alice_route_hint">选择路线，然后点按“出发”</string>
     <string name="l_alice_close">关闭 Alice</string>
+    <string name="l_vs_listening">正在聆听…</string>
+    <string name="l_vs_searching">正在搜索</string>
+    <string name="l_vs_no_speech">没听清</string>
+    <string name="l_vs_no_speech_hint">按下麦克风再说一次</string>
+    <string name="l_vs_unavailable">语音搜索不可用</string>
+    <string name="l_vs_unavailable_hint">手机上没有语音识别</string>
+    <string name="l_vs_no_mic_hint">请允许 Headswap 使用麦克风</string>
+    <string name="l_vs_close">关闭语音搜索</string>
     <string name="l_gemini_close">关闭 Gemini</string>
     <string name="l_nav_failed">窗口未能打开。点按重试。</string>
     <string name="l_nav_restart">重启导航</string>
