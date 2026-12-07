@@ -1381,6 +1381,8 @@ class BridgeService : Service() {
             else if (aaPrefs.metaNavi) AppLog.i("SHADOWNAV не стартую: у навигатора выключены подсказки на приборке", false)
             core.mediaChunkProvider = { aaPrefs.mediaChunk }   // в DESKTOP тоже: иначе настройки пакета/частоты музыки не действуют
             core.musicRateProvider = { aaPrefs.musicRate }
+            core.videoDelayMsProvider = { aaPrefs.videoDelayMs }
+            core.videoPlayingProvider = { com.yegorkapomidorka.headswap.dex.DesktopMediaMeta.videoPlaying }
             core.voiceChunkProvider = { aaPrefs.voiceChunk }
             core.ttsPrerollProvider = { aaPrefs.ttsPreroll }
             core.navChannelProvider = { aaPrefs.navChannel }   // h1318: голос навигатора лаунчера (nav-микс) -> VR/TTS

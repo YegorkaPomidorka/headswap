@@ -65,7 +65,7 @@ interface CarTransport {
     /** Принято байт от ГУ (все каналы). */
     val rxBytes: Long
 
-    /** Сообщений в очереди, где стоит канал chan (у потока одна общая очередь на все каналы). */
+    /** Сообщений в очереди, где стоит канал chan (у потока считаются обе очереди: видео и остальное). */
     fun queueSize(chan: Int): Int
 
     /**
@@ -73,6 +73,9 @@ interface CarTransport {
      * Видео-счётчики не трогает (звук туда не входит). По умолчанию ничего не чистит.
      */
     fun dropQueued(chan: Int, pred: (ByteArray) -> Boolean): Int = 0
+
+    /** Транспорт сам выбрасывает залежавшийся MEDIA_DATA при записи: счётный лимит очереди музыке тогда не нужен. */
+    val dropsStaleMedia: Boolean get() = false
 
     val queuedVideoBytes: Long
     val queuedVideoFrames: Int

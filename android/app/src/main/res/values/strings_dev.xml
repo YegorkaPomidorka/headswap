@@ -22,6 +22,10 @@
 
     <string name="dev_section_music_chunk">Music packet size (experimental)</string>
     <string name="dev_music_chunk_note">Smaller means a smaller buffer on the head unit but more packets over USB. If the sound stutters, switch back to “As Android Auto sends it”</string>
+    <string name="dev_section_video_hold">Video delay while a video plays (experimental)</string>
+    <string name="dev_video_hold_note">The head unit plays sound about a second late. While an app on the screen is playing, the picture is held back by this much. Touch the screen and it jumps back to live</string>
+    <string name="dev_video_hold_off">Off</string>
+    <string name="dev_video_hold_ms">%1$d ms</string>
     <string name="dev_section_voice_chunk">Voice packet size (experimental)</string>
     <string name="dev_voice_chunk_note">Assistant replies and navigation prompts. Auto: 1024 B on VW CNS2 Delphi, otherwise as AA sends it</string>
     <string name="dev_section_tts_preroll">Silence before prompt (experimental)</string>
