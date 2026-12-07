@@ -27,10 +27,13 @@ object VoiceHold {
     /**
      * Когда снимать VR=1 с ГУ. [shortHold] - Honda 20772104 со звуком по BT: пока VR=1, ГУ глушит BT, а Алиса говорит
      * по нему же, поэтому VR=0 сразу, как Алиса начала; музыку, которую ГУ включит по VR=0, держит [MusicGuard].
-     * Иначе как [release].
+     * Иначе как до h1292 - через [LEGACY_VR_MS].
      */
     fun releaseVr(elapsedMs: Long, active: Boolean, quietMs: Long, shortHold: Boolean): Boolean =
-        (shortHold && (active || elapsedMs >= SHORT_VR_MS)) || release(elapsedMs, active, quietMs)
+        if (shortHold) active || elapsedMs >= SHORT_VR_MS || release(elapsedMs, active, quietMs) else elapsedMs >= LEGACY_VR_MS
+
+    /** Остальные ГУ и телефоны: значок голоса на 10 с, как до h1292. */
+    const val LEGACY_VR_MS = 10_000L
 
     /**
      * Honda со звуком по BT: VR=1 только чтобы ГУ не показало тост, VR=0 почти сразу. ГУ на VR=0 даёт AVRCP play через

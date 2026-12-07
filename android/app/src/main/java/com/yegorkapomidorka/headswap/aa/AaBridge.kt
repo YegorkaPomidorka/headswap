@@ -2126,8 +2126,6 @@ class AaBridgeCore(
     /** Civic 2021 (h629) со звуком по BT: музыку играет BT-источник ГУ, CarLife-музыку ему не заявляем. */
     internal val hondaBtMusic get() = huHonda20772104 && !audioViaUsb
 
-    /** Honda со звуком по BT (Civic h1292, Vezel): пока держим VR=1, ГУ глушит BT - и речь Алисы тоже, VR снимаем на её старте. */
-    internal val hondaBtVoice get() = (huHonda20772104 || huHondaVezel) && !audioViaUsb
 
     private fun musicStatus(status: Int) {
         link.sendModuleStatus(CarlifeAudio.MODULE_MUSIC, status)

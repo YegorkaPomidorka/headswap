@@ -173,14 +173,15 @@ object LauncherActions {
      * посреди перехода MIUI оставлял на телефоне призрак окна, глотавший жесты (стенд 07.11).
      */
     private fun voiceOnly() {
+        // Honda 20772104 со звуком по BT и realme RMX3921 (h1292); остальным - как раньше
+        val short = com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceShortHold?.invoke() == true
         // Алиса на этом телефоне стартует 5-12 с, водитель жмёт снова, и перезапуск сбивает ей старт (h1292)
-        if (model.assistantOpen && model.assistantHidden && VoiceHold.ignoreRepeat(android.os.SystemClock.uptimeMillis() - voiceHold.since,
+        if (short && model.assistantOpen && model.assistantHidden && VoiceHold.ignoreRepeat(android.os.SystemClock.uptimeMillis() - voiceHold.since,
                 voiceHold.active || AliceVoice.phase != AliceVoice.Phase.HIDDEN)) {
             AppLog.i("ASSIST скрытая Алиса: повторное нажатие до старта — игнор", false)
             return
         }
-        // Honda 20772104 со звуком по BT: запомнить, играла ли музыка, до VR=1 из openAssistant
-        val short = com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceShortHold?.invoke() == true
+        // запомнить, играла ли музыка, до VR=1 из openAssistant
         if (short) MusicGuard.begin(model.context, GUARD_SKIP)
         voiceHold.short = short
         // разговор по фокусу Алисы из дампа звука (h1292 test4); не short - плашка и всё остальное как раньше
@@ -258,7 +259,7 @@ object LauncherActions {
             if (!vrOff && VoiceHold.releaseVr(now - since, active, quiet, short)) {
                 vrOff = true
                 vrOffAt = now
-                AppLog.i("ASSIST значок голоса ГУ снят через ${now - since} мс (Алиса ${if (active) (if (short) "начала" else "затихла") else "не начала"})", false)
+                AppLog.i("ASSIST значок голоса ГУ снят через ${now - since} мс (${if (short) (if (active) "Алиса начала" else "Алиса не начала") else "по таймеру"})", false)
                 com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceStatus?.invoke(false)
             }
             if (short) {

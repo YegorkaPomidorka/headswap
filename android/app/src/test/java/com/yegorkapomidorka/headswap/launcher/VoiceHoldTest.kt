@@ -37,9 +37,9 @@ class VoiceHoldTest {
         assertTrue(VoiceHold.releaseVr(VoiceHold.NO_START_MS, active = false, quietMs = VoiceHold.NO_START_MS, shortHold = true))
     }
 
-    @Test fun regular_hu_keeps_vr_while_alice_talks() {
+    @Test fun regular_hu_drops_vr_after_10_s_as_before() {
         assertFalse(VoiceHold.releaseVr(6_000, active = true, quietMs = 0, shortHold = false))
-        assertTrue(VoiceHold.releaseVr(20_000, active = true, quietMs = VoiceHold.QUIET_MS, shortHold = false))
+        assertTrue(VoiceHold.releaseVr(VoiceHold.LEGACY_VR_MS, active = true, quietMs = 0, shortHold = false))
     }
 
     @Test fun early_repeat_press_is_ignored_until_alice_starts_or_timeout() {
