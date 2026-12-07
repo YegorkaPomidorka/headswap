@@ -31,6 +31,8 @@
     <string name="dev_touch_decimation_note">每两次 MOVE 事件丢弃一次：车机每秒最多发送约 70 个事件，而视频最高 30 帧/秒。手指抬起前的最后一个点不会丢失。</string>
     <string name="dev_section_dup_down">车机重复触摸</string>
     <string name="dev_dup_down_note">部分车机（本田）会把每次触摸发送两遍：桌面按钮被触发两次，设置刚打开就关闭。该过滤器会丢弃同一位置、中间没有 UP 的第二个 DOWN。</string>
+    <string name="dev_section_pause_heartbeat">视频暂停时的心跳</string>
+    <string name="dev_pause_heartbeat_note">从 Headswap 画面切换到车机其他画面时，视频会暂停。部分车机（VW、Skoda CNS3）若没有频繁的心跳，会在 5–9 秒后断开 USB。自动模式会为已知车机开启心跳。下次暂停时生效。</string>
 
 
     <string name="dev_section_video">视频（重新连接后生效）</string>

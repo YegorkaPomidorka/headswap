@@ -177,7 +177,7 @@ object IdrSplice {
         return Result(SpsCrop.addEmulationPrevention(w.toByteArray()), i16, mw * sps.hMbs - i16)
     }
 
-    private fun skipScalingList(r: Bits, size: Int) {
+    internal fun skipScalingList(r: Bits, size: Int) {
         var last = 8
         var next = 8
         for (j in 0 until size) {
@@ -280,13 +280,18 @@ object IdrSplice {
             pos += n
         }
 
+        fun bitAt(p: Int): Int = (d[p ushr 3].toInt() ushr (7 - (p and 7))) and 1
+
         fun u(n: Int): Int {
             var v = 0
-            repeat(n) {
-                v = (v shl 1) or ((d[pos ushr 3].toInt() ushr (7 - (pos and 7))) and 1)
-                pos++
-            }
+            repeat(n) { v = (v shl 1) or bitAt(pos++) }
             return v
+        }
+
+        /** Позиция последней единицы (rbsp_stop_one_bit). */
+        fun lastOneBit(): Int? {
+            for (p in d.size * 8 - 1 downTo 0) if (bitAt(p) == 1) return p
+            return null
         }
 
         fun ue(): Int {

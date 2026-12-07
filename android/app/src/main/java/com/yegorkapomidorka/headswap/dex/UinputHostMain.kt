@@ -1,8 +1,6 @@
 package com.yegorkapomidorka.headswap.dex
 
-import android.content.AttributionSource
 import android.os.Build
-import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
@@ -24,9 +22,8 @@ import kotlin.system.exitProcess
  */
 @Keep
 class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
-    private val user = Process.myUid() / 100000
     private val notes = ArrayList<String>()
-    private var appUid = -1
+    private val link = ShellHostLink(args, "headswap-uinput", ::note)
     private val devices = HashMap<Int, Dev>()
     @Volatile private var lastError = ""
 
@@ -40,7 +37,10 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
         note("sdk=${Build.VERSION.SDK_INT} uid=${Process.myUid()} pid=${Process.myPid()} uinput=${File(DEV_UINPUT).let { "${it.exists()}/${it.canWrite()}" }}")
         runCatching { deviceClass; note("Device: ${constructor.parameterTypes.size} параметров") }
             .onFailure { note("Device из uinput.jar недоступен: ${it.describe()}") }
-        if (!deliver()) exitProcess(2)
+        val delivered = link.deliver(UinputTouch.METHOD, binder, notes.joinToString("; ")) {
+            synchronized(this) { devices.keys.toList().forEach(::closeDevice) }
+        }
+        if (!delivered) exitProcess(2)
         Looper.loop()
     }
 
@@ -123,7 +123,7 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
 
     private val inputManager by lazy {
         Class.forName("android.hardware.input.IInputManager\$Stub").getMethod("asInterface", IBinder::class.java)
-            .invoke(null, service("input"))!!
+            .invoke(null, shellService("input"))!!
     }
 
     private fun associate(port: String, unique: String) {
@@ -155,7 +155,7 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
     }
 
     private val binder = object : IUinputHost.Stub() {
-        private fun requireApp() { if (getCallingUid() != appUid) throw SecurityException("Только HeadSwap") }
+        private fun requireApp() { if (getCallingUid() != link.appUid) throw SecurityException("Только HeadSwap") }
 
         override fun status(): String { requireApp(); return synchronized(this@UinputHostMain) { notes.joinToString("; ") } }
         override fun lastError(): String { requireApp(); return lastError }
@@ -170,7 +170,7 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
         }
 
         override fun events(displayId: Int, triplets: IntArray) {
-            if (getCallingUid() != appUid || triplets.size % 3 != 0 || triplets.size > 3 * 64) return
+            if (getCallingUid() != link.appUid || triplets.size % 3 != 0 || triplets.size > 3 * 64) return
             val dev = synchronized(this@UinputHostMain) { devices[displayId] } ?: return
             runCatching { inject(dev.device, triplets) }.onFailure { lastError = it.describe() }
         }
@@ -186,70 +186,7 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
         }
     }
 
-    // --- передача binder приложению: как в VdmHostMain (getContentProviderExternal -> call -> remove) ---
-
-    private fun deliver(): Boolean {
-        if (!appAlive()) { note("процесс приложения ${args.appPid} уже завершён"); return false }
-        return try {
-            val reply = providerCall(UinputTouch.METHOD, Bundle().apply {
-                putBinder(VdmDesktop.EXTRA_HOST, binder)
-                putString(VdmDesktop.EXTRA_STATUS, notes.joinToString("; "))
-            })
-            val client = reply?.getBinder(VdmDesktop.EXTRA_CLIENT)
-            if (reply?.getBoolean(VdmDesktop.EXTRA_ACCEPTED) != true || client == null) { note("приложение отказало"); return false }
-            client.linkToDeath({
-                note("приложение завершилось, выхожу")
-                synchronized(this) { devices.keys.toList().forEach(::closeDevice) }
-                exitProcess(0)
-            }, 0)
-            note("binder отдан приложению uid=$appUid")
-            true
-        } catch (e: Throwable) {
-            note("передача не удалась: ${e.describe()}")
-            false
-        }
-    }
-
-    private fun providerCall(method: String, extras: Bundle): Bundle? {
-        check(appAlive()) { "процесс приложения ${args.appPid} завершён" }
-        val authority = args.packageName + ".vdmhost"
-        val am = Class.forName("android.app.IActivityManager\$Stub").getMethod("asInterface", IBinder::class.java)
-            .invoke(null, service("activity"))!!
-        try {
-            val holder = am.javaClass.getMethod("getContentProviderExternal", String::class.java, Int::class.javaPrimitiveType,
-                IBinder::class.java, String::class.java).invoke(am, authority, user, null, "headswap-uinput")
-                ?: error("провайдер $authority не найден")
-            val info = holder.javaClass.getField("info").get(holder) as android.content.pm.ProviderInfo
-            check(info.packageName == args.packageName) { "провайдер чужого пакета ${info.packageName}" }
-            appUid = info.applicationInfo.uid
-            val provider = checkNotNull(holder.javaClass.getField("provider").get(holder)) { "провайдер не ответил" }
-            val call = Class.forName("android.content.IContentProvider").getMethod("call", AttributionSource::class.java,
-                String::class.java, String::class.java, String::class.java, Bundle::class.java)
-            return call.invoke(provider, AttributionSource.Builder(Process.myUid()).setPackageName(SHELL_PACKAGE).build(),
-                authority, method, null, extras) as Bundle?
-        } finally {
-            runCatching {
-                am.javaClass.getMethod("removeContentProviderExternalAsUser", String::class.java, IBinder::class.java,
-                    Int::class.javaPrimitiveType).invoke(am, authority, null, user)
-            }
-        }
-    }
-
-    private fun appAlive(): Boolean = runCatching {
-        File("/proc/${args.appPid}/cmdline").readBytes().takeWhile { it != 0.toByte() }.toByteArray()
-            .toString(Charsets.UTF_8) == args.packageName
-    }.getOrDefault(false)
-
-    private fun service(name: String): IBinder = checkNotNull(Class.forName("android.os.ServiceManager")
-        .getMethod("getService", String::class.java).invoke(null, name) as IBinder?) { "нет сервиса $name" }
-
-    private fun Throwable.describe(): String {
-        val cause = (this as? java.lang.reflect.InvocationTargetException)?.targetException ?: this
-        return "${cause.javaClass.simpleName}: ${cause.message}".take(300)
-    }
-
     companion object {
-        private const val SHELL_PACKAGE = "com.android.shell"
         private const val DEV_UINPUT = "/dev/uinput"
         /** pid.codes: открытый vendor id, IDC-файла с таким именем в системе нет. */
         private const val VID = 0x1209
@@ -280,7 +217,7 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
 
         /** Проверка из adb shell без приложения: тачскрин на дисплей, описание, тап в центр, закрытие. */
         private fun selftest(displayId: Int) {
-            val host = UinputHostMain(VdmHostPolicy.Args.parse(arrayOf("--package", "com.android.shell", "--pid", "2")))
+            val host = UinputHostMain(VdmHostPolicy.Args.parse(arrayOf("--package", ShellHostLink.SHELL_PACKAGE, "--pid", "2")))
             try {
                 if (Looper.getMainLooper() == null) @Suppress("DEPRECATION") Looper.prepareMainLooper()
                 host.openDevice(displayId, 1280, 640)
@@ -294,7 +231,7 @@ class UinputHostMain private constructor(private val args: VdmHostPolicy.Args) {
                 host.closeDevice(displayId)
                 println("UINPUTHOST selftest: ок")
             } catch (e: Throwable) {
-                println("UINPUTHOST selftest ошибка: ${host.run { e.describe() }}")
+                println("UINPUTHOST selftest ошибка: ${e.describe()}")
             }
             exitProcess(0)
         }

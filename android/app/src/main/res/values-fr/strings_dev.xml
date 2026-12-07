@@ -31,6 +31,8 @@
     <string name="dev_touch_decimation_note">Ignorer un MOVE sur deux : l\'autoradio envoie jusqu\'à ~70 événements par seconde, la vidéo tourne à 30 ips au maximum. Le dernier point avant que le doigt se lève n\'est jamais perdu.</string>
     <string name="dev_section_dup_down">Double appui sur l\'autoradio</string>
     <string name="dev_dup_down_note">Certains autoradios (Honda) envoient chaque appui deux fois : les boutons du lanceur se déclenchent deux fois, les Réglages s\'ouvrent et se ferment aussitôt. Le filtre ignore le second DOWN au même point sans UP.</string>
+    <string name="dev_section_pause_heartbeat">Heartbeat en pause vidéo</string>
+    <string name="dev_pause_heartbeat_note">Quand vous quittez l\'écran Headswap pour un autre écran de l\'autoradio, la vidéo est mise en pause. Certains autoradios (VW, Skoda CNS3) coupent l\'USB après 5–9 s sans heartbeat fréquent. Auto l\'active pour les autoradios connus. S\'applique à la prochaine pause.</string>
 
 
     <string name="dev_section_video">Vidéo (appliqué à la reconnexion)</string>

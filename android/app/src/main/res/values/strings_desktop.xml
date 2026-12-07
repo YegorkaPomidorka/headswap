@@ -15,6 +15,7 @@
     <string name="desk_ph_ready">Desktop %1$d×%2$d is ready, waiting for video…</string>
     <string name="desk_ph_wait_usb">Waiting for USB CarLife to reconnect…</string>
     <string name="desk_ph_stopped">Desktop stopped</string>
+    <string name="desk_ph_recovering">Restoring the desktop…</string>
     <string name="aa_ph_connecting">Connecting Android Auto…</string>
     <string name="aa_ph_start_server">Start the head unit server in Android Auto</string>
     <string name="aa_ph_wait_frame">Android Auto: waiting for a frame…</string>

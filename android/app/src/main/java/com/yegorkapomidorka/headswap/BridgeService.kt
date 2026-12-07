@@ -46,7 +46,6 @@ import com.yegorkapomidorka.headswap.aa.RefDecoder
 import com.yegorkapomidorka.headswap.aa.VideoGeometry
 import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DelegatedDexConnector
-import com.yegorkapomidorka.headswap.dex.DesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioCapture
 import com.yegorkapomidorka.headswap.dex.DesktopAudioState
 import com.yegorkapomidorka.headswap.dex.DesktopFailure
@@ -119,7 +118,8 @@ class BridgeService : Service() {
     private var lastSessionWasUsb = false
     private var physicalUsbDetached = false
     private val desktopRecovery = DesktopRecoveryPolicy()
-    private data class Recovery(val attempt: DesktopRecoveryPolicy.Attempt, val session: CarLifeSession, val owner: BridgeHost)
+    private data class Recovery(val attempt: DesktopRecoveryPolicy.Attempt, val session: CarLifeSession, val owner: BridgeHost,
+        val reason: DesktopFailure)
     private var pendingDesktopRecovery: Recovery? = null
 
     /** debug tcp6: слушатель ждёт 6/6 (нить debug-tcp6); Стоп его отменяет. */
@@ -964,20 +964,24 @@ class BridgeService : Service() {
         }
         WLog.ev(WLog.LINK, "usb-to-air")
         AppLog.i("сервис: кабель отключён, машина рядом по Bluetooth - жду её по воздуху")
-        val open = PendingIntent.getActivity(
-            this, 5, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = Notification.Builder(this, CHANNEL)
+        hintNotif(USB_TO_AIR_NOTIF_ID, 5, Intent(this, MainActivity::class.java), R.string.wl_usb_to_air_title, R.string.wl_usb_to_air_text, timeoutMs = USB_TO_AIR_NOTIF_MS)
+        onCarAuto()
+    }
+
+    /** Подсказка в шторке: нажатие открывает [intent]; [request] - код PendingIntent, у каждой подсказки свой. */
+    private fun hintNotif(id: Int, request: Int, intent: Intent, title: Int, text: Int, big: Boolean = false, timeoutMs: Long = 0) {
+        val open = PendingIntent.getActivity(this, request, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val body = getString(text)
+        val b = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_headswap)
-            .setContentTitle(getString(R.string.wl_usb_to_air_title))
-            .setContentText(getString(R.string.wl_usb_to_air_text))
+            .setContentTitle(getString(title))
+            .setContentText(body)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .setTimeoutAfter(USB_TO_AIR_NOTIF_MS)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(USB_TO_AIR_NOTIF_ID, n)
-        onCarAuto()
+        if (big) b.setStyle(Notification.BigTextStyle().bigText(body))
+        if (timeoutMs > 0) b.setTimeoutAfter(timeoutMs)
+        getSystemService(NotificationManager::class.java).notify(id, b.build())
     }
 
     /** Снять обе подсказки ожидания (про Wi-Fi и про Bluetooth) и их таймеры. */
@@ -1012,19 +1016,7 @@ class BridgeService : Service() {
         if (!wifiBMode || stopRequested || session != null) return
         wifiOffShown = true
         CarLifeState.wireless = getString(R.string.wl_state_wifi_off)
-        val open = PendingIntent.getActivity(
-            this, 4, Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_headswap)
-            .setContentTitle(getString(R.string.wl_wifi_off_title))
-            .setContentText(getString(R.string.wl_wifi_off_text))
-            .setStyle(Notification.BigTextStyle().bigText(getString(R.string.wl_wifi_off_text)))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(WIFI_OFF_NOTIF_ID, n)
+        hintNotif(WIFI_OFF_NOTIF_ID, 4, Intent(Settings.Panel.ACTION_WIFI), R.string.wl_wifi_off_title, R.string.wl_wifi_off_text, big = true)
         WLog.ev(WLog.TRIGGER, "wifi-off-hint")
     }
 
@@ -1035,18 +1027,7 @@ class BridgeService : Service() {
         // сеть машины запрашивается или уже получена: человеку подключать Wi-Fi не нужно, подсказка придёт по onUnavailable
         if (carNetBusy) return
         hintShown = true
-        val open = PendingIntent.getActivity(
-            this, 2, Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_headswap)
-            .setContentTitle(getString(R.string.wl_hint_title))
-            .setContentText(getString(R.string.wl_hint_text))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(HINT_NOTIF_ID, n)
+        hintNotif(HINT_NOTIF_ID, 2, Intent(Settings.Panel.ACTION_WIFI), R.string.wl_hint_title, R.string.wl_hint_text)
         WLog.ev(WLog.TRIGGER, "wifi-hint")
     }
 
@@ -1072,18 +1053,7 @@ class BridgeService : Service() {
     /** Нажатие открывает настройки Bluetooth. */
     private fun showBtHint(carBt: Boolean, mode: CarConnMode) {
         btHintShown = true
-        val open = PendingIntent.getActivity(
-            this, 3, Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_headswap)
-            .setContentTitle(getString(R.string.wl_bt_hint_title))
-            .setContentText(getString(R.string.wl_bt_hint_text))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(BT_HINT_NOTIF_ID, n)
+        hintNotif(BT_HINT_NOTIF_ID, 3, Intent(Settings.ACTION_BLUETOOTH_SETTINGS), R.string.wl_bt_hint_title, R.string.wl_bt_hint_text)
         CarLifeState.btProbe = "машина подключена по Bluetooth, но carlife не открыла: переподключите Bluetooth"
         WLog.ev(WLog.TRIGGER, "bt-hint", "carBt" to carBt, "mode" to mode.name)
     }
@@ -1288,25 +1258,13 @@ class BridgeService : Service() {
      * (foreground-уведомление уйдёт вместе с сервисом). true = старт отменён.
      */
     private fun desktopNotActivated(transport: CarTransport): Boolean {
-        if (DesktopAccess.isReady(this)) return false
+        if (DelegatedDesktopAccess.isReady(this)) return false
         val msg = getString(R.string.desk_not_activated)
         AppLog.i("DESKTOP: сессия не стартует, доступ не активирован (${DelegatedDesktopAccess.status(this)}): $msg")
         DexState.error = msg
         CarLifeState.status = msg
         transport.close()
-        val open = PendingIntent.getActivity(
-            this, 6, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_headswap)
-            .setContentTitle(getString(R.string.desk_notif_title))
-            .setContentText(msg)
-            .setStyle(Notification.BigTextStyle().bigText(msg))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(DESKTOP_NOT_ACTIVATED_NOTIF_ID, n)
+        hintNotif(DESKTOP_NOT_ACTIVATED_NOTIF_ID, 6, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), R.string.desk_notif_title, R.string.desk_not_activated, big = true)
         failStart()
         return true
     }
@@ -1428,6 +1386,8 @@ class BridgeService : Service() {
             core.navChannelProvider = { aaPrefs.navChannel }   // h1318: голос навигатора лаунчера (nav-микс) -> VR/TTS
             core.touchDecimationProvider = { aaPrefs.touchDecimation }
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
+            core.pauseHeartbeatProvider = { aaPrefs.pauseHeartbeat }
+            EqLive.settings = aaPrefs.eq   // иначе в свежем процессе EQ плоский, пока не тронешь ползунок (Тимур, CN7, 01.12)
             core.transcodeEnabled = true
             core.refDecoderFactory = { sink -> RefDecoder(sink) { AppLog.i(it, false) } }
             core.videoMode = mode
@@ -1467,13 +1427,25 @@ class BridgeService : Service() {
     /** Всё состояние восстановления принадлежит сервису, а не Activity. */
     private fun canRecoverDesktop(current: CarLifeSession): Boolean = runCatching {
         alive && !stopRequested && session === current &&
-            current.transportKind == TransportCaps.USB_AOA.kind && DesktopAccess.isReady(this) &&
+            current.transportKind == TransportCaps.USB_AOA.kind && DelegatedDesktopAccess.isReady(this) &&
             getSystemService(PowerManager::class.java).isInteractive &&
             !getSystemService(KeyguardManager::class.java).isDeviceLocked &&
             getSystemService(UsbManager::class.java).let { usb ->
                 usb.accessoryList.orEmpty().any { usb.hasPermission(it) }
             }
     }.getOrDefault(false)
+
+    /**
+     * h1598: VDM-хост умер вместе с adbd и уже перезапускается. Его дисплей не зависит от экрана телефона и USB,
+     * поэтому без проверок экрана, блокировки и аксессуара - иначе на vivo по Wi-Fi стол не вернётся никогда.
+     */
+    private fun canRecoverDesktop(current: CarLifeSession, reason: DesktopFailure): Boolean = when (reason) {
+        DesktopFailure.HELPER_UNAVAILABLE -> canRecoverDesktop(current)
+        DesktopFailure.VDM_HOST_RESTARTING -> runCatching {
+            alive && !stopRequested && session === current && DelegatedDesktopAccess.isReady(this)
+        }.getOrDefault(false)
+        DesktopFailure.OTHER -> false
+    }
 
     private fun onDesktopSourceFailed(owner: BridgeHost, reason: DesktopFailure) {
         if (host !== owner) {
@@ -1482,9 +1454,10 @@ class BridgeService : Service() {
             return
         }
         val current = session
-        val attempt = desktopRecovery.begin(reason == DesktopFailure.HELPER_UNAVAILABLE && current != null && canRecoverDesktop(current))
+        val attempt = desktopRecovery.begin(current != null && canRecoverDesktop(current, reason),
+            renew = reason == DesktopFailure.VDM_HOST_RESTARTING)
         if (attempt != null && current != null) {
-            pendingDesktopRecovery = Recovery(attempt, current, owner)
+            pendingDesktopRecovery = Recovery(attempt, current, owner, reason)
             AppLog.i("DESKTOP recovery planned attempt=${attempt.number}/2; server ready, keep CarLife transport", false)
         }
         // TerminalSource не даёт переиспользовать хост в grace ещё до этого колбэка
@@ -1520,7 +1493,7 @@ class BridgeService : Service() {
         pendingDesktopRecovery = null
         if (host != null || session !== recovery.session || !recovery.owner.isTornDown) return false
         // после паузы проверяем заново: Стоп, отключение, отозванный доступ, смерть сервера или блокировка отменяют восстановление
-        if (!canRecoverDesktop(recovery.session)) {
+        if (!canRecoverDesktop(recovery.session, recovery.reason)) {
             DexState.error = getString(R.string.desk_recovery_stopped)
             AppLog.i("DESKTOP recovery cancelled: current session/access no longer eligible", false)
             return false
@@ -1595,6 +1568,7 @@ class BridgeService : Service() {
             core.navChannelProvider = { aaPrefs.navChannel }
             core.touchDecimationProvider = { aaPrefs.touchDecimation }
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
+            core.pauseHeartbeatProvider = { aaPrefs.pauseHeartbeat }
             core.phoneMic = PhoneMicCapture(applicationContext)
             core.usbAudioEnabled = aaPrefs.usbAudio
             EqLive.settings = aaPrefs.eq

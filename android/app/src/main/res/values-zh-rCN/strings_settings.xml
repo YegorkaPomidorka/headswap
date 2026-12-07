@@ -45,8 +45,6 @@
     <string name="set_direct_desc">Android Auto 的视频原样传给车机。宽屏画面由车机自行裁切。</string>
     <string name="set_direct_plus">+ 延迟更低，发热和耗电更少</string>
     <string name="set_direct_minus">− 无法调整帧率</string>
-    <string name="set_direct_desktop_desc">在“自带桌面”模式下，手机只捕获并编码一次桌面；这不是 Android Auto 转码。</string>
-    <string name="set_desktop_single_encode_title">单次屏幕编码</string>
     <string name="set_desktop_fps_title">桌面帧率</string>
     <string name="set_desktop_fps_note">下次连接时生效。“自动”会选择 30 fps，除非车机要求更低。</string>
 
@@ -196,6 +194,10 @@
     <string name="dup_down_auto">自动（150 毫秒内重复）</string>
     <string name="dup_down_on">始终过滤</string>
     <string name="dup_down_off">不过滤</string>
+    <!-- 视频暂停时的心跳（PauseHeartbeat） -->
+    <string name="pause_heartbeat_auto">自动（按车机）</string>
+    <string name="pause_heartbeat_on">始终</string>
+    <string name="pause_heartbeat_off">关闭</string>
 
     <!-- 帧率（FpsSetting） -->
     <string name="fps_auto_title">自动</string>
@@ -278,7 +280,6 @@
     <string name="wl_btn_stop">停止</string>
 
     <!-- 我的车（CarPreset） -->
-    <string name="car_title">我的车</string>
     <string name="car_other_title">列表中没有我的车</string>
     <string name="car_citroen_c5_x">雪铁龙 C5 X</string>
     <string name="car_dongfeng_df6_2023">东风 DF6 2023款</string>
@@ -350,7 +351,6 @@
     <string name="set_video_range_limited">有限（16–235）</string>
     <string name="set_video_range_full">全范围（0–255）</string>
     <string name="set_video_range_note">“自动”对本田 CR-V 2026 / CR-V 2026 混动预设使用有限范围（16–235），其他车型沿用原视频流；手动选择对所有车型生效。下次连接时生效。</string>
-    <string name="box_stop">停止盒子</string>
     <string name="box_connecting">盒子：握手中…</string>
     <string name="box_connected">盒子已连接（%1$s）</string>
     <string name="box_failed">盒子失败：%1$s</string>

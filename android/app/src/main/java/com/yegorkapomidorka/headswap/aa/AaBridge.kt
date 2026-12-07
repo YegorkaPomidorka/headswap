@@ -145,12 +145,9 @@ class AaBridgeCore(
         private set
     var sent = 0L
         private set
-    var idrSent = 0L
-        private set
     var keyframeRequests = 0
         private set
     private var dropLogged = 0L
-    private var touchDown = false
 
     // --- видео: перекодирование (по умолчанию в приложении) или passthrough ---
     /** Режим видео моста: true = AA -> декодер -> энкодер (кадры повторяются на статике), false = H.264 как есть. */
@@ -513,6 +510,10 @@ class AaBridgeCore(
     /** Режим фильтра повторного DOWN без UP ([DupDownFilter]), читается на каждое касание. */
     @Volatile var dupDownFilterProvider: () -> DupDownFilter = { DupDownFilter.DEFAULT }
     fun dupDownFilter() = dupDownFilterProvider()
+
+    /** Режим heartbeat на паузе видео ([PauseHeartbeat]), читается на каждом тике паузы. */
+    @Volatile var pauseHeartbeatProvider: () -> PauseHeartbeat = { PauseHeartbeat.DEFAULT }
+    fun pauseHeartbeat() = pauseHeartbeatProvider()
     private val mediaReleaseTimer = AudioTimer()
     private val voiceExitTimer = AudioTimer()
     private var carlifePaused = false          // VIDEO_ENCODER_PAUSE после последнего START
@@ -558,8 +559,6 @@ class AaBridgeCore(
         navRearm = { rearmNavi() },
         emptyRoadText = { huHonda },
     )
-
-    val metaRelay: MetaRelay get() = meta
 
     /** Звук идёт по USB: включён в UI и ГУ не просит Bluetooth. Читает AapOptions.sdProvider (какие синки объявлять). */
     val audioViaUsb: Boolean get() = usbAudioEnabled && !btAudio
@@ -1185,7 +1184,7 @@ class AaBridgeCore(
             log("BRIDGE ГУ Bon-Auto 20362105: потолок битрейта ${BONAUTO_20362105_CEILING_BPS / 1000} кбит/с (h1111)", true)
         }
         if (channel == VW_20082120_CHANNEL || channel == VW_CNS3_20082122_CHANNEL || channel == VW_CNS3_20082134_CHANNEL ||
-            channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huVw20082120 = true
+            channel == VW_CNS3_20082141_CHANNEL || channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huVw20082120 = true
         if (channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huIdleVideoHeartbeat = true
         if (channel == VW_CNS3_20082122_CHANNEL && !huVwCns3_20082122) {
             huVwCns3_20082122 = true
@@ -1274,8 +1273,6 @@ class AaBridgeCore(
     }
 
     private val touchLock = Any()
-    private var lastDownMs = NEVER          // под touchLock: время последнего DOWN, для дубля Vezel
-    private var dupDowns = 0
 
     /** Активные пальцы в порядке индекса MotionEvent ГУ: x,y TOUCH_ACTION - индекс 0, pointerx/pointery - индекс 1. */
     private val fingers = ArrayList<Finger>(2)
@@ -1417,15 +1414,7 @@ class AaBridgeCore(
                 fingers.clear()
             }
             AapMessages.TOUCH_DOWN -> {
-                // Vezel шлёт каждый DOWN дважды через 1-25 мс; в Desktop дубль становится CANCEL+DOWN = двойной тап
-                val now = clockMs()
-                if (huHondaVezel && desktopInputEnabled && isDuplicateDown(fingers.singleOrNull()?.let { it.x to it.y },
-                        now - lastDownMs, x, y)) {
-                    dupDowns++
-                    log("BRIDGE тач DOWN $x,$y: дубль через ${now - lastDownMs} мс, подавлен (всего $dupDowns)", false)
-                    return@synchronized
-                }
-                lastDownMs = now
+                // дубль DOWN от ГУ (Honda) сюда не доходит: его отбрасывает CarLifeSession по DupDownFilter
                 fingers.clear()
                 fingers.add(Finger(0, x, y))
                 sendFingers(p, act, 0, name)
@@ -1641,7 +1630,7 @@ class AaBridgeCore(
     }
 
     @Synchronized
-    fun onAaEnded(established: Boolean) {
+    fun onAaEnded(established: Boolean, endedText: String? = null) {
         meta.onAaEnded()
         stopAllAudio("AA завершился")
         resetTranscodeForAa()
@@ -1650,7 +1639,7 @@ class AaBridgeCore(
         gotIdr = false
         aaConfig = null
         aaVideoSeen = false
-        if (established || wasAa) placeholderText = disconnectedText
+        if (established || wasAa) placeholderText = endedText ?: disconnectedText
         if (wasAa || established) {
             active = Source.PLACEHOLDER
             log("BRIDGE AA завершился: источник -> заглушка '$placeholderText'", true)
@@ -2421,7 +2410,6 @@ class AaBridgeCore(
             gotIdr = true
             waitSince = 0
             sent++
-            idrSent++
             lastIdrSentMs = clockMs()
             latStats.sent(lastIdrSentMs, own = false)
             // h529 (Vezel): первый IDR AA сразу за IDR заглушки ГУ иногда теряет, и экран чёрный до следующего IDR AA (~60 с).
@@ -2455,7 +2443,6 @@ class AaBridgeCore(
         sent++
         latStats.sent(clockMs(), own = false)
         if (5 in types) {
-            idrSent++
             lastIdrSentMs = clockMs()
         }
         AaState.bridgeSent = sent
@@ -2839,7 +2826,6 @@ class AaBridgeCore(
         gotIdr = true
         waitSince = 0
         sent++
-        idrSent++
         lastIdrSentMs = now
         if (recovered || sp.spliced <= 5 || sp.spliced % 30 == 0L) {
             log("BRIDGE свой IDR #${sp.spliced}${if (recovered) " (ГУ была без IDR)" else ""}: ${payload.size} Б, " +
@@ -3264,7 +3250,6 @@ class AaBridgeCore(
             }
             outGotIdr = true
             sent++
-            idrSent++
             if (active != Source.AA) {
                 active = Source.AA
                 log("BRIDGE источник -> ${if (desktopSurfaceEnabled) "DeX Surface" else "AA"} (первый IDR ${payload.size} Б, nal=${AnnexB.nalTypes(payload)})", true)
@@ -3295,7 +3280,6 @@ class AaBridgeCore(
             return
         }
         sent++
-        if (idr) idrSent++
         AaState.bridgeSent = sent
         if (idr && (huVw20082138 || huMobisNx4c || huHonda20772122)) link.onEncodedKeyFrame(data.size)
     }
@@ -3421,12 +3405,6 @@ class AaBridgeCore(
     }
 
     companion object {
-        const val DUP_DOWN_MS = 30L
-
-        /** DOWN - дубль, если прошлый DOWN той же точки ещё не отпущен и пришёл не раньше [DUP_DOWN_MS] назад. */
-        fun isDuplicateDown(held: Pair<Int, Int>?, sinceDownMs: Long, x: Int, y: Int): Boolean =
-            held != null && held.first == x && held.second == y && sinceDownMs in 0..DUP_DOWN_MS
-
         /** CarlifeThemeState.themeModes (SkinDisplayModeManager в CarLife 8.6.7). */
         const val THEME_LIGHT = 0
         const val THEME_DARK = 1
@@ -3571,6 +3549,7 @@ class AaBridgeCore(
         const val VW_20082120_CHANNEL = "20082120"        // VW, protocol 1.0, versionName="RADIO" (h93)
         const val VW_CNS3_20082122_CHANNEL = "20082122"   // VW CNS3 (Tharu и др.): рвёт USB через ~5,6 с PAUSE без heartbeat (h222)
         const val VW_CNS3_20082134_CHANNEL = "20082134"   // VW CNS3 Tiguan L Pro: рвёт CarLife по Wi-Fi через ~5,1-5,7 с PAUSE (h224)
+        const val VW_CNS3_20082141_CHANNEL = "20082141"   // VW CNS3 Teramont Pro / Tiguan L Pro: рвёт USB через ~5,5-9 с PAUSE (h1668)
         const val VW_CNS2_20082114_CHANNEL = "20082114"   // VW CNS2 Delphi (Tharu 2020): рвёт USB через 6-8 с PAUSE (h425)
         const val SKODA_CNS3_21290002_CHANNEL = "21290002" // Skoda Octavia Pro CNS3: рвёт USB через 5-6 с PAUSE и статичного AA (h625)
         const val VW_20082138_CHANNEL = "20082138"        // VW ID: HU_INFO manufacturer=model="VW BT 1538" (h196), "VW BT 4370" (ID. UNYX)

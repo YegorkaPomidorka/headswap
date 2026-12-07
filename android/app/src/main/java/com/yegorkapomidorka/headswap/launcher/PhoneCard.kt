@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -493,8 +495,18 @@ private data class CallsRow(val title: String, val time: String, val titleColor:
 private fun CallsRowCell(row: CallsRow) {
     val m = LocalMetrics.current
     val s = m.spec
+    val accent = LocalAccent.current
+    val shape = RoundedCornerShape(m.dp(s.radius))
+    // фокус шайбы стоит на кнопке звонка; на ходу тач заблокирован и одного кружка не видно - подсвечиваем
+    // всю плашку (заливка акцентом + рамка), фокус-останов при этом остаётся один (h1677)
+    var lit by remember { mutableStateOf(false) }
+    val on = lit && LauncherKnob.visible
     Row(
-        Modifier.fillMaxSize().clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE)
+        Modifier.fillMaxSize()
+            .onFocusChanged { lit = it.hasFocus }
+            .knobRing(on, shape, accent, LauncherKnob.gapColor(LocalPalette.current), s.b4.toFloat())
+            .clip(shape).background(Pal.SURFACE)
+            .then(if (on) Modifier.background(accent.copy(alpha = 0.32f)) else Modifier)
             .padding(start = m.dp(s.g), end = m.dp(s.g8)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.dp(s.g)),
     ) {

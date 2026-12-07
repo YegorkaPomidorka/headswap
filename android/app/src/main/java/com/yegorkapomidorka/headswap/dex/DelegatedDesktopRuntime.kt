@@ -17,7 +17,7 @@ import android.view.InputEvent
 import android.view.Surface
 
 /** Real app Context only: no shell attribution, app_process workarounds, commands or UiAutomation IPC. */
-internal class DelegatedDesktopRuntime(private val context: Context, private val inputGateway: IDelegatedInputGateway) : DesktopRuntimeAccess {
+internal class DelegatedDesktopRuntime(private val context: Context, private val inputGateway: IDelegatedInputGateway) {
     private val displays = checkNotNull(context.getSystemService(DisplayManager::class.java))
     // TestApi input access is process-local. Only the instrumented main process may
     // set display/actionButton; this ordinary helper owns and releases the producers.
@@ -25,7 +25,7 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
 
     // TRUSTED / DESTROY_CONTENT / SUPPORTS_TOUCH are permission-gated platform flags omitted by the public SDK IntDef.
     @SuppressLint("WrongConstant")
-    override fun createDisplay(surface: Surface, width: Int, height: Int, density: Int, mode: Int): OwnedDisplay {
+    fun createDisplay(surface: Surface, width: Int, height: Int, density: Int, mode: Int): OwnedDisplay {
         DelegatedDesktopPolicy.requireMode(mode)
         val name = "HeadSwap ${DesktopModePolicy.label(mode)}"
         if (mode == DesktopModePolicy.ANDROID_DESKTOP) deviceDisplay(surface, name, width, height, density,
@@ -55,7 +55,7 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
     // TRUSTED / DESTROY_CONTENT / SUPPORTS_TOUCH are permission-gated platform flags
     // omitted by the public SDK IntDef. The shared engine verifies the returned display.
     @SuppressLint("WrongConstant")
-    override fun createChildDisplay(surface: Surface, width: Int, height: Int, density: Int): OwnedDisplay {
+    fun createChildDisplay(surface: Surface, width: Int, height: Int, density: Int): OwnedDisplay {
         val name = "HeadSwap navigator widget"
         deviceDisplay(surface, name, width, height, density, EmbeddedDisplayPolicy.displayFlags(Build.VERSION.SDK_INT, false))?.let { return it }
         return LocalDisplay(checkNotNull(displays.createVirtualDisplay(name, width, height, density,
@@ -64,12 +64,12 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
         })
     }
 
-    override fun inject(event: InputEvent, id: Int, actionButton: Int) {
+    fun inject(event: InputEvent, id: Int, actionButton: Int = 0) {
         check(id > 0) { "Ввод на основной экран запрещён" }
         inputGateway.injectInput(id, checkNotNull(inputLeases[id]) { "Экран ввода уже закрыт" }, event, actionButton)
     }
 
-    override fun registerParentDisplay(id: Int, token: IBinder, width: Int, height: Int) {
+    fun registerParentDisplay(id: Int, token: IBinder, width: Int, height: Int) {
         check(id > 0 && !inputLeases.containsKey(id)) { "Неверный собственный экран ввода" }
         // Remember before IPC: if registration succeeded but its reply was lost, cleanup
         // must still revoke this exact token before releasing the producer.
@@ -77,30 +77,30 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
         inputGateway.registerParent(id, token, width, height)
     }
 
-    override fun registerChildDisplay(parentId: Int, id: Int, token: IBinder, width: Int, height: Int) {
+    fun registerChildDisplay(parentId: Int, id: Int, token: IBinder, width: Int, height: Int) {
         EmbeddedDisplayPolicy.requireChildId(id, parentId)
         check(inputLeases.containsKey(parentId) && !inputLeases.containsKey(id)) { "Родительский экран ввода уже закрыт" }
         inputLeases[id] = token
         inputGateway.registerChild(parentId, id, token, width, height)
     }
 
-    override fun resizeRegisteredDisplay(id: Int, token: IBinder, width: Int, height: Int) {
+    fun resizeRegisteredDisplay(id: Int, token: IBinder, width: Int, height: Int) {
         check(inputLeases[id] == token) { "Экран ввода уже закрыт" }
         inputGateway.resizeDisplay(id, token, width, height)
     }
 
-    override fun unregisterDisplay(id: Int, token: IBinder) {
+    fun unregisterDisplay(id: Int, token: IBinder) {
         if (inputLeases[id] != token) return
         inputLeases.remove(id)
         inputGateway.unregisterDisplay(id, token)
     }
 
-    override fun launchDesktop(mode: Int, id: Int) {
+    fun launchDesktop(mode: Int, id: Int) {
         val component = DelegatedDesktopPolicy.desktopComponent(mode, id, context.packageName)
         launch(id, ComponentName(component.packageName, component.className), component.ownActivity, requireLauncher = false)
     }
 
-    override fun launchChild(parentId: Int, id: Int, packageName: String, className: String) {
+    fun launchChild(parentId: Int, id: Int, packageName: String, className: String) {
         // Reuse explicit component validation without executing the resulting shell arguments.
         EmbeddedDisplayPolicy.launchCommand(id, parentId, context.applicationInfo.uid / 100000, packageName, className)
         val fullClassName = if (className.startsWith('.')) packageName + className else className
@@ -165,19 +165,21 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
     }
     @Volatile private var fullscreenLogged = false
 
-    override fun childTaskState(id: Int, packageName: String): Int {
+    fun childTaskState(id: Int, packageName: String): Int {
         check(id > 0) { "Проверка основного экрана запрещена" }
         val token = inputLeases[id] ?: return -1
         return inputGateway.childTaskState(id, token, packageName)
     }
 
-    override fun childTaskPackages(id: Int): List<String>? {
+    /** Пакеты задач дочернего экрана, свежие первыми; null - Android не отдал или экран не опознан. */
+    fun childTaskPackages(id: Int): List<String>? {
         check(id > 0) { "Проверка основного экрана запрещена" }
         val token = inputLeases[id] ?: return null
         return inputGateway.childTaskPackages(id, token)?.toList()
     }
 
-    override fun childFullscreen(id: Int, packageName: String): Int {
+    /** Приложение дочернего экрана прячет строку состояния: 1 да, 0 нет, -1 не удалось узнать. */
+    fun childFullscreen(id: Int, packageName: String): Int {
         check(id > 0) { "Проверка основного экрана запрещена" }
         val token = inputLeases[id] ?: return -1
         return inputGateway.childFullscreen(id, token, packageName)

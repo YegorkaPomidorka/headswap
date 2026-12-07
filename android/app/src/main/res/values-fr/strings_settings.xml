@@ -47,8 +47,6 @@
     <string name="set_direct_desc">La vidéo d\'Android Auto est envoyée telle quelle à l\'autoradio. Les écrans larges sont rognés par l\'autoradio lui-même.</string>
     <string name="set_direct_plus">+ Latence, échauffement et consommation de batterie réduits</string>
     <string name="set_direct_minus">− La fréquence d\'images n\'est pas réglable</string>
-    <string name="set_direct_desktop_desc">En mode « Lanceur intégré », le téléphone capture le bureau et l’encode une seule fois ; ce n’est pas un transcodage Android Auto.</string>
-    <string name="set_desktop_single_encode_title">Encodage unique de l’écran</string>
     <string name="set_desktop_fps_title">Fréquence d’images du bureau</string>
     <string name="set_desktop_fps_note">S’applique à la prochaine connexion. « Auto » choisit 30 i/s sauf si l’autoradio demande moins.</string>
 
@@ -198,6 +196,10 @@
     <string name="dup_down_auto">Auto (répétition &lt; 150 ms)</string>
     <string name="dup_down_on">Toujours filtrer</string>
     <string name="dup_down_off">Ne pas filtrer</string>
+    <!-- Heartbeat on video pause (PauseHeartbeat) -->
+    <string name="pause_heartbeat_auto">Auto (selon l\'autoradio)</string>
+    <string name="pause_heartbeat_on">Toujours</string>
+    <string name="pause_heartbeat_off">Désactivé</string>
 
     <!-- Frame rate (FpsSetting) -->
     <string name="fps_auto_title">Auto</string>
@@ -227,7 +229,6 @@
     <string name="wl_cw_fail">Connexion impossible : la voiture est hors de portée, le mot de passe est incorrect ou la demande a été refusée</string>
 
     <!-- My car (CarPreset) -->
-    <string name="car_title">Ma voiture</string>
     <string name="car_other_title">Ma voiture n\'est pas dans la liste</string>
     <string name="car_citroen_c5_x">Citroen C5 X</string>
     <string name="car_dongfeng_df6_2023">Dongfeng DF6 2023</string>

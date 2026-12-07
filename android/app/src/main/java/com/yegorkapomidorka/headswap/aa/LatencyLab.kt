@@ -75,7 +75,7 @@ object SpsVui {
                 if (chroma == 3) r.skip(1)
                 r.ue(); r.ue()
                 r.skip(1)
-                if (r.u(1) == 1) for (k in 0 until if (chroma != 3) 8 else 12) if (r.u(1) == 1) skipScalingList(r, if (k < 6) 16 else 64)
+                if (r.u(1) == 1) for (k in 0 until if (chroma != 3) 8 else 12) if (r.u(1) == 1) IdrSplice.skipScalingList(r, if (k < 6) 16 else 64)
             }
             r.ue()                                      // log2_max_frame_num_minus4
             val pocType = r.ue()
@@ -138,14 +138,5 @@ object SpsVui {
             r.ue(); r.ue(); r.skip(1)
         }
         r.skip(20)                                      // 4 поля по 5 бит
-    }
-
-    private fun skipScalingList(r: IdrSplice.Bits, size: Int) {
-        var last = 8
-        var next = 8
-        for (j in 0 until size) {
-            if (next != 0) next = (last + r.se() + 256) % 256
-            last = if (next == 0) last else next
-        }
     }
 }

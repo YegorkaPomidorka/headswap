@@ -39,7 +39,7 @@ class DexUserService private constructor(private val context: Context,
     private val producerLifetime = Binder()
     // Everything below is accessed only on worker, including destruction and input state.
     private var session: Session? = null
-    private var runtime: DesktopRuntimeAccess? = null
+    private var runtime: DelegatedDesktopRuntime? = null
     private var mouse = DexMouseState()
     private val keyDownTimes = HashMap<Int, Long>()
     private var mouseDownTime = 0L

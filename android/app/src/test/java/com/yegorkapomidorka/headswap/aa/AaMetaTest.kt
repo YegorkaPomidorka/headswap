@@ -744,6 +744,15 @@ class AaMetaTest {
     }
 
     @Test
+    fun pauseHeartbeatForVwCns3TeramontPro20082141() {
+        val r = Rig()
+        r.core.onHuInfo("Volkswagen", "CNS3")
+        r.core.onHuStatistic("20082141")                  // h1668: EIO через 5-9 с PAUSE
+        assertTrue(r.core.huVw20082120)
+        assertTrue(!r.core.huVw20082138)
+    }
+
+    @Test
     fun pauseHeartbeatForVwCns2DelphiChannel20082114() {
         val r = Rig()
         r.core.onHuInfo("VW", "")
