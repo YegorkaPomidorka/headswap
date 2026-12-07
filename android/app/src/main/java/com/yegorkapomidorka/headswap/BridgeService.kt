@@ -1224,6 +1224,7 @@ class BridgeService : Service() {
         h.core.phoneAssistant = null   // режим AA: кнопка голоса идёт в AA
         DesktopKeys.voiceStatus = null
         DesktopKeys.voiceShortHold = null
+        DesktopKeys.voiceFocusTrack = null
         acquireSessionWakeLocks()
         CarLifeState.running = true
         stopRequested = false
@@ -1412,6 +1413,7 @@ class BridgeService : Service() {
             DesktopKeys.voiceStatus = { on -> core.desktopVoiceStatus(on) }
             // h1292: только Civic 20772104 со звуком по BT и только realme RMX3921 - на других телефонах не проверено
             DesktopKeys.voiceShortHold = { core.hondaBtMusic && Build.MODEL == "RMX3921" }
+            DesktopKeys.voiceFocusTrack = { !core.audioViaHuProvider() }
             AppLog.i("DEX: видео ${mode.outW}x${mode.outH} через CarLife; звук по USB по настройке; микрофон CarLife не передаётся")
             val h = BridgeHost(core, conn, scheduler, log, previous = previous, onTornDown = {
                 main.post { ref[0]?.let(::onDesktopHostTornDown) }
