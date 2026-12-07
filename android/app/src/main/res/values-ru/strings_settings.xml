@@ -45,8 +45,6 @@
     <string name="set_direct_desc">Видео АА уходит в ГУ как есть. Широкие экраны ГУ обрезает сама, без телефона.</string>
     <string name="set_direct_plus">+ Меньше задержка, нагрев и расход батареи</string>
     <string name="set_direct_minus">− Частота кадров не регулируется</string>
-    <string name="set_direct_desktop_desc">В режиме «Свой лаунчер» телефон захватывает рабочий стол и кодирует его один раз; это не перекодирование Android Auto.</string>
-    <string name="set_desktop_single_encode_title">Одно кодирование экрана</string>
     <string name="set_desktop_fps_title">Частота кадров рабочего стола</string>
     <string name="set_desktop_fps_note">Применится при следующем подключении. «Авто» выбирает 30 fps, если ГУ не просит меньше.</string>
     <string name="set_video_range_title">Цветовой диапазон</string>
@@ -201,6 +199,10 @@
     <string name="dup_down_auto">Авто (повтор до 150 мс)</string>
     <string name="dup_down_on">Фильтровать всегда</string>
     <string name="dup_down_off">Не фильтровать</string>
+    <!-- Heartbeat на паузе видео (PauseHeartbeat) -->
+    <string name="pause_heartbeat_auto">Авто (по ГУ)</string>
+    <string name="pause_heartbeat_on">Всегда</string>
+    <string name="pause_heartbeat_off">Выключен</string>
 
     <!-- Frame rate (FpsSetting) -->
     <string name="fps_auto_title">Авто</string>
@@ -215,7 +217,6 @@
     <!-- Беспровод (ветка B) -->
     <string name="wl_title">По воздуху</string>
     <string name="wl_start">Ждать машину по Wi-Fi</string>
-    <string name="box_stop">Остановить бокс</string>
     <string name="box_connecting">Бокс: рукопожатие…</string>
     <string name="box_connected">Бокс подключён (%1$s)</string>
     <string name="box_failed">Бокс не вышел: %1$s</string>
@@ -287,7 +288,6 @@
     <string name="wl_btn_stop">Остановить</string>
 
     <!-- Мой автомобиль (CarPreset) -->
-    <string name="car_title">Мой автомобиль</string>
     <string name="car_other_title">Моей машины нет в списке</string>
     <string name="car_citroen_c5_x">Citroen C5 X</string>
     <string name="car_dongfeng_df6_2023">Dongfeng DF6 2023</string>

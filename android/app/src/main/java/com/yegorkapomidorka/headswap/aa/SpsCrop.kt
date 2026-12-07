@@ -42,7 +42,7 @@ object SpsCrop {
         val after = i.copy(left = i.left + addL, right = i.right + addR, top = i.top + addT, bottom = i.bottom + addB)
         if (after.visibleW < 16 || after.visibleH < 16) throw SpsException("после кропа ничего не остаётся: $after")
 
-        val r = BitReader(p.rbsp)
+        val r = IdrSplice.Bits(p.rbsp)
         val stop = r.lastOneBit() ?: throw SpsException("нет rbsp_stop_bit")
         if (stop < p.afterCropPos) throw SpsException("rbsp_stop_bit внутри полей кропа")
         val w = BitWriter()
@@ -64,7 +64,7 @@ object SpsCrop {
      */
     fun uncrop(nal: ByteArray): ByteArray {
         val p = parseInternal(nal)
-        val r = BitReader(p.rbsp)
+        val r = IdrSplice.Bits(p.rbsp)
         if (r.bitAt(p.cropFlagPos) == 0) return nal
         val stop = r.lastOneBit() ?: throw SpsException("нет rbsp_stop_bit")
         if (stop < p.afterCropPos) throw SpsException("rbsp_stop_bit внутри полей кропа")
@@ -103,7 +103,7 @@ object SpsCrop {
         if (nal.size < 4) throw SpsException("SPS короче 4 байт")
         if (nal[0].toInt() and 0x1F != 7) throw SpsException("NAL типа ${nal[0].toInt() and 0x1F}, не SPS")
         val rbsp = removeEmulationPrevention(nal)
-        val r = BitReader(rbsp)
+        val r = IdrSplice.Bits(rbsp)
         try {
             r.skip(8)                                   // заголовок NAL
             val profile = r.u(8)
@@ -118,7 +118,7 @@ object SpsCrop {
                 r.skip(1)                               // qpprime_y_zero_transform_bypass_flag
                 if (r.u(1) == 1) {                      // seq_scaling_matrix_present_flag
                     for (k in 0 until if (chroma != 3) 8 else 12) {
-                        if (r.u(1) == 1) skipScalingList(r, if (k < 6) 16 else 64)
+                        if (r.u(1) == 1) IdrSplice.skipScalingList(r, if (k < 6) 16 else 64)
                     }
                 }
             }
@@ -153,15 +153,8 @@ object SpsCrop {
             return Parsed(rbsp, cropFlagPos, afterCropPos, info)
         } catch (e: IndexOutOfBoundsException) {
             throw SpsException("SPS обрывается на бите ${r.pos} из ${rbsp.size * 8}")
-        }
-    }
-
-    private fun skipScalingList(r: BitReader, size: Int) {
-        var last = 8
-        var next = 8
-        for (j in 0 until size) {
-            if (next != 0) next = (last + r.se() + 256) % 256
-            last = if (next == 0) last else next
+        } catch (e: IllegalArgumentException) {
+            throw SpsException(e.message ?: "SPS не разобрался")
         }
     }
 
@@ -195,42 +188,6 @@ object SpsCrop {
             zeros = if (v == 0) zeros + 1 else 0
         }
         return out.toByteArray()
-    }
-
-    private class BitReader(private val d: ByteArray) {
-        var pos = 0
-
-        fun bitAt(p: Int): Int = (d[p ushr 3].toInt() ushr (7 - (p and 7))) and 1
-
-        fun u(n: Int): Int {
-            var v = 0
-            repeat(n) { v = (v shl 1) or bitAt(pos++) }
-            return v
-        }
-
-        fun skip(n: Int) {
-            if (pos + n > d.size * 8) throw IndexOutOfBoundsException()
-            pos += n
-        }
-
-        fun ue(): Int {
-            var zeros = 0
-            while (bitAt(pos++) == 0) {
-                if (++zeros > 31) throw SpsException("Exp-Golomb длиннее 32 бит")
-            }
-            return ((1L shl zeros) - 1 + u(zeros)).toInt()
-        }
-
-        fun se(): Int {
-            val k = ue()
-            return if (k and 1 == 1) (k + 1) / 2 else -(k / 2)
-        }
-
-        /** Позиция последней единицы (rbsp_stop_one_bit). */
-        fun lastOneBit(): Int? {
-            for (p in d.size * 8 - 1 downTo 0) if (bitAt(p) == 1) return p
-            return null
-        }
     }
 
     private class BitWriter {

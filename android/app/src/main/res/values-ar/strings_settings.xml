@@ -47,8 +47,6 @@
     <string name="set_direct_desc">يصل فيديو Android Auto إلى شاشة السيارة كما هو. وتقصّ الشاشة نفسها الشاشات العريضة.</string>
     <string name="set_direct_plus">+ تأخير وحرارة واستهلاك بطارية أقل</string>
     <string name="set_direct_minus">− معدل الإطارات غير قابل للتعديل</string>
-    <string name="set_direct_desktop_desc">في وضع «مشغّل خاص» يلتقط الهاتف سطح المكتب ويرمّزه مرة واحدة؛ هذا ليس إعادة ترميز Android Auto.</string>
-    <string name="set_desktop_single_encode_title">ترميز الشاشة مرة واحدة</string>
     <string name="set_desktop_fps_title">معدل إطارات سطح المكتب</string>
     <string name="set_desktop_fps_note">يُطبق عند الاتصال التالي. يختار «تلقائي» 30 إطارًا/ث ما لم تطلب الشاشة أقل.</string>
 
@@ -222,7 +220,6 @@
     <string name="wl_cw_fail">تعذّر الاتصال: السيارة خارج النطاق، أو كلمة المرور خاطئة، أو تم رفض الطلب</string>
 
     <!-- My car (CarPreset) -->
-    <string name="car_title">سيارتي</string>
     <string name="car_other_title">سيارتي غير موجودة في القائمة</string>
     <string name="car_citroen_c5_x">Citroen C5 X</string>
     <string name="car_dongfeng_df6_2023">Dongfeng DF6 2023</string>
@@ -290,6 +287,9 @@
     <string name="dup_down_auto">تلقائي (تكرار خلال 150 مللي ثانية)</string>
     <string name="dup_down_on">التصفية دائمًا</string>
     <string name="dup_down_off">بلا تصفية</string>
+    <string name="pause_heartbeat_auto">تلقائي (حسب شاشة السيارة)</string>
+    <string name="pause_heartbeat_on">دائمًا</string>
+    <string name="pause_heartbeat_off">متوقف</string>
     <string name="car_vw_golf_8_r_line">Volkswagen Golf 8 R-Line</string>
     <string name="car_vw_tayron_gte_2020">Volkswagen Tayron GTE 2020 (MIB 2.5)</string>
 </resources>

@@ -52,6 +52,8 @@ class StreamTransport(
     private var reader: Thread? = null
     private var writer: Thread? = null
     @Volatile private var desync = false
+    @Volatile private var writeSince = 0L   // clock() начала текущей записи, 0 - писатель не в write
+    private var onClosedCb: ((String) -> Unit)? = null
     @Volatile private var wholeWrites = false
 
     override fun setWholeWrites(on: Boolean) {
@@ -83,8 +85,31 @@ class StreamTransport(
         onWritten: (chan: Int, inner: ByteArray) -> Unit,
         onClosed: (reason: String) -> Unit,
     ) {
+        onClosedCb = onClosed
         writer = Thread({ writeLoop(onWritten, onClosed) }, "cl-writer").also { it.start() }
         reader = Thread({ readLoop(sink, onClosed) }, "cl-reader").also { it.start() }
+        Thread({
+            try {
+                while (!closed.get()) {
+                    Thread.sleep(1000)
+                    checkWriteStall()
+                }
+            } catch (_: InterruptedException) {
+            }
+        }, "cl-write-watch").apply { isDaemon = true }.start()
+    }
+
+    /**
+     * h1668 (VW CNS3): ГУ перестала читать USB, write висел 14,5 мин при «подключено», юзер передёргивал кабель.
+     * Запись дольше [WRITE_STALL_MS] - закрываем сессию сами, дальше обычное переподключение.
+     */
+    internal fun checkWriteStall(): Boolean {
+        val since = writeSince
+        if (since == 0L || closed.get() || clock() - since < WRITE_STALL_MS) return false
+        AppLog.e("запись в ГУ висит ${(clock() - since) / 1000} с: ГУ не читает USB, закрываю сессию")
+        onClosedCb?.invoke("ГУ не читает USB: запись висит дольше ${WRITE_STALL_MS / 1000} с")
+        close()
+        return true
     }
 
     override fun send(chan: Int, inner: ByteArray) {
@@ -168,9 +193,11 @@ class StreamTransport(
                 // заголовок отдельным write, тело следом кусками <= 16384 (спека §1.4); Mobis CCNC - тело одним write, как Baidu
                 val t0 = System.nanoTime()
                 val parts = if (wholeWrites) Wire.writeWhole(o.chan, o.inner) else Wire.writeSequence(o.chan, o.inner)
+                writeSince = clock()
                 for (part in parts) output.write(part)
                 output.flush()
-                drain.onWrite(clock(), isVideo,o.inner.size, System.nanoTime() - t0)
+                writeSince = 0L
+                drain.onWrite(clock(), isVideo, o.inner.size, System.nanoTime() - t0)
                 if ((o.chan == Ch.MEDIA || o.chan == Ch.TTS) && o.inner.size > 12) {
                     audioStats.onWrite(o.chan == Ch.TTS, o.inner.size - 12, wait, clock(), staleMedia.get(), queue.size + video.size)
                         ?.let { AppLog.i(it, false) }
@@ -189,6 +216,9 @@ class StreamTransport(
     companion object {
         /** Медиа-звук, пролежавший в очереди дольше этого, при записи выбрасываем, чтобы не копить буфер плеера ГУ. */
         private const val STALE_MEDIA_MS = 300L
+
+        /** Здоровая запись в USB - миллисекунды; 15 с взяты с запасом, без замеров (h1668). */
+        const val WRITE_STALL_MS = 15_000L
 
         /** USB-аксессуар (AOA) или debug-TCP, открытый как ParcelFileDescriptor. */
         fun fromPfd(pfd: ParcelFileDescriptor, caps: TransportCaps, label: String) = StreamTransport(

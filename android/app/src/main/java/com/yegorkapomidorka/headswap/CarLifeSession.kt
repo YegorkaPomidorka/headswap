@@ -10,6 +10,7 @@ import com.yegorkapomidorka.headswap.aa.BitratePolicy
 import com.yegorkapomidorka.headswap.aa.BitrateProfile
 import com.yegorkapomidorka.headswap.aa.DesktopVideoQuality
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
 import com.yegorkapomidorka.headswap.aa.DesktopVideoSelection
 import com.yegorkapomidorka.headswap.aa.DesktopVideoGeometry
 import com.yegorkapomidorka.headswap.aa.CallStateSource
@@ -945,68 +946,39 @@ class CarLifeSession(
         }
     }
 
-    /**
-     * VW ID (h196): ГУ рвёт USB EIO на IDR > ~600 КиБ. Потолок перекодирования 2 Мбит/с под флагом ГУ (флаг мог прийти
-     * после старта энкодера - битрейт снижается на лету). С 4 Мбит/с сессия рвалась в первые 10-15 с, пока страховка
-     * опускала потолок; за поездку он сам сходился к 1,7 Мбит/с. Остальные ГУ не затрагиваются.
-     */
-    private fun applyVwCeiling() {
-        if (!bridge.huVw20082138) return
+    /** Потолок битрейта под флагом ГУ. Флаг мог прийти после старта энкодера, поэтому битрейт снижается и на лету. */
+    private fun lowerHuCeiling(on: Boolean, bps: Int, who: String) {
+        if (!on) return
         val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(VW_20082138_CEILING_BPS)) return
-        AppLog.i("VW ID: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с (лимит размера IDR)")
+        if (!bitratePolicy.lowerCeiling(bps)) return
+        AppLog.i("$who: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
         if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
     }
 
     /**
-     * Pioneer RM56E8B (h277): ГУ рвёт USB EIO за 25-30 с на 4-5 Мбит/с, на ~2 Мбит/с прожила 195 с, стабильно только на 800 кбит/с.
-     * Потолок 1 Мбит/с под флагом ГУ (HU_INFO приходит до INIT, но потолок применяется и на лету). Тепловой потолок
-     * ([BitratePolicy.thermalCapBps]) живёт отдельно и берётся через min в update(), поэтому с ним не конфликтует.
+     * VW ID (h196): ГУ рвёт USB EIO на IDR > ~600 КиБ. Потолок перекодирования 2 Мбит/с. С 4 Мбит/с сессия рвалась
+     * в первые 10-15 с, пока страховка опускала потолок; за поездку он сам сходился к 1,7 Мбит/с.
      */
-    private fun applyPioneerCeiling() {
-        if (!bridge.huPioneerRm56) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.PIONEER_RM56_CEILING_BPS)) return
-        AppLog.i("Pioneer RM56E8B: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
-    }
-
-    /** Mazda 20622111 (h238/h359): потолок 1,5 Мбит/с, чтобы IDR реже вылезали за лимит пакета ГУ. */
-    private fun applyMazda20622111Ceiling() {
-        if (!bridge.huMazda20622111) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.MAZDA_20622111_CEILING_BPS)) return
-        AppLog.i("Mazda 20622111: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
-    }
-
-    /** Bon-Auto 20362105 (h1111): потолок 1 Мбит/с, чтобы кадры (особенно IDR) были поменьше. */
-    private fun applyBonAuto20362105Ceiling() {
-        if (!bridge.huBonAuto20362105) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.BONAUTO_20362105_CEILING_BPS)) return
-        AppLog.i("Bon-Auto 20362105: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
-    }
-
-    private fun applyHuCeilings() {
-        applyVwCeiling()
-        applyPioneerCeiling()
-        applyMazda20622111Ceiling()
-        applyBonAuto20362105Ceiling()
-        applyHonda20772122Ceiling()
-    }
+    private fun applyVwCeiling() = lowerHuCeiling(bridge.huVw20082138, VW_20082138_CEILING_BPS, "VW ID")
 
     /**
      * Honda XR-V 2022 (channel 20772122, h1235): ГУ сбрасывает USB (EIO, VBUS пропадает) в 4 с после IDR ≥ ~605 КиБ,
      * IDR ≤ 597 КиБ живут. Навигатор на весь экран при 8 Мбит/с VBR даёт 600-700 КиБ, на 6 Мбит/с ~440. Стартуем с 6.
      */
-    private fun applyHonda20772122Ceiling() {
-        if (!bridge.huHonda20772122) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(minOf(AaBridgeCore.HONDA_20772122_CEILING_BPS, AaBridgeCore.hondaLearnedCeilingBps))) return
-        AppLog.i("Honda 20772122: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с (лимит размера IDR)")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
+    private fun applyHonda20772122Ceiling() = lowerHuCeiling(bridge.huHonda20772122,
+        minOf(AaBridgeCore.HONDA_20772122_CEILING_BPS, AaBridgeCore.hondaLearnedCeilingBps), "Honda 20772122")
+
+    /** Потолки по флагам ГУ; остальные ГУ не затрагиваются. */
+    private fun applyHuCeilings() {
+        applyVwCeiling()
+        // Pioneer RM56E8B (h277): ГУ рвёт USB EIO за 25-30 с на 4-5 Мбит/с, на ~2 Мбит/с прожила 195 с, стабильно только
+        // на 800 кбит/с. Тепловой потолок (BitratePolicy.thermalCapBps) живёт отдельно и берётся через min в update().
+        lowerHuCeiling(bridge.huPioneerRm56, AaBridgeCore.PIONEER_RM56_CEILING_BPS, "Pioneer RM56E8B")
+        // Mazda 20622111 (h238/h359): 1,5 Мбит/с, чтобы IDR реже вылезали за лимит пакета ГУ.
+        lowerHuCeiling(bridge.huMazda20622111, AaBridgeCore.MAZDA_20622111_CEILING_BPS, "Mazda 20622111")
+        // Bon-Auto 20362105 (h1111): 1 Мбит/с, чтобы кадры (особенно IDR) были поменьше.
+        lowerHuCeiling(bridge.huBonAuto20362105, AaBridgeCore.BONAUTO_20362105_CEILING_BPS, "Bon-Auto 20362105")
+        applyHonda20772122Ceiling()
     }
 
     /** Honda 20772122: IDR > 450 КБ - потолок = min(потолок, текущий) ×0,75 (не ниже 3 Мбит/с), не чаще раза в секунду. */
@@ -1485,7 +1457,10 @@ class CarLifeSession(
      * и Desay G6S по воздуху (h211).
      */
     private val pauseHeartbeatHu: Boolean
-        get() = bridge.huVw20082120 || (air && (bridge.huVwBt1420 || bridge.huDesayG6S))
+        get() = PauseHeartbeat.on(
+            bridge.pauseHeartbeat(),
+            bridge.huVw20082120 || (air && (bridge.huVwBt1420 || bridge.huDesayG6S)),
+        )
 
     private fun pauseHeartbeat() {
         if (closed.get()) return
