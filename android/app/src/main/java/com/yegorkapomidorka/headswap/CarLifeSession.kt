@@ -783,6 +783,7 @@ class CarLifeSession(
             // Pioneer RM56E8B (h277), Mazda 20622111 (h359): и заглушка на USB не выше потолка ГУ (без setEncoderBitrate: тут держим srcLock)
             val stubBps = when {
                 bridge.huPioneerRm56 -> minOf(mode.bitrate, AaBridgeCore.PIONEER_RM56_CEILING_BPS)
+                bridge.huLgePivi21110001 -> minOf(mode.bitrate, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS)
                 bridge.huMazda20622111 -> minOf(mode.bitrate, AaBridgeCore.MAZDA_20622111_CEILING_BPS)
                 bridge.huBonAuto20362105 -> minOf(mode.bitrate, AaBridgeCore.BONAUTO_20362105_CEILING_BPS)
                 bridge.huHonda20772122 -> minOf(mode.bitrate, AaBridgeCore.HONDA_20772122_CEILING_BPS)
@@ -817,7 +818,7 @@ class CarLifeSession(
     override fun sendVideo(payload: ByteArray): Boolean {
         if (closed.get() || paused) return false
         synchronized(videoLock) {
-            if (videoOverflow()) return false
+            if (videoOverflow() || tooBigForHu(payload)) return false
             lastVideoTx = SystemClock.elapsedRealtime()
             sendVideoData(withFixedSps(payload))
             return true
@@ -829,7 +830,7 @@ class CarLifeSession(
     override fun sendVideoTakeover(payload: ByteArray): Boolean {
         if (closed.get() || paused) return false
         synchronized(videoLock) {
-            if (videoOverflow()) return false
+            if (videoOverflow() || tooBigForHu(payload)) return false
             // под тем же замком, что и onFrame заглушки: после AA-IDR ни один её кадр уже не уйдёт
             acceptEncoder = false
             lastVideoTx = SystemClock.elapsedRealtime()
@@ -843,6 +844,23 @@ class CarLifeSession(
      * по [AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET] байт, каждый отдельным VIDEO_DATA подряд (расчёт на то, что ГУ
      * склеивает поток перед декодером). Остальные ГУ получают кадр одним пакетом, как раньше.
      */
+    /**
+     * LGE Pivi 21110001 (h582/h1721): кадр больше лимита пакета ГУ не режем (куски она декодирует как отдельные кадры - кубики),
+     * а отказываем, как при переполнении очереди: вызывающий выбросит кадр, запросит IDR и до него P не пошлёт.
+     */
+    private fun tooBigForHu(payload: ByteArray): Boolean {
+        if (!bridge.huLgePivi21110001 || payload.size <= AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET) return false
+        oversizeDropped++
+        // h1721test1: на 1 Мбит/с IDR выходили 16-32 КБ подряд, ГУ ~12 с без видео рвёт USB. Режем битрейт, пока IDR не влезет.
+        val old = bitratePolicy.current
+        val cut = bitratePolicy.lowerCeiling(maxOf(AaBridgeCore.LGE_PIVI_21110001_MIN_BPS, (minOf(bitratePolicy.ceilingBps, old) * 0.7).toInt()))
+        if (cut && bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
+        if (cut || oversizeDropped <= 10 || oversizeDropped % 50 == 0L)
+            AppLog.i("видео: LGE Pivi, кадр ${payload.size} Б больше лимита ГУ, выбрасываю и жду IDR (всего $oversizeDropped, потолок ${bitratePolicy.ceilingBps / 1000} кбит/с)")
+        return true
+    }
+    private var oversizeDropped = 0L
+
     /** ГУ, которые режут/вешают USB на пакетах больше ~16 КиБ: Mazda 20622111 (h359), Bon-Auto 20362105 (h1111: IDR > ~18 КБ = каша, потом ГУ перестаёт читать). */
     private val huSmallPackets get() = bridge.huMazda20622111 || bridge.huBonAuto20362105
 
@@ -975,6 +993,8 @@ class CarLifeSession(
         // на 800 кбит/с. Тепловой потолок (BitratePolicy.thermalCapBps) живёт отдельно и берётся через min в update().
         lowerHuCeiling(bridge.huPioneerRm56, AaBridgeCore.PIONEER_RM56_CEILING_BPS, "Pioneer RM56E8B")
         // Mazda 20622111 (h238/h359): 1,5 Мбит/с, чтобы IDR реже вылезали за лимит пакета ГУ.
+        if (bridge.huLgePivi21110001) bitratePolicy.lowerFloor(AaBridgeCore.LGE_PIVI_21110001_MIN_BPS)
+        lowerHuCeiling(bridge.huLgePivi21110001, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS, "LGE Pivi 21110001")
         lowerHuCeiling(bridge.huMazda20622111, AaBridgeCore.MAZDA_20622111_CEILING_BPS, "Mazda 20622111")
         // Bon-Auto 20362105 (h1111): 1 Мбит/с, чтобы кадры (особенно IDR) были поменьше.
         lowerHuCeiling(bridge.huBonAuto20362105, AaBridgeCore.BONAUTO_20362105_CEILING_BPS, "Bon-Auto 20362105")
@@ -1229,7 +1249,8 @@ class CarLifeSession(
             srcWidth = if (directSurface) mode.outW else mode.aaW,
             srcHeight = if (directSurface) mode.outH else mode.aaH,
             crop = if (directSurface) com.yegorkapomidorka.headswap.aa.VideoCrop.NONE else mode.cropFor(bridge.marginsAtBottom),
-            tuning = if (bridge.huHonda20772122) "iqpmin=${AaBridgeCore.HONDA_20772122_I_QP_MIN}" else "",   // флаг ГУ ставится по STATISTIC_INFO до создания энкодера
+            tuning = if (bridge.huHonda20772122) "iqpmin=${AaBridgeCore.HONDA_20772122_I_QP_MIN}"
+                else if (bridge.huLgePivi21110001) "iqpmin=${AaBridgeCore.LGE_PIVI_21110001_I_QP_MIN}" else "",   // флаг ГУ ставится по STATISTIC_INFO до создания энкодера
             baidu = mobis, directSurface = directSurface,
             capabilityFps = if (mobis) AaBridgeCore.MOBIS_FPS else targetFps,
             limitedRange = bridge.videoLimitedRange,
@@ -1412,7 +1433,7 @@ class CarLifeSession(
             vDropped++
             return // до первого IDR ничего не шлём (первый пакет обязан начинаться с SPS)
         }
-        if (videoOverflow()) {
+        if (videoOverflow() || tooBigForHu(data)) {
             // кадр потерян: P после него слать нельзя, снова ждём IDR (csdPending), запрос IDR не чаще раза в 1.5 с
             vDropped++
             csdPending = true

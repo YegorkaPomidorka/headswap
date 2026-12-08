@@ -38,7 +38,11 @@ data class BitrateProfile(
  * [update] зовётся с одной нити, [lowerCeiling] - с любой; [current] читается с любой.
  */
 class BitratePolicy(ceilingBps: Int, floorBps: Int = FLOOR_BPS, val profile: BitrateProfile = BitrateProfile.USB) {
-    val floorBps = min(floorBps, ceilingBps)
+    @Volatile var floorBps = min(floorBps, ceilingBps)
+        private set
+
+    /** Опустить пол (LGE Pivi, h1721: ключевой кадр обязан влезть в 15000 Б, 800 кбит/с для этого много). */
+    fun lowerFloor(bps: Int) { if (bps < floorBps) floorBps = bps }
 
     /** Потолок, бит/с. Только вниз и на лету - [lowerCeiling] (ГУ с лимитом на размер кадра). */
     @Volatile var ceilingBps = ceilingBps

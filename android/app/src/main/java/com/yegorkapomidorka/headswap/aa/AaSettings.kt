@@ -85,6 +85,11 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("ownIdr", true)
         set(v) = sp.edit().putBoolean("ownIdr", v).apply()
 
+    /** Лимит кадра 15 КБ (раздел для разработчиков): путь LGE Pivi 21110001 для любого ГУ - перекодирование, кадр > 15000 Б выбрасывается. */
+    var frameLimit15k: Boolean
+        get() = sp.getBoolean("frameLimit15k", false)
+        set(v) = sp.edit().putBoolean("frameLimit15k", v).apply()
+
     /** Видео моста: passthrough H.264 AA как есть (по умолчанию с 3.0) или перекодирование. */
     var transcode: Boolean
         get() = sp.getBoolean("transcode", false)

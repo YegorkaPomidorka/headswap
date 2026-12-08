@@ -381,6 +381,8 @@ class AaBridgeCore(
         private set
     @Volatile var huSemidriveX9 = false        // Honda CR-V 6 SEMIDRIVE X9 (channel 21580005, h219/h606): иконку на приборке обновляет только повтор MEDIA_INFO
         private set
+    @Volatile var huLgePivi21110001 = false    // LGE Pivi (Range Rover Evoque, h582/h1721): лимит пакета как у Mazda 20622111, но куски кадра не склеивает; или тумблер «Лимит кадра 15 КБ» в «Для разработчиков»
+        private set
     @Volatile var huHonda20772122 = false      // Honda XR-V 2022 (channel 20772122, h1235): IDR ≥ ~600 КиБ - ГУ сбрасывает USB (EIO)
     @Volatile var huBonAuto20362105 = false    // Bon-Auto (Mitsubishi Outlander, channel 20362105, h1063/h1111): низ кадра - каша при любом разрешении, EIO; пробуем потолок битрейта
         private set
@@ -495,6 +497,8 @@ class AaBridgeCore(
     /** Задержка видео на время воспроизведения (мс, 0 = выкл) и «на экране играет видео»: читаются на каждый кадр энкодера. */
     @Volatile var videoDelayMsProvider: () -> Int = { 0 }
     @Volatile var videoPlayingProvider: () -> Boolean = { false }
+    /** Тумблер разработчика «Лимит кадра 15 КБ»: тот же путь, что у huLgePivi21110001, для любого ГУ; читается в onHuStatistic. */
+    @Volatile var frameLimit15kProvider: () -> Boolean = { false }
     private val videoHold = VideoHold()
     @Volatile private var lastTouchMs = NEVER   // любое касание и клавиша с ГУ, включая MOVE и съеденные свайпы
     /** Свайп скрыл (hide = true) или вернул рейку лаунчера. Зовётся с потока тача. */
@@ -744,6 +748,7 @@ class AaBridgeCore(
         huMazda20622111 = false                // STATISTIC_INFO придёт заново в этой сессии
         huSemidriveX9 = false                  // STATISTIC_INFO придёт заново в этой сессии
         huBonAuto20362105 = false              // STATISTIC_INFO придёт заново в этой сессии
+        huLgePivi21110001 = false              // STATISTIC_INFO придёт заново в этой сессии
         huHonda20772122 = false                // STATISTIC_INFO придёт заново в этой сессии
         hondaIdrGuard.reset()
         huMobisNx4c = false                    // HU_INFO / STATISTIC_INFO придут заново в этой сессии
@@ -1184,6 +1189,18 @@ class AaBridgeCore(
         if (channel == HONDA_20772122_CHANNEL && !huHonda20772122) {
             huHonda20772122 = true
             log("BRIDGE ГУ Honda 20772122: потолок битрейта ${HONDA_20772122_CEILING_BPS / 1000} кбит/с, срез по IDR > ${HONDA_20772122_IDR_LIMIT / 1000} КБ (h1235)", true)
+        }
+        val byPref = frameLimit15kProvider()
+        if ((channel == LGE_PIVI_21110001_CHANNEL || byPref) && !huLgePivi21110001) {
+            huLgePivi21110001 = true
+            huMazda20622111 = true             // обложка ≤ 12 КБ и страховка в send() - как у Mazda
+            val who = if (channel == LGE_PIVI_21110001_CHANNEL) "ГУ LGE Pivi 21110001" else "лимит кадра 15 КБ включён в настройках разработчика"
+            log("BRIDGE $who: кадр > $MAZDA_20622111_MAX_VIDEO_PACKET Б выбрасываю и жду IDR, потолок ${LGE_PIVI_21110001_CEILING_BPS / 1000} кбит/с (h582/h1721)", true)
+            if (!transcodeEnabled) {
+                // в пробросе размер кадров задаёт AA: IDR 30-100 КБ не прошёл бы никогда
+                transcodeEnabled = true
+                log("BRIDGE $who: passthrough отключаю, перекодирование принудительно", true)
+            }
         }
         if (channel == BONAUTO_20362105_CHANNEL && !huBonAuto20362105) {
             huBonAuto20362105 = true
@@ -3583,7 +3600,12 @@ class AaBridgeCore(
         const val HONDA_20772122_I_QP_MIN = 30            // KEY_VIDEO_QP_I_MIN энкодера: IDR не раздувается на сложной картинке
         /** Выученный потолок Honda живёт до конца процесса: после реконнекта не стартуем снова с 6 Мбит/с. */
         @Volatile var hondaLearnedCeilingBps = HONDA_20772122_CEILING_BPS
-        const val BONAUTO_20362105_CHANNEL = "20362105"
+        /** LGE Pivi на QNX (Range Rover Evoque, h582/h1721): VIDEO_DATA ≤ 14380 Б проходит, ≥ 16719 Б - ГУ перестаёт читать USB, EIO через 12 с. Куски кадра не склеивает (h582 test1: кубики). */
+        const val LGE_PIVI_21110001_CHANNEL = "21110001"
+        const val LGE_PIVI_21110001_CEILING_BPS = 500_000 // h1721test1: на 1 Мбит/с IDR 1280x720 выходили 16-32 КБ
+        const val LGE_PIVI_21110001_MIN_BPS = 150_000     // дно страховки: потолок ×0,7 на каждый кадр больше лимита
+        const val LGE_PIVI_21110001_I_QP_MIN = 46         // h1721test1: 40 на c2.qti не видно в inputFormat, IDR всё равно до 32 КБ
+        const val BONAUTO_20362105_CHANNEL ="20362105"
         const val BONAUTO_20362105_CEILING_BPS = 1_000_000
         const val KIA_20032131_CHANNEL = "20032131"       // Kia Seltos 2026 Китай, QTI sm6150_au madison (h672)
         const val VW_20082120_CHANNEL = "20082120"        // VW, protocol 1.0, versionName="RADIO" (h93)
