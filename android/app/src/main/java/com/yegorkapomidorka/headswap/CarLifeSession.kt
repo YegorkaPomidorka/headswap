@@ -851,8 +851,12 @@ class CarLifeSession(
     private fun tooBigForHu(payload: ByteArray): Boolean {
         if (!bridge.huLgePivi21110001 || payload.size <= AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET) return false
         oversizeDropped++
-        if (oversizeDropped <= 3 || oversizeDropped % 50 == 0L)
-            AppLog.i("видео: LGE Pivi, кадр ${payload.size} Б больше лимита ГУ, выбрасываю и жду IDR (всего $oversizeDropped)")
+        // h1721test1: на 1 Мбит/с IDR выходили 16-32 КБ подряд, ГУ ~12 с без видео рвёт USB. Режем битрейт, пока IDR не влезет.
+        val old = bitratePolicy.current
+        val cut = bitratePolicy.lowerCeiling(maxOf(AaBridgeCore.LGE_PIVI_21110001_MIN_BPS, (minOf(bitratePolicy.ceilingBps, old) * 0.7).toInt()))
+        if (cut && bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
+        if (cut || oversizeDropped <= 10 || oversizeDropped % 50 == 0L)
+            AppLog.i("видео: LGE Pivi, кадр ${payload.size} Б больше лимита ГУ, выбрасываю и жду IDR (всего $oversizeDropped, потолок ${bitratePolicy.ceilingBps / 1000} кбит/с)")
         return true
     }
     private var oversizeDropped = 0L
@@ -989,6 +993,7 @@ class CarLifeSession(
         // на 800 кбит/с. Тепловой потолок (BitratePolicy.thermalCapBps) живёт отдельно и берётся через min в update().
         lowerHuCeiling(bridge.huPioneerRm56, AaBridgeCore.PIONEER_RM56_CEILING_BPS, "Pioneer RM56E8B")
         // Mazda 20622111 (h238/h359): 1,5 Мбит/с, чтобы IDR реже вылезали за лимит пакета ГУ.
+        if (bridge.huLgePivi21110001) bitratePolicy.lowerFloor(AaBridgeCore.LGE_PIVI_21110001_MIN_BPS)
         lowerHuCeiling(bridge.huLgePivi21110001, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS, "LGE Pivi 21110001")
         lowerHuCeiling(bridge.huMazda20622111, AaBridgeCore.MAZDA_20622111_CEILING_BPS, "Mazda 20622111")
         // Bon-Auto 20362105 (h1111): 1 Мбит/с, чтобы кадры (особенно IDR) были поменьше.

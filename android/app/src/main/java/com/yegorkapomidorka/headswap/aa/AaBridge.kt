@@ -3598,8 +3598,9 @@ class AaBridgeCore(
         @Volatile var hondaLearnedCeilingBps = HONDA_20772122_CEILING_BPS
         /** LGE Pivi на QNX (Range Rover Evoque, h582/h1721): VIDEO_DATA ≤ 14380 Б проходит, ≥ 16719 Б - ГУ перестаёт читать USB, EIO через 12 с. Куски кадра не склеивает (h582 test1: кубики). */
         const val LGE_PIVI_21110001_CHANNEL = "21110001"
-        const val LGE_PIVI_21110001_CEILING_BPS = 1_000_000
-        const val LGE_PIVI_21110001_I_QP_MIN = 40         // на машине не проверено: IDR 1280x720 должен влезть в 15000 Б
+        const val LGE_PIVI_21110001_CEILING_BPS = 500_000 // h1721test1: на 1 Мбит/с IDR 1280x720 выходили 16-32 КБ
+        const val LGE_PIVI_21110001_MIN_BPS = 150_000     // дно страховки: потолок ×0,7 на каждый кадр больше лимита
+        const val LGE_PIVI_21110001_I_QP_MIN = 46         // h1721test1: 40 на c2.qti не видно в inputFormat, IDR всё равно до 32 КБ
         const val BONAUTO_20362105_CHANNEL ="20362105"
         const val BONAUTO_20362105_CEILING_BPS = 1_000_000
         const val KIA_20032131_CHANNEL = "20032131"       // Kia Seltos 2026 Китай, QTI sm6150_au madison (h672)
