@@ -143,6 +143,20 @@ class AaBridgeCoreTest {
     }
 
     @Test
+    fun lgePiviChannelForcesTranscodeAndResetsOnAttach() {
+        // h582/h1721: Range Rover Evoque, VIDEO_DATA > ~16 КиБ вешает чтение USB
+        core.onHuStatistic("20622111")
+        assertFalse(core.huLgePivi21110001)
+        core.transcodeEnabled = false
+        core.onHuStatistic("21110001")
+        assertTrue(core.huLgePivi21110001)
+        assertTrue(core.huMazda20622111)
+        assertTrue(core.transcodeEnabled)
+        core.attach(link)
+        assertFalse(core.huLgePivi21110001)
+    }
+
+    @Test
     fun mobisFlagFromHuInfoOrChannelForcesTranscode() {
         // h242: Tucson (Mobis CCNC) опознаётся по HU_INFO, запасной признак - канал 20022188
         assertFalse(core.huMobisNx4c)
