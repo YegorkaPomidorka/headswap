@@ -1390,6 +1390,7 @@ class BridgeService : Service() {
             core.touchDecimationProvider = { aaPrefs.touchDecimation }
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
             core.pauseHeartbeatProvider = { aaPrefs.pauseHeartbeat }
+            core.frameLimit15kProvider = { aaPrefs.frameLimit15k }
             EqLive.settings = aaPrefs.eq   // иначе в свежем процессе EQ плоский, пока не тронешь ползунок (Тимур, CN7, 01.12)
             core.transcodeEnabled = true
             core.refDecoderFactory = { sink -> RefDecoder(sink) { AppLog.i(it, false) } }
@@ -1574,6 +1575,7 @@ class BridgeService : Service() {
             core.touchDecimationProvider = { aaPrefs.touchDecimation }
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
             core.pauseHeartbeatProvider = { aaPrefs.pauseHeartbeat }
+            core.frameLimit15kProvider = { aaPrefs.frameLimit15k }
             core.phoneMic = PhoneMicCapture(applicationContext)
             core.usbAudioEnabled = aaPrefs.usbAudio
             EqLive.settings = aaPrefs.eq

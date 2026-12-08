@@ -381,7 +381,7 @@ class AaBridgeCore(
         private set
     @Volatile var huSemidriveX9 = false        // Honda CR-V 6 SEMIDRIVE X9 (channel 21580005, h219/h606): иконку на приборке обновляет только повтор MEDIA_INFO
         private set
-    @Volatile var huLgePivi21110001 = false    // LGE Pivi (Range Rover Evoque, h582/h1721): лимит пакета как у Mazda 20622111, но куски кадра не склеивает
+    @Volatile var huLgePivi21110001 = false    // LGE Pivi (Range Rover Evoque, h582/h1721): лимит пакета как у Mazda 20622111, но куски кадра не склеивает; или тумблер «Лимит кадра 15 КБ» в «Для разработчиков»
         private set
     @Volatile var huHonda20772122 = false      // Honda XR-V 2022 (channel 20772122, h1235): IDR ≥ ~600 КиБ - ГУ сбрасывает USB (EIO)
     @Volatile var huBonAuto20362105 = false    // Bon-Auto (Mitsubishi Outlander, channel 20362105, h1063/h1111): низ кадра - каша при любом разрешении, EIO; пробуем потолок битрейта
@@ -497,6 +497,8 @@ class AaBridgeCore(
     /** Задержка видео на время воспроизведения (мс, 0 = выкл) и «на экране играет видео»: читаются на каждый кадр энкодера. */
     @Volatile var videoDelayMsProvider: () -> Int = { 0 }
     @Volatile var videoPlayingProvider: () -> Boolean = { false }
+    /** Тумблер разработчика «Лимит кадра 15 КБ»: тот же путь, что у huLgePivi21110001, для любого ГУ; читается в onHuStatistic. */
+    @Volatile var frameLimit15kProvider: () -> Boolean = { false }
     private val videoHold = VideoHold()
     @Volatile private var lastTouchMs = NEVER   // любое касание и клавиша с ГУ, включая MOVE и съеденные свайпы
     /** Свайп скрыл (hide = true) или вернул рейку лаунчера. Зовётся с потока тача. */
@@ -1188,14 +1190,16 @@ class AaBridgeCore(
             huHonda20772122 = true
             log("BRIDGE ГУ Honda 20772122: потолок битрейта ${HONDA_20772122_CEILING_BPS / 1000} кбит/с, срез по IDR > ${HONDA_20772122_IDR_LIMIT / 1000} КБ (h1235)", true)
         }
-        if (channel == LGE_PIVI_21110001_CHANNEL && !huLgePivi21110001) {
+        val byPref = frameLimit15kProvider()
+        if ((channel == LGE_PIVI_21110001_CHANNEL || byPref) && !huLgePivi21110001) {
             huLgePivi21110001 = true
             huMazda20622111 = true             // обложка ≤ 12 КБ и страховка в send() - как у Mazda
-            log("BRIDGE ГУ LGE Pivi 21110001: кадр > $MAZDA_20622111_MAX_VIDEO_PACKET Б выбрасываю и жду IDR, потолок ${LGE_PIVI_21110001_CEILING_BPS / 1000} кбит/с (h582/h1721)", true)
+            val who = if (channel == LGE_PIVI_21110001_CHANNEL) "ГУ LGE Pivi 21110001" else "лимит кадра 15 КБ включён в настройках разработчика"
+            log("BRIDGE $who: кадр > $MAZDA_20622111_MAX_VIDEO_PACKET Б выбрасываю и жду IDR, потолок ${LGE_PIVI_21110001_CEILING_BPS / 1000} кбит/с (h582/h1721)", true)
             if (!transcodeEnabled) {
                 // в пробросе размер кадров задаёт AA: IDR 30-100 КБ не прошёл бы никогда
                 transcodeEnabled = true
-                log("BRIDGE ГУ LGE Pivi 21110001: passthrough отключаю, перекодирование принудительно", true)
+                log("BRIDGE $who: passthrough отключаю, перекодирование принудительно", true)
             }
         }
         if (channel == BONAUTO_20362105_CHANNEL && !huBonAuto20362105) {

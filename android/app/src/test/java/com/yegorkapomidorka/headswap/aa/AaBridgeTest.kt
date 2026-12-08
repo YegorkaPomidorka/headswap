@@ -157,6 +157,19 @@ class AaBridgeCoreTest {
     }
 
     @Test
+    fun frameLimit15kPrefActsLikeLgePiviOnAnyChannel() {
+        core.transcodeEnabled = false
+        core.onHuStatistic("20832125")
+        assertFalse(core.huLgePivi21110001)
+        core.frameLimit15kProvider = { true }
+        core.onHuStatistic("20832125")
+        assertTrue(core.huLgePivi21110001)
+        assertTrue(core.transcodeEnabled)
+        core.attach(link)
+        assertFalse(core.huLgePivi21110001)
+    }
+
+    @Test
     fun mobisFlagFromHuInfoOrChannelForcesTranscode() {
         // h242: Tucson (Mobis CCNC) опознаётся по HU_INFO, запасной признак - канал 20022188
         assertFalse(core.huMobisNx4c)

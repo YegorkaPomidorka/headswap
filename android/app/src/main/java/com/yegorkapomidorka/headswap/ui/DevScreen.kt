@@ -149,6 +149,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
             group(listOf(
                 row(c.getString(R.string.dev_own_idr_title), c.getString(R.string.dev_own_idr_sub), aa.ownIdr) { aa.ownIdr = it },
                 row(c.getString(R.string.dev_video_time_ms_title), c.getString(R.string.dev_video_time_ms_sub), aa.videoTimeMs) { aa.videoTimeMs = it },
+                row(c.getString(R.string.dev_frame_limit_title), c.getString(R.string.dev_frame_limit_sub), aa.frameLimit15k) { aa.frameLimit15k = it },
             )),
         )
         body.addView(customResCard())
