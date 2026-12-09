@@ -21,6 +21,8 @@
 
     <string name="dev_section_music_chunk">Taille des paquets musique (expérimental)</string>
     <string name="dev_music_chunk_note">Plus petite, elle réduit le tampon de l\'autoradio mais augmente le nombre de paquets sur l\'USB. Si le son saccade, revenez à « Comme l\'envoie Android Auto »</string>
+    <string name="dev_drop_stale_title">Abandonner le son en retard</string>
+    <string name="dev_drop_stale_sub">Désactivez si la musique saccade. Le son peut être en retard sur l\'image</string>
     <string name="dev_section_voice_chunk">Taille des paquets voix (expérimental)</string>
     <string name="dev_voice_chunk_note">Réponses de l\'assistant et consignes de navigation. Auto : 1024 o sur VW CNS2 Delphi, sinon comme l\'envoie AA</string>
     <string name="dev_section_tts_preroll">Silence avant la consigne (expérimental)</string>

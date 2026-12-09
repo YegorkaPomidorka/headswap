@@ -21,6 +21,8 @@
 
     <string name="dev_section_music_chunk">音乐数据包大小（实验性）</string>
     <string name="dev_music_chunk_note">数据包越小，车机上的缓冲越小，但通过 USB 传输的包越多。如果声音卡顿，请切换回“与 Android Auto 发送的一致”</string>
+    <string name="dev_drop_stale_title">丢弃延迟的音频</string>
+    <string name="dev_drop_stale_sub">如果音乐卡顿，请关闭。声音可能落后于画面</string>
     <string name="dev_section_voice_chunk">语音数据包大小（实验性）</string>
     <string name="dev_voice_chunk_note">语音助手回复和导航提示音。自动：大众 CNS2 Delphi 车机使用 1024 B，其余与 AA 发送的一致</string>
     <string name="dev_section_tts_preroll">提示音前的静音（实验性）</string>
