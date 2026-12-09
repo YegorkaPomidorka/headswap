@@ -357,6 +357,8 @@ class AaBridgeCore(
     private var naviShownSinceRaise = false   // Honda: после последнего NAVI=1 уже был SHOW (переход 0->1 приборкой «израсходован»)
     @Volatile var huVwBt1420 = false           // VW BT 1420 (Павел, канал 20082138): по воздуху без heartbeat на PAUSE рвёт CarLife через ~1 мин
     @Volatile var huVwCns2Delphi = false       // VW CNS2 Delphi 20082114 (h425): речь AA в голосовой сессии молчит в TTS, шлём в VR
+    @Volatile var huNavInMedia = false         // Hyundai IX35 20022191: TTS молчит, подсказки AA в MEDIA при любом режиме, кроме VR
+        private set
     @Volatile var huVwCns3_20082122 = false    // VW CNS3 20082122 (Tharu XR, h602/h1239): звонок по флажку сообщаем ГУ, как на Delphi
     /** Звонок (флажок «Сообщать ГУ о звонках») сообщаем ГУ и глушим MEDIA: VW CNS2 Delphi (h425), VW CNS3 20082122 (h1239). */
     val huReportsCalls: Boolean get() = huVwCns2Delphi || huVwCns3_20082122
@@ -456,6 +458,17 @@ class AaBridgeCore(
 
     /** h1318: отложенный VR_STOP подсказок навигации (тот же дебаунс, что у TTS: AA дёргает START/STOP между кусками фразы). */
     private val navStopTimer = AudioTimer()
+
+    /** Подсказки в MEDIA (ГУ без TTS, [huNavInMedia], ADR 0090): речь идёт в MEDIA через [navMixer], TTS не трогаем. */
+    private val navMixer = NavMediaMixer()
+    private var navMix = false                 // подсказка сейчас идёт в MEDIA
+    private var navMixOwnsMedia = false        // MEDIA INIT сделан ради подсказки, музыки AA не было
+    private var lastAaMediaMs = -1L            // последний пакет музыки AA (не подсказки)
+    private var feedingNav = false             // onAudioData MEDIA зовёт сам мост с речью
+    private val navMixStopTimer = AudioTimer()
+
+    /** Диагностика: телефон играет NAVIGATION_GUIDANCE, а речь по AA ch4 не пришла (голос ушёл мимо AA). */
+    private val navMissTimer = AudioTimer()
 
     /** h425: Delphi глотает TTS_INIT в одну миллисекунду с NAVI=1; речь копится, INIT уходит через [TTS_INIT_AFTER_NAVI_MS]. */
     private val ttsInitTimer = AudioTimer()
@@ -676,6 +689,11 @@ class AaBridgeCore(
     @Synchronized
     fun onPhoneSpeech(active: Boolean, nav: Boolean) {
         val now = clockMs()
+        if (active && nav && this.active == Source.AA && !navMissTimer.pending) {
+            navMissTimer.start(NAV_MISS_MS) {
+                log("BRIDGE телефон играет подсказку навигатора (NAVIGATION_GUIDANCE), а AA за $NAV_MISS_MS мс речь не прислал: голос ушёл мимо AA, на телефон", true)
+            }
+        }
         if (active && nav && navChannelProvider() == NavChannel.VR &&
             assistantHold.navStarted(btAudio = !audioViaHuProvider() && playerControllable(), playing = playerPlaying(), now = now)) {
             log("BRIDGE подсказка навигатора (режим VR), звук не через Headswap: пауза плеера на время фразы", true)
@@ -754,11 +772,13 @@ class AaBridgeCore(
         huMobisNx4c = false                    // HU_INFO / STATISTIC_INFO придут заново в этой сессии
         huVwCns2Delphi = false                 // STATISTIC_INFO придёт заново в этой сессии
         huVwCns3_20082122 = false              // STATISTIC_INFO придёт заново в этой сессии
-        huIdleVideoHeartbeat = false           // STATISTIC_INFO придёт заново в этой сессии
+        huNavInMedia = false                   // STATISTIC_INFO придёт заново в этой сессии
+        huIdleVideoHeartbeat = false          // STATISTIC_INFO придёт заново в этой сессии
         vrReply = false
         navVr = false
         navStopTimer.cancel()
-        desktopVoiceOn = false                 // новая CarLife-сессия: панель лаунчера закрыта
+        resetNavMix()
+        desktopVoiceOn = false                // новая CarLife-сессия: панель лаунчера закрыта
         touchDecimator.reset()
         touchDecimationLogged = 1
         touchPacer.reset()
@@ -1209,6 +1229,10 @@ class AaBridgeCore(
         if (channel == VW_20082120_CHANNEL || channel == VW_CNS3_20082122_CHANNEL || channel == VW_CNS3_20082134_CHANNEL ||
             channel == VW_CNS3_20082141_CHANNEL || channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huVw20082120 = true
         if (channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huIdleVideoHeartbeat = true
+        if (channel == HYUNDAI_IX35_20022191_CHANNEL && !huNavInMedia) {
+            huNavInMedia = true
+            log("BRIDGE ГУ Hyundai IX35 20022191: TTS не играет, подсказки навигатора в MEDIA", true)
+        }
         if (channel == VW_CNS3_20082122_CHANNEL && !huVwCns3_20082122) {
             huVwCns3_20082122 = true
             log("BRIDGE ГУ VW CNS3 20082122: звонок по флажку сообщаю ГУ (MODULE_STATUS PHONE + TELE_STATE), MEDIA на паузу", true)
@@ -1685,7 +1709,10 @@ class AaBridgeCore(
     override fun onAudioStart(chan: Int) {
         log("BRIDGE AA audio START ch$chan (${AapMessages.channelName(chan)}) -> CarLife ${carlifeChannel(chan)?.let { chName(it) } ?: "не пересылается"}", true)
         if (carlifeChannel(chan) == CarlifeAudio.CH_MEDIA) releaseHuPause("AA MEDIA START")
-        if (carlifeChannel(chan) == CarlifeAudio.CH_TTS) ttsPendingStop = false
+        if (carlifeChannel(chan) == CarlifeAudio.CH_TTS) {
+            ttsPendingStop = false
+            navMissTimer.cancel()
+        }
         if (carlifeChannel(chan) == CarlifeAudio.CH_TTS && ttsStopTimer.cancel()) {
             log("BRIDGE TTS STOP отменён: SPEECH START до истечения ${TTS_STOP_DELAY_MS} мс, INIT не повторяю", true)
         }
@@ -1720,10 +1747,23 @@ class AaBridgeCore(
             sendNavViaVr(chan, pcm)
             return
         }
+        // ГУ на своём источнике MEDIA не играет: тогда подсказка по-старому в TTS
+        if (ch == CarlifeAudio.CH_TTS && !voice && audioInited[CarlifeAudio.CH_TTS] != true &&
+            (navMix || (huNavInMedia && !huPausedAa))) {
+            sendNavViaMedia(chan, pcm)
+            return
+        }
         if (ch == CarlifeAudio.CH_TTS) {
             if (ttsStopTimer.cancel()) log("BRIDGE TTS STOP отменён: данные ch$chan до истечения ${TTS_STOP_DELAY_MS} мс, INIT не повторяю", true)
         } else if (!admitMedia()) {
             return
+        } else if (!feedingNav) {
+            lastAaMediaMs = clockMs()
+            if (navMixOwnsMedia) {
+                navMixOwnsMedia = false
+                log("BRIDGE музыка AA пошла: MEDIA больше не только для подсказки", false)
+            }
+            if (navMixer.pendingFrames > 0) navMixer.mixInto(pcm)
         }
         if (audioInited[ch] != true) {
             val setting = if (ch == CarlifeAudio.CH_MEDIA) musicRateProvider() else MusicRate.AUTO
@@ -1832,6 +1872,11 @@ class AaBridgeCore(
     override fun onAudioStop(chan: Int) {
         val ch = carlifeChannel(chan) ?: return
         log("BRIDGE AA audio STOP ch$chan", true)
+        if (ch == CarlifeAudio.CH_TTS && navMix) {
+            if (!musicFlowing()) flushNavAlone()
+            navMixStopTimer.start(TTS_STOP_DELAY_MS) { navMixEnd() }
+            return
+        }
         if (ch == CarlifeAudio.CH_TTS && ttsInitTimer.pending) {
             ttsPendingStop = true
             log("BRIDGE TTS STOP после выдачи накопленной речи (${ttsPending.sumOf { it.size }} Б)", true)
@@ -1857,6 +1902,64 @@ class AaBridgeCore(
             log("BRIDGE CarLife TTS STOP отложен на ${TTS_STOP_DELAY_MS} мс", true)
             ttsStopTimer.start(TTS_STOP_DELAY_MS) { ttsStopNow() }
         }
+    }
+
+    /**
+     * Подсказка в MEDIA ([huNavInMedia], ADR 0090). Музыка AA идёт - речь ждёт в [navMixer] и подмешивается в её пакеты
+     * (громкость - ползунок музыки ГУ); музыки нет - речь уходит как MEDIA сама, в реальном времени пакетами AA.
+     */
+    private fun sendNavViaMedia(chan: Int, pcm: ByteArray) {
+        navMixStopTimer.cancel()
+        if (!navMix) {
+            navMix = true
+            ttsPackets = 0
+            log("BRIDGE подсказка ch$chan -> CarLife MEDIA (ГУ без TTS), музыка ${if (musicFlowing()) "играет: подмешиваю" else "не играет: шлю речь одну"}", true)
+        }
+        navMixer.push(pcm)
+        if (++ttsPackets <= TTS_DIAG_PACKETS) {
+            val (peak, rms) = CarlifeAudio.pcm16Stats(pcm)
+            log("BRIDGE подсказка в MEDIA, пакет #$ttsPackets: ${pcm.size} Б, peak=$peak rms=%.1f".format(rms), false)
+        }
+        if (!musicFlowing()) flushNavAlone()
+    }
+
+    private fun musicFlowing() = audioInited[CarlifeAudio.CH_MEDIA] == true && lastAaMediaMs >= 0 &&
+        clockMs() - lastAaMediaMs < NAV_MIX_MUSIC_GAP_MS
+
+    /** Речь без музыки: обычным путём MEDIA (INIT, EQ, ресэмпл под ГУ, нарезка). */
+    private fun flushNavAlone() {
+        if (navMixer.pendingFrames == 0) return
+        if (audioInited[CarlifeAudio.CH_MEDIA] != true && !navMixOwnsMedia) {
+            navMixOwnsMedia = true
+            log("BRIDGE MEDIA открываю ради подсказки (музыки AA нет)", true)
+        }
+        val out = navMixer.drain()
+        feedingNav = true
+        try {
+            onAudioData(AapMessages.CH_AUDIO_MEDIA, out, 0)
+        } finally {
+            feedingNav = false
+        }
+    }
+
+    /** Подсказка договорила ([TTS_STOP_DELAY_MS] без новой речи): хвост отдать, MEDIA, открытую только ради неё, на паузу. */
+    private fun navMixEnd() {
+        navMix = false
+        if (!musicFlowing()) flushNavAlone()
+        log("BRIDGE подсказка в MEDIA закончилась", true)
+        if (navMixOwnsMedia) {
+            navMixOwnsMedia = false
+            requestMediaPause("подсказка в MEDIA закончилась, музыки AA нет")
+        }
+    }
+
+    private fun resetNavMix() {
+        navMixStopTimer.cancel()
+        navMissTimer.cancel()
+        navMixer.clear()
+        navMix = false
+        navMixOwnsMedia = false
+        lastAaMediaMs = -1L
     }
 
     /**
@@ -2265,6 +2368,7 @@ class AaBridgeCore(
         ttsStopTimer.cancel()
         navStopTimer.cancel()
         navVr = false
+        resetNavMix()
         dropTtsPending()
         mediaReleaseTimer.cancel()
         naviSent = false
@@ -2279,6 +2383,7 @@ class AaBridgeCore(
     private fun stopAllAudio(why: String) {
         ttsStopTimer.cancel()
         closeNavVr(why, moduleOff = true)       // h1318: открытый поток подсказок закрываем сразу
+        resetNavMix()
         mediaReleaseTimer.cancel()
         voiceExitTimer.cancel()
         voice = false
@@ -3609,6 +3714,7 @@ class AaBridgeCore(
         const val BONAUTO_20362105_CEILING_BPS = 1_000_000
         const val KIA_20032131_CHANNEL = "20032131"       // Kia Seltos 2026 Китай, QTI sm6150_au madison (h672)
         const val VW_20082120_CHANNEL = "20082120"        // VW, protocol 1.0, versionName="RADIO" (h93)
+        const val HYUNDAI_IX35_20022191_CHANNEL = "20022191"   // плата Hyundai «IX35» (Иран, 08.12): TTS не играет, подсказки в MEDIA
         const val VW_CNS3_20082122_CHANNEL = "20082122"   // VW CNS3 (Tharu и др.): рвёт USB через ~5,6 с PAUSE без heartbeat (h222)
         const val VW_CNS3_20082134_CHANNEL = "20082134"   // VW CNS3 Tiguan L Pro: рвёт CarLife по Wi-Fi через ~5,1-5,7 с PAUSE (h224)
         const val VW_CNS3_20082141_CHANNEL = "20082141"   // VW CNS3 Teramont Pro / Tiguan L Pro: рвёт USB через ~5,5-9 с PAUSE (h1668)
@@ -3630,6 +3736,10 @@ class AaBridgeCore(
         const val PIONEER_RM56_MODEL = "RM56E8B"
         const val PIONEER_RM56_CEILING_BPS = 800_000      // 4-5 Мбит/с рвут USB за 25-30 с, 2 Мбит/с - 195 с, 800 кбит/с - 1301 с; test1: 1 Мбит/с + музыка 32 кГц (~1 Мбит/с PCM) рвёт за 23-140 с
         const val PIONEER_RM56_MAX_FPS = 10
+        /** Подсказки в MEDIA: музыка «играет», если её пакет был не дольше этого назад (AA шлёт ~каждые 43 мс). */
+        const val NAV_MIX_MUSIC_GAP_MS = 250L
+        /** Диагностика: столько ждём речь AA ch4 после того, как телефон заиграл NAVIGATION_GUIDANCE. */
+        const val NAV_MISS_MS = 1500L
         const val MEDIA_RATE = 48000
         const val MEDIA_RATE_CN7 = 32000
         const val MEDIA_RATE_PIONEER_RM56 = 22050         // h277: музыка 32 кГц добавляла на USB ~1 Мбит/с, 22,05 кГц - вдвое меньше
