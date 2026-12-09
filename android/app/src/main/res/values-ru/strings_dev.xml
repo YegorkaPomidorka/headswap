@@ -21,6 +21,8 @@
 
     <string name="dev_section_music_chunk">Размер пакета музыки (эксперимент)</string>
     <string name="dev_music_chunk_note">Мельче — меньше буфер на ГУ, но больше пакетов по USB. Если звук заикается, верните «Как отдаёт Android Auto»</string>
+    <string name="dev_drop_stale_title">Выбрасывать опоздавший звук</string>
+    <string name="dev_drop_stale_sub">Выключите, если музыка заикается. Звук может отставать от видео</string>
     <string name="dev_section_video_hold">Задержка видео при воспроизведении (эксперимент)</string>
     <string name="dev_video_hold_note">ГУ играет звук с опозданием около секунды. Пока приложение на экране что-то играет, картинка придерживается на это время. Касание экрана сразу возвращает картинку в «сейчас»</string>
     <string name="dev_video_hold_off">Выкл</string>

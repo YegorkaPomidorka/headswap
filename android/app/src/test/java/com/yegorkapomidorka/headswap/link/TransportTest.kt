@@ -493,6 +493,30 @@ class TransportTest {
     }
 
     @Test
+    fun streamSendsStaleMediaDataWhenDropIsOff() {
+        // h1737: тумблер «Выбрасывать опоздавший звук» выключен - залежавшийся MEDIA_DATA уходит как есть
+        val tick = java.util.concurrent.atomic.AtomicLong(0)
+        val gate = CountDownLatch(1)
+        val written = Collections.synchronizedList(ArrayList<Pair<Int, ByteArray>>())
+        val t = StreamTransport(BlockingIn(), GatedOut(gate), TransportCaps.USB_AOA, "test", clock = { tick.get() })
+        t.setDropsStaleMedia(false)
+        val latch = CountDownLatch(3)
+        t.start({ _, _ -> }, { c, i -> written += c to i; latch.countDown() }, { })
+        val plug = Wire.cmdInner(Msg.MD_INFO, ByteArray(10))
+        val stale = Wire.dataInner(0x00030006, 1, ByteArray(4096))
+        t.send(Ch.CMD, plug)
+        Thread.sleep(50)
+        t.send(Ch.MEDIA, stale)
+        tick.set(400)           // > STALE_MEDIA_MS (300)
+        t.send(Ch.MEDIA, Wire.dataInner(0x00030006, 2, ByteArray(4096)))
+        gate.countDown()
+        assertTrue(latch.await(5, TimeUnit.SECONDS))
+        assertEquals(3, written.size)
+        assertArrayEquals("опоздавший MEDIA_DATA отправлен", stale, written[1].second)
+        t.close()
+    }
+
+    @Test
     fun streamKeepsStaleMediaInitAndVideo() {
         // по возрасту выбрасываем только MEDIA_DATA; MEDIA_INIT (управляющий) и видео не трогаем
         val tick = java.util.concurrent.atomic.AtomicLong(0)
