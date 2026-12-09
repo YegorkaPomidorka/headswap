@@ -1914,6 +1914,11 @@ class AaBridgeCore(
             navMix = true
             ttsPackets = 0
             log("BRIDGE подсказка ch$chan -> CarLife MEDIA (ГУ без TTS), музыка ${if (musicFlowing()) "играет: подмешиваю" else "не играет: шлю речь одну"}", true)
+            // MEDIA открывается под подсказку: тишина вперёд, чтобы ГУ не съела первые слоги (как у VR, ADR 0078)
+            if (audioInited[CarlifeAudio.CH_MEDIA] != true) {
+                val ms = ttsPrerollProvider().ms ?: NAV_VR_PREROLL_MS
+                if (ms > 0) navMixer.push(ByteArray((ms * TTS_BYTES_PER_SEC / 1000) and 1.inv()))
+            }
         }
         navMixer.push(pcm)
         if (++ttsPackets <= TTS_DIAG_PACKETS) {

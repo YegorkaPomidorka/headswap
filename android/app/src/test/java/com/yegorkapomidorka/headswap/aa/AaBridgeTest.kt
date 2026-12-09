@@ -1604,7 +1604,7 @@ class AaBridgeAudioTest {
         assertTrue(link.modules.none { it.first == 2 })                  // NAVI=1 под подсказку не поднимаем
         val media = link.audio.filter { it.type == CarlifeAudio.dataType(CarlifeAudio.CH_MEDIA) }
         assertEquals(0x30001, link.audio[0].type)                        // MEDIA INIT
-        assertEquals(640 / 2 * 3 * 4, media.sumOf { it.payload.size })   // 16 кГц моно -> 48 кГц стерео
+        assertEquals((400 * 32 + 640) / 2 * 3 * 4, media.sumOf { it.payload.size })   // 400 мс тишины + речь, 16 кГц моно -> 48 кГц стерео
         core.onAudioStop(SPEECH)
         timers.advance(1499)
         assertEquals(0, link.audio.count { it.type == 0x30003 })
