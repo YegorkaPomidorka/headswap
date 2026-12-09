@@ -135,6 +135,10 @@ class DevScreen(host: MainActivity) : Screen(host) {
             lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
         )
 
+        body.addView(
+            group(listOf(row(c.getString(R.string.dev_drop_stale_title), c.getString(R.string.dev_drop_stale_sub), aa.dropStaleMedia) { aa.dropStaleMedia = it })),
+        )
+
         radioSection(body, R.string.dev_section_voice_chunk, R.string.dev_voice_chunk_note, VoiceChunk.values(), { it.titleRes }, { aa.voiceChunk }) { aa.voiceChunk = it }
         radioSection(body, R.string.dev_section_tts_preroll, R.string.dev_tts_preroll_note, TtsPreroll.values(), { it.titleRes }, { aa.ttsPreroll }) { aa.ttsPreroll = it }
         radioSection(body, R.string.dev_section_touch_decimation, R.string.dev_touch_decimation_note, TouchDecimation.values(), { it.titleRes }, { aa.touchDecimation }) { aa.touchDecimation = it }

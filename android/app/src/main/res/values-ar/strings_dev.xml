@@ -21,6 +21,8 @@
 
     <string name="dev_section_music_chunk">حجم حزمة الموسيقى (تجريبي)</string>
     <string name="dev_music_chunk_note">كلما صغر الحجم صغرت الذاكرة المؤقتة في شاشة السيارة وزادت الحزم عبر USB. إذا تقطّع الصوت، فارجع إلى «كما يرسله Android Auto»</string>
+    <string name="dev_drop_stale_title">تجاهل الصوت المتأخر</string>
+    <string name="dev_drop_stale_sub">أوقفه إذا كانت الموسيقى تتقطّع. قد يتأخر الصوت عن الفيديو</string>
     <string name="dev_section_voice_chunk">حجم حزمة الصوت (تجريبي)</string>
     <string name="dev_voice_chunk_note">ردود المساعد وتنبيهات الملاحة. تلقائي: 1024 B على VW CNS2 Delphi، وفي غيره كما يرسله AA</string>
     <string name="dev_section_tts_preroll">صمت قبل التنبيه (تجريبي)</string>

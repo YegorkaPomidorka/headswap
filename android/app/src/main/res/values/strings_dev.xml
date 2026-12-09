@@ -22,6 +22,8 @@
 
     <string name="dev_section_music_chunk">Music packet size (experimental)</string>
     <string name="dev_music_chunk_note">Smaller means a smaller buffer on the head unit but more packets over USB. If the sound stutters, switch back to “As Android Auto sends it”</string>
+    <string name="dev_drop_stale_title">Drop late audio</string>
+    <string name="dev_drop_stale_sub">Turn off if music stutters. Audio may lag behind video</string>
     <string name="dev_section_video_hold">Video delay while a video plays (experimental)</string>
     <string name="dev_video_hold_note">The head unit plays sound about a second late. While an app on the screen is playing, the picture is held back by this much. Touch the screen and it jumps back to live</string>
     <string name="dev_video_hold_off">Off</string>

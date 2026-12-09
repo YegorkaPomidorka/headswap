@@ -67,7 +67,13 @@ class StreamTransport(
     override val queuedVideoFrames: Int get() = videoFrames.get()
     override val drainBytesPerSec: Double get() = drain.bytesPerSec
     override fun queueSize(chan: Int): Int = queue.size + video.size
-    override val dropsStaleMedia: Boolean get() = true
+    @Volatile private var dropStale = true
+
+    override fun setDropsStaleMedia(on: Boolean) {
+        dropStale = on
+    }
+
+    override val dropsStaleMedia: Boolean get() = dropStale
     private val audioStats = AudioWriteStats()
 
     override fun dropQueued(chan: Int, pred: (ByteArray) -> Boolean): Int {
@@ -177,7 +183,7 @@ class StreamTransport(
                 val wait = clock() - o.at
                 // Устаревший медиа-звук не отправляем: при затыке писателя (сбой Wi-Fi/USB) он копит
                 // буфер плеера ГУ и звук уходит в отставание от видео. INIT/STOP не трогаем.
-                if (o.chan == Ch.MEDIA && o.inner.size >= 12 && Wire.u32(o.inner, 8) == CarlifeAudio.MEDIA_DATA &&
+                if (dropStale && o.chan == Ch.MEDIA && o.inner.size >= 12 && Wire.u32(o.inner, 8) == CarlifeAudio.MEDIA_DATA &&
                     wait > STALE_MEDIA_MS
                 ) {
                     if (staleMedia.incrementAndGet() % 50 == 0) {

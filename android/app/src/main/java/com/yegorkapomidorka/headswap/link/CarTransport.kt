@@ -77,6 +77,9 @@ interface CarTransport {
     /** Транспорт сам выбрасывает залежавшийся MEDIA_DATA при записи: счётный лимит очереди музыке тогда не нужен. */
     val dropsStaleMedia: Boolean get() = false
 
+    /** Настройка «Выбрасывать опоздавший звук» (h1737); только поток с очередью, остальные игнорируют. */
+    fun setDropsStaleMedia(on: Boolean) {}
+
     val queuedVideoBytes: Long
     val queuedVideoFrames: Int
 
