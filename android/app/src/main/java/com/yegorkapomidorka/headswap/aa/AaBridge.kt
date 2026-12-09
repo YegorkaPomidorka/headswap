@@ -357,7 +357,7 @@ class AaBridgeCore(
     private var naviShownSinceRaise = false   // Honda: после последнего NAVI=1 уже был SHOW (переход 0->1 приборкой «израсходован»)
     @Volatile var huVwBt1420 = false           // VW BT 1420 (Павел, канал 20082138): по воздуху без heartbeat на PAUSE рвёт CarLife через ~1 мин
     @Volatile var huVwCns2Delphi = false       // VW CNS2 Delphi 20082114 (h425): речь AA в голосовой сессии молчит в TTS, шлём в VR
-    @Volatile var huNavInMedia = false         // Hyundai IX35 20022191: TTS молчит, подсказки AA в MEDIA при любом режиме, кроме VR
+    @Volatile var huNavInMedia = false         // Hyundai Elantra (плата IX35) 20022191: TTS молчит, подсказки AA в MEDIA при любом режиме, кроме VR
         private set
     @Volatile var huVwCns3_20082122 = false    // VW CNS3 20082122 (Tharu XR, h602/h1239): звонок по флажку сообщаем ГУ, как на Delphi
     /** Звонок (флажок «Сообщать ГУ о звонках») сообщаем ГУ и глушим MEDIA: VW CNS2 Delphi (h425), VW CNS3 20082122 (h1239). */
@@ -1229,9 +1229,9 @@ class AaBridgeCore(
         if (channel == VW_20082120_CHANNEL || channel == VW_CNS3_20082122_CHANNEL || channel == VW_CNS3_20082134_CHANNEL ||
             channel == VW_CNS3_20082141_CHANNEL || channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huVw20082120 = true
         if (channel == VW_CNS2_20082114_CHANNEL || channel == SKODA_CNS3_21290002_CHANNEL) huIdleVideoHeartbeat = true
-        if (channel == HYUNDAI_IX35_20022191_CHANNEL && !huNavInMedia) {
+        if (channel == HYUNDAI_ELANTRA_20022191_CHANNEL && !huNavInMedia) {
             huNavInMedia = true
-            log("BRIDGE ГУ Hyundai IX35 20022191: TTS не играет, подсказки навигатора в MEDIA", true)
+            log("BRIDGE ГУ Hyundai Elantra (плата IX35) 20022191: TTS не играет, подсказки навигатора в MEDIA", true)
         }
         if (channel == VW_CNS3_20082122_CHANNEL && !huVwCns3_20082122) {
             huVwCns3_20082122 = true
@@ -3719,7 +3719,7 @@ class AaBridgeCore(
         const val BONAUTO_20362105_CEILING_BPS = 1_000_000
         const val KIA_20032131_CHANNEL = "20032131"       // Kia Seltos 2026 Китай, QTI sm6150_au madison (h672)
         const val VW_20082120_CHANNEL = "20082120"        // VW, protocol 1.0, versionName="RADIO" (h93)
-        const val HYUNDAI_IX35_20022191_CHANNEL = "20022191"   // плата Hyundai «IX35» (Иран, 08.12): TTS не играет, подсказки в MEDIA
+        const val HYUNDAI_ELANTRA_20022191_CHANNEL = "20022191"   // Hyundai Elantra, плата «IX35» (Иран, 08.12): TTS не играет, подсказки в MEDIA
         const val VW_CNS3_20082122_CHANNEL = "20082122"   // VW CNS3 (Tharu и др.): рвёт USB через ~5,6 с PAUSE без heartbeat (h222)
         const val VW_CNS3_20082134_CHANNEL = "20082134"   // VW CNS3 Tiguan L Pro: рвёт CarLife по Wi-Fi через ~5,1-5,7 с PAUSE (h224)
         const val VW_CNS3_20082141_CHANNEL = "20082141"   // VW CNS3 Teramont Pro / Tiguan L Pro: рвёт USB через ~5,5-9 с PAUSE (h1668)

@@ -1595,8 +1595,8 @@ class AaBridgeAudioTest {
     }
 
     @Test
-    fun ix35NavWithoutMusicGoesToMediaAloneThenPause() {
-        core.onHuStatistic("20022191")                                   // Hyundai IX35: TTS не играет (ADR 0090)
+    fun elantraNavWithoutMusicGoesToMediaAloneThenPause() {
+        core.onHuStatistic("20022191")                                   // Hyundai Elantra (плата IX35): TTS не играет (ADR 0093)
         core.onCarlifeStart()
         core.onAudioStart(SPEECH)
         core.onAudioData(SPEECH, pcm(640), 1)
@@ -1614,7 +1614,7 @@ class AaBridgeAudioTest {
     }
 
     @Test
-    fun ix35NavIsMixedIntoPlayingMusic() {
+    fun elantraNavIsMixedIntoPlayingMusic() {
         core.onHuStatistic("20022191")
         core.onCarlifeStart()
         core.onAudioData(MEDIA, ByteArray(8192), 1)
@@ -1630,7 +1630,7 @@ class AaBridgeAudioTest {
     }
 
     @Test
-    fun ix35NavGoesToTtsWhileHuOnItsOwnSource() {
+    fun elantraNavGoesToTtsWhileHuOnItsOwnSource() {
         core.onHuStatistic("20022191")
         core.onCarlifeStart()
         core.onAudioData(MEDIA, pcm(100), 1)
