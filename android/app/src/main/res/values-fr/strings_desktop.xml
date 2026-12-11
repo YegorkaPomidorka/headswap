@@ -25,7 +25,7 @@
     <string name="desk_err_prepare">Impossible de préparer le bureau</string>
     <string name="desk_err_bind">Android n\'a pas démarré le service du bureau</string>
     <string name="desk_err_access">L\'accès depuis un ordinateur est indisponible</string>
-    <string name="desk_err_access_ended">Accès terminé. Connectez le téléphone à un ordinateur pour réactiver</string>
+    <string name="desk_err_access_ended">Le système du téléphone a fermé Headswap et l\'activation a été réinitialisée. Ouvrez Headswap sur le téléphone et activez de nouveau</string>
     <string name="desk_err_no_first_frame">Le bureau n\'a pas envoyé la première image en 30 secondes</string>
     <string name="desk_err_generic">Erreur du bureau</string>
     <string name="desk_err_service_timeout">Le service du bureau n\'a pas répondu en 12 secondes</string>
@@ -39,7 +39,7 @@
     <string name="desk_err_close_unconfirmed">Le service n\'a pas confirmé la fermeture de l\'écran. Quittez HeadSwap avant de vous reconnecter</string>
     <string name="desk_err_input">Impossible de transmettre les commandes au bureau : %1$s</string>
     <string name="desk_err_input_queue">La file des commandes est pleine. Reconnectez-vous</string>
-    <string name="desk_err_service_died">Le service du bureau s\'est arrêté ; l\'accès depuis un ordinateur est conservé</string>
+    <string name="desk_err_service_died">Le système du téléphone a arrêté le processus du bureau et il n\'a pas pu être rétabli. Reconnectez le téléphone à la voiture</string>
     <string name="desk_err_activate">Activez l\'accès depuis un ordinateur</string>
 
     <!-- Activation from the phone itself (wireless debugging), Settings - Mode -->

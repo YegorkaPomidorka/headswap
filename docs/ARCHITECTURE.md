@@ -212,6 +212,8 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   `VdmHostLink.HOST_RESTARTING`, на vivo и Samsung (`VdmHostRestart.restartsAdbdOnUsb`, h1525) `DelegatedDexConnector.failureKind` даёт `VDM_HOST_RESTARTING` (без проверок USB/экрана в `canRecoverDesktop`), `DesktopRecoveryPolicy` (бюджет
   2 попытки, после 30 с жизни стола заново) пересоздаёт стол; новый дисплей ждёт хост (`awaitHost`), на ГУ «Восстанавливаю рабочий стол…» (`desk_ph_recovering`). ADR 0083.
 - **Активация рабочего стола живёт в главном процессе** (`DelegatedDesktopInstrumentation`): процесс убит — активации нет.
+  Гибель только `:delegated` (MIUI, `normal_mem_pressure`) активацию не трогает: `canRecoverDesktop` для `HELPER_UNAVAILABLE`
+  пересоздаёт стол на любом транспорте и при погашенном экране, аксессуар проверяет только у USB. ADR 0088.
   Против смахивания — «Скрыть Headswap из Недавних» (ADR 0072). «Восстанавливать активацию»: `PhoneActivation.maybeAutoReactivate`
   из `MainActivity.onResume`, без кода, не чаще раза в 5 минут; после активации с телефона `VdmHostRestart.pinAfterActivation`
   закрепляет 5555 на любом бренде (ADR 0073).
@@ -240,7 +242,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Чёрный экран после камеры заднего хода | свой IDR (`IdrSplice`); ADR 0005 |
 | Поля, растянуто, не тот размер | `VideoMode`, `SpsCrop`, VIDEO_ENCODER_INIT в логе |
 | AA не подключается, `нет VERSION_RESPONSE` | сервер 5277 заглох: ADR 0003; база кейсов (память `hu/`) |
-| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
+| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с, после 8 неудач раз в минуту), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070, 0088 |
 | Прошивка бокса не идёт / «Бокс не подходит» / «Бокс не вернулся» | `BoxFlasher` (шаги `Step`), `BoxFlashProto` (проверка `getversion`, имена кусков), лог `box-flash-*`; ADR 0075 |
 | Обрывы по воздуху | `MultiSocketTransport`, `P2pJoin`, `CarNetwork`, строки `WL`; VPN рвёт сокеты |
 | Звук молчит / приглушён | `AaAudio`, AUDIO_TRANSMISSION_MODE, TTS_STOP; источник на ГУ |

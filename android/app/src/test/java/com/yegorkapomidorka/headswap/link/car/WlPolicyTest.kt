@@ -44,9 +44,9 @@ class WlPolicyTest {
     }
 
     @Test
-    fun boxNoRearmAfterMaxFails() {
-        assertNull(WlPolicy.boxRearmMs(WlMode.BOX, wanted = true, afterSession = false, fails = BOX_MAX_FAILS))
-        assertNull(WlPolicy.boxRearmMs(WlMode.BOX, wanted = true, afterSession = false, fails = BOX_MAX_FAILS + 1))
+    fun boxIdleRearmAfterMaxFails() {
+        assertEquals(BOX_REARM_IDLE_MS, WlPolicy.boxRearmMs(WlMode.BOX, wanted = true, afterSession = false, fails = BOX_MAX_FAILS))
+        assertEquals(BOX_REARM_IDLE_MS, WlPolicy.boxRearmMs(WlMode.BOX, wanted = true, afterSession = false, fails = BOX_MAX_FAILS + 1))
     }
 
     @Test

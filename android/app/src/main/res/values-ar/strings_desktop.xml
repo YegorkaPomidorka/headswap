@@ -25,7 +25,7 @@
     <string name="desk_err_prepare">تعذّر تجهيز سطح المكتب</string>
     <string name="desk_err_bind">لم يشغّل Android خدمة سطح المكتب</string>
     <string name="desk_err_access">الوصول من الكمبيوتر غير متاح</string>
-    <string name="desk_err_access_ended">انتهى الوصول. وصّل الهاتف بالكمبيوتر لإعادة التفعيل</string>
+    <string name="desk_err_access_ended">أغلق نظام الهاتف Headswap وأُعيد ضبط التفعيل. افتح Headswap على الهاتف وفعّله من جديد</string>
     <string name="desk_err_no_first_frame">لم يرسل سطح المكتب الإطار الأول خلال 30 ثانية</string>
     <string name="desk_err_generic">خطأ في سطح المكتب</string>
     <string name="desk_err_service_timeout">لم تستجب خدمة سطح المكتب خلال 12 ثانية</string>
@@ -39,7 +39,7 @@
     <string name="desk_err_close_unconfirmed">لم تؤكد الخدمة إغلاق الشاشة. أغلق HeadSwap قبل إعادة الاتصال</string>
     <string name="desk_err_input">تعذّر تمرير التحكم إلى سطح المكتب: %1$s</string>
     <string name="desk_err_input_queue">قائمة أوامر التحكم ممتلئة. اتصل مرة أخرى</string>
-    <string name="desk_err_service_died">توقفت خدمة سطح المكتب؛ تم الاحتفاظ بالوصول من الكمبيوتر</string>
+    <string name="desk_err_service_died">أوقف نظام الهاتف عملية سطح المكتب وتعذّرت استعادتها. أعد توصيل الهاتف بالسيارة</string>
     <string name="desk_err_activate">فعّل الوصول من الكمبيوتر</string>
 
     <!-- Activation from the phone itself (wireless debugging), Settings - Mode -->

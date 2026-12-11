@@ -177,8 +177,9 @@ const val BOX_REARM_AFTER_SESSION_MS = 2_000L
 const val BOX_REARM_AFTER_FAIL_MS = 1_500L      // первое рукопожатие сразу после появления бокса падает всегда (логи 28.11), повтор проходит
 const val BOX_REARM_SLOW_MS = 10_000L
 const val BOX_FAST_FAILS = 3
-/** Столько неудач подряд - и перевзвод прекращается до следующего ACL_CONNECTED бокса или ручного старта. */
+/** Столько неудач подряд - и перевзвод редкий ([BOX_REARM_IDLE_MS]): ACL бокса утром может не прийти (07.12). */
 const val BOX_MAX_FAILS = 8
+const val BOX_REARM_IDLE_MS = 60_000L
 /** «Стоп» глушит автостарт, пока ACL-события бокса идут чаще: с прошлого события прошло меньше этого. */
 const val BOX_MUTE_GAP_MS = 180_000L
 
@@ -221,7 +222,7 @@ object WlPolicy {
     fun boxRearmMs(mode: WlMode, wanted: Boolean, afterSession: Boolean, fails: Int): Long? = when {
         mode != WlMode.BOX || !wanted -> null
         afterSession -> BOX_REARM_AFTER_SESSION_MS
-        fails >= BOX_MAX_FAILS -> null
+        fails >= BOX_MAX_FAILS -> BOX_REARM_IDLE_MS
         fails <= BOX_FAST_FAILS -> BOX_REARM_AFTER_FAIL_MS
         else -> BOX_REARM_SLOW_MS
     }
