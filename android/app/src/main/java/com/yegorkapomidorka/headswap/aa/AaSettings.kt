@@ -91,11 +91,11 @@ class AaPrefs(ctx: Context) {
         set(v) = sp.edit().putBoolean("frameLimit15k", v).apply()
 
     /**
-     * Выбрасывать музыку, простоявшую в очереди дольше 300 мс (PR #343, ADR 0088); раздел для разработчиков, по умолчанию включено.
-     * Выключают на узком USB (h1737, Hyundai CN7), где дроп каждую секунду режет звук.
+     * Выбрасывать музыку, простоявшую в очереди дольше 300 мс (PR #343, ADR 0088); раздел для разработчиков, по умолчанию выключено:
+     * на медленном USB (h1737 Hyundai CN7, h1751 Tucson HSAE) дроп режет музыку за каждым большим кадром.
      */
     var dropStaleMedia: Boolean
-        get() = sp.getBoolean("dropStaleMedia", true)
+        get() = sp.getBoolean("dropStaleMedia", false)
         set(v) = sp.edit().putBoolean("dropStaleMedia", v).apply()
 
     /** Видео моста: passthrough H.264 AA как есть (по умолчанию с 3.0) или перекодирование. */
