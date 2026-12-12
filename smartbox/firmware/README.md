@@ -52,8 +52,8 @@ bash flash.sh /path/hs-transparent.swu hs-transparent.swu <md5>
 
 Тот же бокс на чипе AX1800M: сборка `ax_202610081657.swu` (md5 `fa902131b3c7a11fdd00012b8baceb5a`), тот же
 исходник, что `ak_202610081659`, но MIPS32r2 little-endian, PIC через `$gp`/GOT. Скрипты:
-`patch_ax_libsdauto.py` (72 слова), `patch_ax_libsdutils.py` (1 слово), сборка `build_ax.py`,
-стенд `../bench/mips_pump_test.py`. Слова собраны keystone (`.set mips32r2`), скрипт сверяет каждое с
+`patch_ax_libsdauto.py` (72 слова), `patch_ax_libsdutils.py` (11 слов), `patch_ax_sddongle.py` (22 слова, с aaonly2),
+сборка `build_ax.py`, стенды `../bench/mips_pump_test.py` и `../bench/mips_usb_reenum_test.py`. Слова собраны keystone (`.set mips32r2`), скрипт сверяет каждое с
 текстом инструкции через capstone и проверяет исходное слово (чужая сборка → стоп).
 
 | ARM (AK3918) | MIPS (AX1800M) | что |
@@ -65,25 +65,61 @@ bash flash.sh /path/hs-transparent.swu hs-transparent.swu <md5>
 | setsockopt 0x6374/0x6380 | 0x6400 | optname 6 (TCP_KEEPCNT) → 1 (TCP_NODELAY), level уже 6, значение 3 |
 | сторож 0x6f34 | 0x7128 (`watchUsbAutoTimerProc` 0x70b8) | `bnez` → `b`: простой USB не ведёт к `exit(0)` |
 | libSdUtils 0x7404 | 0x7484 (`mips_switch_usb_mode`) | `bnez $s2` (host) → nop: mode 3 тоже делает `echo device > …sw_switch_hsotg` |
-| libSdUtils 0x757c | — | **не портировано**, см. ниже |
+| libSdUtils 0x757c (5b) | 0x74bc–0x74e0 | aaonly2: peripheral = `echo host` → `usleep(~1 с)` → `echo device` в sw_switch_hsotg (пересборка USB) |
+| — | sdDongle 0x417818–0x41786c | aaonly2: обработчик «FA running» — событие 2 (телефон принят) зовёт `switch_board_mode(1,2)`; 3/5 — стоковый выход |
 
 USB-ветка. `sdDongle` и `libSdCommon` (`sd_switch_usb_mode`) зовут `switch_board_mode` (libSdUtils 0x7b90),
 та без выбора зовёт `mips_switch_usb_mode` (на ARM — `ak3918_switch_usb_mode`): платформа — константа сборки.
 Mode 2 → peripheral, 3 → host. У mips-ветки нет configfs/UDC: роль переключает PHY
-(`echo device|host > /sys/devices/platform/apb/10000000.otg_new_phy/sw_switch_hsotg`). Поэтому правка 5b
-(«echo > UDC» перед bind = пересборка USB при подключении телефона) аналога не имеет и выключена: придумывать
-host→device-дёрганье PHY без железа не стали.
+(`echo device|host > /sys/devices/platform/apb/10000000.otg_new_phy/sw_switch_hsotg`). Гаджет (normal android →
+accessory) поднимают скрипты rootfs `/etc/start_auto_dev.sh` и `/etc/start_accessory.sh` из `AoaService`
+(libSdCommon 0x6a10, 0x604c) — их в пакете нет, на AK так же.
+
+### aaonly2: пересборка USB при подключении телефона
+
+Что показала машина (VW Tharu, aaonly1): TCP с телефоном есть, от ГУ ни байта. Почему (дизасм, машиной не подтверждено):
+- AA-режим — FakeAutoStateMachine в sdDongle: idle → (ГУ сделало AOA: `aoaNotify(true)`, событие 4 →
+  `start_source_auto`, насос USB→телефон) → running. ГУ опрашивает USB при включении, телефон приходит позже.
+- Насос USB→телефон без телефона (fd −1, libSdAuto 0x7360) читает USB и выбрасывает прочитанное. Первый запрос ГУ
+  (HU_PROTOCOL_VERSION) пропадает, ГУ ждёт ответа и молчит. Тот же эффект на AK лечила 5b.
+- Телефон принят по TCP → код 3 → событие 2. В idle сток зовёт `stopAutoExtProcesss` → `switch_board_mode(1,2)`,
+  в running — ничего. На AX peripheral = только `echo device` поверх device: линия не падает, ГУ сессию не
+  перезапускает. (Сток в host-ветке `stopAutoExtProcesss`/`_ftext` дёргал `echo host`, 5a это превратила в device.)
+
+Правка:
+- libSdUtils 5b: peripheral после `access(sw_switch_hsotg)` делает `echo host`, ждёт ~1 с, `echo device`. Узла нет —
+  не пишет ничего (как сток). Подтяжка D+ пропадает → ГУ видит отключение и перечисляет бокс заново; гаджет остаётся
+  accessory, `AoaService` в состоянии 2 uevent'ы отключения/подключения игнорирует — второго насоса нет.
+- sdDongle: в running событие 2 тоже зовёт `switch_board_mode(1,2)` и остаётся в running (возврат строго 2, иначе
+  `StateMachine::run` выходит с «State Machine is wrong!»). Места нет — обработчик переписан в тех же 22 словах:
+  `$gp` константой 0x56cf60 (ET_EXEC), без проверки a1 на NULL (run всегда передаёт свою копию события), `$ra` на
+  время вызова в 8($sp) — домашней области аргументов вызывающего.
+
+Где ещё дёргается USB (peripheral теперь = host/пауза/device): idle-ветка `stopAutoExtProcesss` (то же событие 2);
+`build_normal_android` после таймаута AOA 2,9 с (ГУ заново перечислит normal android — и это к лучшему); выход
+`_ftext` (mode 3 → 5a) перед `exit(0)`. На старте AA-режима peripheral не зовётся (`AoaService(0)`).
+`echo host` в sdDongle 0x41bbec/0x41c98c — FakeCarplay, создаётся только при типе связи 0; AA (тип 1) их не
+исполняет, смена режима — `destory_dev.sh` + reboot. Поэтому sdDongle в этих местах не трогаем.
+
+Обрыв TCP через 53–158 с при молчащем ГУ (машина, aaonly1) — кандидаты, не подтверждены:
+- running, события 3 или 5 → `_ftext`: `switch_board_mode(1,3)` + `exit(0)`, а `HeartBeat` libSdCommon перезагружает
+  бокс, когда родитель умер. Событие 3 — коды 5/8 libSdAuto: EOF/ошибка сокета телефона (0x5e1c) или
+  `AP-STA-DISCONNECTED` телефона в hostapd (0x6c1c). То есть это реакция на уход телефона с Wi-Fi/TCP, не на молчание ГУ.
+- `watchWlAutoTimerProc` (0x7064) — `exit(0)` только при fd телефона −1, при живом TCP не срабатывает.
+- сторож USB (`watchUsbAutoTimerProc`) выключен ещё в aaonly1.
 
 Сборка:
 
 ```sh
-python build_ax.py ax_202610081657.swu hs-ax-aaonly1.swu   # сверяет md5 стока, патчит, пишет tar
+python build_ax.py ax_202610081657.swu hs-ax-aaonly2.swu   # сверяет md5 стока, патчит, пишет tar
 python ../bench/mips_pump_test.py ax/libSdAuto.so <патченая libSdAuto.so>
+python ../bench/mips_usb_reenum_test.py ax/ <распакованный hs-ax-aaonly2>
 ```
 
 Tar пишется заголовками стока (GNU `ustar  `, 0777, 0/0, пустые uname/gname, mtime стока, 2 нулевых
 блока в конце) — меняются только размер и контрольная сумма, md5 воспроизводим:
-`hs-ax-aaonly1.swu` 1812992 Б, md5 `45618a34527ece227fd60807ce6b7cf2`.
+`hs-ax-aaonly1.swu` 1812992 Б, md5 `45618a34527ece227fd60807ce6b7cf2`; `hs-ax-aaonly2.swu` 1812992 Б,
+md5 `f594d57da88a65acd25cf802f67bf981` (libSdAuto та же, что в aaonly1).
 
 Проверено стендом (unicorn, импорты — хуки, на стоке те же входы дают стоковое поведение):
 - телефон→USB: склейка 4 сообщений (тела 12, 0, 20000, 100) → записи `8,12, 8, 8,16384,3616, 8,100`,
@@ -94,16 +130,24 @@ Tar пишется заголовками стока (GNU `ustar  `, 0777, 0/0, 
   Сток не переоткрывает и выходит.
 - сторож: 20 тиков без чтений — `exit` не зван; сток зовёт `exit(0)` на 16-м. На MIPS простой считается только
   при счётчике `0x13ac` ≥ 21 (на ARM этого условия нет); стенд выставляет его сам.
-- `cmp` пакета со стоком: заголовки tar совпали, отличаются только байты внутри libSdAuto и libSdUtils.
+- `cmp` пакета со стоком: заголовки tar совпали, отличаются только байты внутри libSdAuto и libSdUtils
+  (aaonly2: ещё sdDongle; libSdCommon и libSdSampleRate — сток).
+- aaonly2 (`mips_usb_reenum_test.py`): `switch_board_mode(1,2)` и `(1,3)` → `echo host`, `usleep(0xf0000)`,
+  `echo device` по порядку; без узла sw_switch_hsotg — ни одного `system`. Сток: 2 → device, 3 → host.
+  sdDongle running: событие 2 → `switch_board_mode(1,2)` с `$gp`=0x56cf60, возврат 2, кадр вызывающего цел;
+  3/5 → `_ftext`; 0/1/4 → 2 без вызовов. Сток на 2 ничего не делает. libSdAuto при fd телефона −1 читает USB
+  и ничего не пишет (данные ГУ до телефона пропадают).
 
 Не проверено:
 - живой бокс AX1800M и машина;
 - путь распаковки `submition.cgi` на AX (на AK — `tar -xvf /tmp/<name> -C /usr/data/lib/`); `flash.sh`
   на AX не гоняли;
 - откат на AX (залить сток `ax_202610081657.swu` или `factoryreset.cgi`) — по аналогии с AK, не проверен;
-- без 5b Vezel может не начать свежую сессию, если телефон подключится позже ГУ (на AK это лечила пересборка USB);
-- `sdDongle` сам переключает роль мимо libSdUtils: AX — `echo host > …sw_switch_hsotg` в 0x41bbec
-  (`CarplayReverseSessionNotifyStatus`) и 0x41c98c (`FakeCarplay::init`). На ARM такие же места есть
-  (0x1c3d4 «usb switch host!» + `echo > UDC`, 0x1d09c), hs-aaonly6 их не трогала и в машине работала. Имена
-  функций ARM sdDongle ненадёжны (в нём 81 символ). `sdDongle` не патчим; остаточный риск, если AX попадёт в эти ветки.
-- libSdUtils стендом не гонялась (одно слово, проверено дизасмом), setsockopt — тоже только дизасмом.
+- aaonly2: что ГУ после `echo host` на ~1 с действительно видит отключение и перечисляет бокс заново (поведение
+  PHY/dwc2 AX и ГУ); что `/etc/start_*.sh` вообще поднимают гаджет (скриптов нет в пакете). Если ГУ не видит бокс и
+  после подключения телефона — дело не в потере первого запроса, а в гаджете/роли до нас;
+- в host-режиме PHY может включить VBUS навстречу ГУ (сток делает `echo host` на том же порту в CarPlay-ветке и в
+  `_ftext`, так что не новое);
+- `$ra` в 8($sp) вызывающего: по o32 вызываемая функция вправе писать туда a2; switch_board_mode/mips_switch_usb_mode
+  этого не делают (проверено дизасмом), ленивый резолвер ld.so пишет в свой кадр;
+- setsockopt проверен только дизасмом.
