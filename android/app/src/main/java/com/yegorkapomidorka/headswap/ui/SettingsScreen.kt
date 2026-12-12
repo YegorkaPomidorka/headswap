@@ -66,6 +66,7 @@ import com.yegorkapomidorka.headswap.dex.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
 import com.yegorkapomidorka.headswap.link.box.BoxFlasher
+import com.yegorkapomidorka.headswap.link.box.BoxFlashProto
 import com.yegorkapomidorka.headswap.link.car.CarNetwork
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.car.CarProfile
@@ -1341,7 +1342,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val none = c.getString(R.string.fl_no_answer)
         fun row(label: String, need: String, have: String?, check: Boolean, header: Boolean = false) = c.hbox(8).apply {
             minimumHeight = c.dp(32)
-            val bad = check && !need.equals(have, true)
+            val bad = check && need.split(" / ").none { it.equals(have, true) }
             val col = if (header) R.color.on2 else R.color.on
             addView(c.text(label, 14f, 500, c.clr(R.color.on2)), lp(0, WRAP, 0.8f))
             addView(c.text(need, 14f, if (header) 500 else 600, c.clr(col)), lp(0, WRAP, 1f))
@@ -1349,7 +1350,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         return c.vbox(2).apply {
             addView(row("", c.getString(R.string.fl_col_need), c.getString(R.string.fl_col_this), false, header = true))
-            addView(row(c.getString(R.string.fl_row_chip), "AK3918AN", w["platform"], true))
+            addView(row(c.getString(R.string.fl_row_chip), BoxFlashProto.CHIPS.joinToString(" / ") { it.platform }, w["platform"], true))
             addView(row(c.getString(R.string.fl_row_fw), "Suding", w["custom"], true))
             addView(row(c.getString(R.string.fl_row_ver), "—", w["system_version"], false))
             addView(row(c.getString(R.string.fl_row_wifi), "—", fl.boxName, false))

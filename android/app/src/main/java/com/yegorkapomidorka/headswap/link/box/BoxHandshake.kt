@@ -93,7 +93,7 @@ object BoxHandshake {
      * Прогнать рукопожатие поверх открытого RFCOMM-стрима. Возвращает Wi-Fi и учётку бокса; после этого
      * бокс открывает TCP-сервер данных. Бросает при обрыве/мусоре. [send] шлёт статусы в конце.
      */
-    fun run(input: InputStream, output: OutputStream, deviceId: String): Outcome {
+    fun run(input: InputStream, output: OutputStream, deviceId: String, onFrame: (type: Int, len: Int) -> Unit = { _, _ -> }): Outcome {
         val din = DataInputStream(input)
         output.write(startRequest(deviceId)); output.flush()
         var wifi: Wifi? = null
@@ -102,6 +102,7 @@ object BoxHandshake {
         // Бокс ведёт: VersionRequest -> StartResponse -> InfoResponse. Читаем, отвечаем по месту.
         while (wifi == null || creds == null) {
             val (type, payload) = readFrame(din) ?: error("рукопожатие: обрыв до конца")
+            onFrame(type, payload.size)
             when (type) {
                 T_START_RESPONSE -> {
                     wifi = parseStartResponse(payload)

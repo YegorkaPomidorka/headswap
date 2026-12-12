@@ -384,7 +384,7 @@
     <string name="fl_t_fail_net">固件下载失败</string>
     <string name="fl_fail_net_sub">手机需要联网。盒子未受影响。</string>
     <string name="fl_t_wrong">盒子不兼容</string>
-    <string name="fl_wrong_sub">该固件仅适用于 Anyka AK3918AN 芯片、Suding 固件的盒子。此盒子不会被改动。</string>
+    <string name="fl_wrong_sub">该固件仅适用于 AK3918AN 或 AX1800M 芯片、Suding 固件的盒子。此盒子不会被改动。</string>
     <string name="fl_col_need">需要</string>
     <string name="fl_col_this">此盒子</string>
     <string name="fl_row_chip">芯片</string>

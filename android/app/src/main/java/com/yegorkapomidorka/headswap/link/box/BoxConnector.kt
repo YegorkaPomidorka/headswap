@@ -76,16 +76,43 @@ class BoxConnector(
         holdWifiAwake()
         WLog.ev(WLog.BT, "box-bt", "dev" to WLog.maskMac(dev.address), "name" to dev.name)
 
-        val rfcomm: BluetoothSocket = dev.createRfcommSocketToServiceRecord(UUID.fromString(BoxHandshake.SERVICE_UUID))
-        val outcome: BoxHandshake.Outcome
-        try {
-            // cancelDiscovery() намеренно не зовём: он требует BLUETOOTH_SCAN, а мы коннектимся к
-            // сопряжённому устройству и сами скан не ведём — для connect() хватает BLUETOOTH_CONNECT.
-            rfcomm.connect()
-            outcome = BoxHandshake.run(rfcomm.inputStream, rfcomm.outputStream, randomId())
-            WLog.ev(WLog.BT, "box-handshake", "ip" to outcome.wifi.ip, "port" to outcome.wifi.port, "ssid" to outcome.creds.ssid)
-        } finally {
-            try { rfcomm.close() } catch (_: Exception) {}   // рукопожатие сделано, RFCOMM больше не нужен
+        val uuid = UUID.fromString(BoxHandshake.SERVICE_UUID)
+        // кэш SDP: объявляет ли бокс службу рукопожатия вообще (AX1800M, h1787)
+        val known = dev.uuids?.map { it.uuid.toString() }.orEmpty()
+        WLog.ev(WLog.BT, "box-sdp", "n" to known.size, "aaw" to known.any { it.equals(BoxHandshake.SERVICE_UUID, true) },
+            "list" to known.joinToString(",") { it.take(8) })
+        var outcome: BoxHandshake.Outcome? = null
+        var last: Exception? = null
+        // secure, затем insecure: часть боксов держит канал без шифрования, тогда secure падает сразу
+        for (secure in listOf(true, false)) {
+            if (cancelled) error("отменено")
+            val rfcomm: BluetoothSocket =
+                if (secure) dev.createRfcommSocketToServiceRecord(uuid) else dev.createInsecureRfcommSocketToServiceRecord(uuid)
+            val t0 = System.currentTimeMillis()
+            var stage = "connect"
+            val frames = StringBuilder()
+            try {
+                // cancelDiscovery() намеренно не зовём: он требует BLUETOOTH_SCAN, а мы коннектимся к
+                // сопряжённому устройству и сами скан не ведём — для connect() хватает BLUETOOTH_CONNECT.
+                rfcomm.connect()
+                WLog.ev(WLog.BT, "box-rfcomm-open", "secure" to secure, "ms" to System.currentTimeMillis() - t0)
+                stage = "handshake"
+                val o = BoxHandshake.run(rfcomm.inputStream, rfcomm.outputStream, randomId()) { type, len -> frames.append(type).append(':').append(len).append(' ') }
+                WLog.ev(WLog.BT, "box-handshake", "ip" to o.wifi.ip, "port" to o.wifi.port, "ssid" to o.creds.ssid)
+                outcome = o
+            } catch (e: Exception) {
+                last = e
+                WLog.ev(WLog.BT, "box-rfcomm-fail", "secure" to secure, "stage" to stage, "ms" to System.currentTimeMillis() - t0,
+                    "frames" to frames.toString().trim(), "err" to e.javaClass.simpleName, "msg" to e.message)
+            } finally {
+                try { rfcomm.close() } catch (_: Exception) {}   // рукопожатие сделано, RFCOMM больше не нужен
+            }
+            if (outcome != null) break
+        }
+        if (outcome == null) {
+            // обновить кэш SDP к следующей попытке; во время connect() не зовём - мешает ему
+            try { dev.fetchUuidsWithSdp() } catch (_: Exception) {}
+            throw last ?: IllegalStateException("рукопожатие не вышло")
         }
         if (cancelled) error("отменено")
         // рукопожатие «прошло» с пустыми полями (в логе: ip="" port=0): без адреса идти некуда
