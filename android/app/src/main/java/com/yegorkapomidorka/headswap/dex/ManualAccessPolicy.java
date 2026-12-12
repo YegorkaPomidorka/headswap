@@ -17,7 +17,9 @@ import java.util.regex.Pattern;
  */
 public final class ManualAccessPolicy {
     /** Class names live in our namespace, independent of the installed applicationId. */
-    static final String DEX_CLASS_PACKAGE = ManualAccessPolicy.class.getName().substring(0, ManualAccessPolicy.class.getName().lastIndexOf('.'));
+    /** Class names follow the namespace, not applicationId (.smoke has the same class). */
+    static final String MAIN_ACTIVITY = "com.yegorkapomidorka.headswap.MainActivity";
+    static final String DEX_CLASS_PACKAGE =ManualAccessPolicy.class.getName().substring(0, ManualAccessPolicy.class.getName().lastIndexOf('.'));
     public static final String ENTRY = DEX_CLASS_PACKAGE + ".ManualAccessLauncher";
     public static final String INSTRUMENTATION_CLASS = DEX_CLASS_PACKAGE + ".DelegatedDesktopInstrumentation";
     public static final String TOKEN_ARGUMENT = "headswap_activation_token";
@@ -105,11 +107,15 @@ public final class ManualAccessPolicy {
         return "echo HEADSWAP_ACCESS_LAUNCHER_PID=$$; exec am " + String.join(" ", arguments(options));
     }
 
-    /** `am start` arguments that open the app's own launcher activity, resolved by the installed package. */
+    /**
+     * `am start` arguments that open the app's launcher activity in the installed package. Explicit component:
+     * an implicit intent from `am start` gets CATEGORY_DEFAULT, which the LAUNCHER filter lacks (result -91).
+     */
     public static List<String> openAppArguments(String packageName) {
         requirePackage(packageName);
         return Collections.unmodifiableList(Arrays.asList("start", "--user", "current", "--display", "0",
-            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", packageName));
+            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+            "-n", packageName + "/" + MAIN_ACTIVITY));
     }
 
     // --- activation token: the app generates and stores it, the PC command carries it, the instrumentation checks it ---
@@ -130,22 +136,6 @@ public final class ManualAccessPolicy {
     public static boolean tokensMatch(String expected, String given) {
         if (!isValidToken(expected) || !isValidToken(given)) return false;
         return MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), given.getBytes(StandardCharsets.US_ASCII));
-    }
-
-    /**
-     * The command typed on the computer after `adb -d shell`. The APK path is embedded literally so no
-     * `$(pm path ...)` has to survive the computer's own shell; it is revalidated against shell metacharacters.
-     */
-    public static String shellCommand(String apkPath, Options options) {
-        requireApkPath(apkPath);
-        requirePackage(options.packageName);
-        requireToken(options.token);
-        return "CLASSPATH=" + apkPath + " app_process / " + ENTRY + " --package " + options.packageName
-            + " --token " + options.token + (options.audio ? " --audio" : "") + (options.vdm ? " --vdm" : "");
-    }
-
-    public static String adbCommand(String apkPath, Options options) {
-        return "adb -d shell " + shellCommand(apkPath, options);
     }
 
     public static void requireApkPath(String apkPath) {

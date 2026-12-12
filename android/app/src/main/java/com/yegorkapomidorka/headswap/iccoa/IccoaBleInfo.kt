@@ -15,7 +15,7 @@ class IccoaWifiInfo(val ssid: String, val psk: String, val bssid: String?) {
     override fun toString() = "IccoaWifiInfo(bssid=${if (bssid != null) "yes" else "no"})"
 }
 
-/** Чистая часть подъёма ICCOA по BLE (Э4, ADR 0066): кого в эфире считать машиной, CLIENT_INFO, адреса для лога. */
+/** Чистая часть подъёма ICCOA по BLE (Э4, ADR 0095): кого в эфире считать машиной, CLIENT_INFO, адреса для лога. */
 object IccoaBleInfo {
     const val SERVICE = "2abcc850-9935-4f8a-ba84-123456789100"
     const val CLIENT_INFO = "2abcc850-9935-4f8a-ba84-123456789101"

@@ -16,7 +16,7 @@ import com.yegorkapomidorka.headswap.AppLog
  * отдельный shell-процесс [VdmHostMain], а сюда он отдаёт свой binder через [VdmHostProvider].
  */
 internal object VdmDesktop {
-    /** Android 17 (separate_timeouts) везде; на 16 только Samsung по ручному тумблеру (h1091), остальным старый путь с OWN_DISPLAY_GROUP. */
+    /** Android 17 (separate_timeouts) везде; на 16 по ручному тумблеру (h1091 Samsung, h1541 vivo), остальным старый путь с OWN_DISPLAY_GROUP. */
     const val MIN_SDK = VdmHostPolicy.MIN_SDK
     const val METHOD = "vdm_host"
     const val METHOD_REPORT = "vdm_report"
@@ -37,22 +37,23 @@ internal object VdmDesktop {
      */
     @Volatile var hostOnAndroid16 = false
 
-    val supported: Boolean get() = VdmHostPolicy.supported(Build.VERSION.SDK_INT, Build.MANUFACTURER, hostOnAndroid16)
+    val supported: Boolean get() = VdmHostPolicy.supported(Build.VERSION.SDK_INT, hostOnAndroid16)
 
     /** Читает тумблер из префов; на устройствах без возможности включить не трогает диск. */
     fun loadOptIn(context: android.content.Context) { hostOnAndroid16 = activationFlag(context) }
 
     /** Флаг `--vdm` для активации: shell-процесс префы не читает. */
     fun activationFlag(context: android.content.Context): Boolean =
-        VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT, Build.MANUFACTURER) && DexPrefs(context).vdmHostOnAndroid16
+        VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT) && DexPrefs(context).vdmHostOnAndroid16
 
     /**
      * Отладка по USB выключена: без неё Samsung при подключении ГУ кабелем останавливает adbd, а с ним shell-хост
-     * (h768, h821, SM-S942B; с галочкой SM-S942B не гаснет). Активация и главный экран на 17 её требуют - только на Samsung:
-     * Pixel 7 Pro (h966) с включённой галочкой получал «выключено», и активация не начиналась вовсе.
+     * (h768, h821, SM-S942B; с галочкой SM-S942B не гаснет). Активация и главный экран на 17 её требуют - только на Samsung
+     * и vivo (h1454, h1598, тот же обрыв хоста): Pixel 7 Pro (h966) с включённой галочкой получал «выключено», и активация не
+     * начиналась вовсе.
      */
     fun usbDebugMissing(context: android.content.Context): Boolean = supported &&
-        Build.MANUFACTURER.equals("samsung", ignoreCase = true) &&
+        VdmHostRestart.restartsAdbdOnUsb(Build.MANUFACTURER) &&
         android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.ADB_ENABLED, 0) == 0
 
     /** Сырые значения для лога активации: на Pixel проверка ошибалась, видно ли там 0 или null (h966). */
@@ -83,6 +84,16 @@ internal object VdmHostLink {
     private val client = Binder()
     @Volatile private var host: IVdmHost? = null
     private val owned = HashMap<Int, Pair<IBinder, IBinder.DeathRecipient>>()
+    /** Дисплеи, потерянные со смертью хоста (h1598, vivo гасит adbd на каждом SCREEN_ON/OFF); до [release]/[releaseAll]. */
+    private val lost = HashSet<Int>()
+
+    /**
+     * Текст ошибки для обращений к потерянному дисплею. Binder сохраняет только тип и сообщение, поэтому
+     * [DelegatedDexConnector] опознаёт её по этому тексту и ведёт стол на восстановление ([DesktopFailure.HELPER_UNAVAILABLE]).
+     */
+    const val HOST_RESTARTING = "Хост виртуального устройства перезапускается"
+
+    @Synchronized fun isLost(id: Int): Boolean = id in lost
 
     val connected: Boolean get() = host?.asBinder()?.isBinderAlive == true
 
@@ -108,7 +119,7 @@ internal object VdmHostLink {
     }
 
     private fun onHostDied(dead: IVdmHost) {
-        synchronized(this) { if (host === dead) { host = null; owned.clear() } }
+        synchronized(this) { if (host === dead) { host = null; lost.addAll(owned.keys); owned.clear() } }
         AppLog.i("VDM хост завершился; ${debugState()}", false)
         VdmHostRestart.onHostDied(appContext)
     }
@@ -167,11 +178,13 @@ internal object VdmHostLink {
     }
 
     @Synchronized fun resize(id: Int, width: Int, height: Int, density: Int) {
+        check(id !in lost) { HOST_RESTARTING }
         check(owned.containsKey(id)) { "Экран уже закрыт" }
         checkNotNull(host) { "Хост виртуального устройства завершился" }.resizeDisplay(id, width, height, density)
     }
 
     @Synchronized fun release(id: Int) {
+        lost.remove(id)
         val (owner, death) = owned.remove(id) ?: return
         runCatching { owner.unlinkToDeath(death, 0) }
         runCatching { host?.releaseDisplay(id) }
@@ -186,5 +199,5 @@ internal object VdmHostLink {
         for (line in text.split("; ").take(40)) AppLog.i("VDMHOST| ${line.take(300)}", false)
     }
 
-    @Synchronized fun releaseAll() { for (id in owned.keys.toList()) release(id) }
+    @Synchronized fun releaseAll() { for (id in owned.keys.toList()) release(id); lost.clear() }
 }

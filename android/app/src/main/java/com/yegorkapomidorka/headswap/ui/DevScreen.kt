@@ -22,6 +22,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import com.yegorkapomidorka.headswap.MainActivity
@@ -36,8 +37,8 @@ import com.yegorkapomidorka.headswap.aa.AaState
 import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
 import com.yegorkapomidorka.headswap.aa.MediaChunk
-import com.yegorkapomidorka.headswap.aa.NavChannel
 import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
 import com.yegorkapomidorka.headswap.aa.VoiceChunk
@@ -68,12 +69,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
     private var iccoaPin: EditText? = null
     /** Ждём ответа на запрос разрешений, чтобы продолжить подключение ICCOA. */
     private var iccoaAwaiting = false
-    private val chunkRows = LinkedHashMap<MediaChunk, RadioRow>()
-    private val voiceChunkRows = LinkedHashMap<VoiceChunk, RadioRow>()
-    private val ttsPrerollRows = LinkedHashMap<TtsPreroll, RadioRow>()
-    private val navChannelRows = LinkedHashMap<NavChannel, RadioRow>()
-    private val touchDecimationRows = LinkedHashMap<TouchDecimation, RadioRow>()
-    private val dupDownRows = LinkedHashMap<DupDownFilter, RadioRow>()
 
     /** AVC-энкодеры телефона (null = список получить не удалось, тогда размер не проверяем). Список не меняется, считаем один раз. */
     private val avcEncoders: List<MediaCodecInfo.VideoCapabilities>? by lazy {
@@ -115,97 +110,71 @@ class DevScreen(host: MainActivity) : Screen(host) {
             )),
         )
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_music_chunk)))
-        for (m in MediaChunk.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setMediaChunk(m) }
-            chunkRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_music_chunk_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshMediaChunk()
+        radioSection(body, R.string.dev_section_music_chunk, R.string.dev_music_chunk_note, MediaChunk.values(), { it.titleRes }, { aa.mediaChunk }) { aa.mediaChunk = it }
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_voice_chunk)))
-        for (m in VoiceChunk.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setVoiceChunk(m) }
-            voiceChunkRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
+        body.addView(c.sectionTitle(c.getString(R.string.dev_section_video_hold)))
+        val holdValue = c.text("", 14f, 500, c.clr(R.color.on2)).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        fun showHold(ms: Int) {
+            holdValue.text = if (ms == 0) c.getString(R.string.dev_video_hold_off) else c.getString(R.string.dev_video_hold_ms, ms)
         }
-        body.addView(
-            c.text(c.getString(R.string.dev_voice_chunk_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshVoiceChunk()
+        body.addView(c.hbox(4).apply {
+            pad(c, 16, 0, 16, 0)
+            addView(SeekBar(c).apply {
+                max = 2000 / VIDEO_HOLD_STEP_MS
+                progress = aa.videoDelayMs / VIDEO_HOLD_STEP_MS
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
+                        if (!fromUser) return
+                        aa.videoDelayMs = progress * VIDEO_HOLD_STEP_MS
+                        showHold(progress * VIDEO_HOLD_STEP_MS)
+                    }
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_tts_preroll)))
-        for (m in TtsPreroll.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setTtsPreroll(m) }
-            ttsPrerollRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_tts_preroll_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshTtsPreroll()
+                    override fun onStartTrackingTouch(sb: SeekBar) {}
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_nav_channel)))
-        for (m in NavChannel.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setNavChannel(m) }
-            navChannelRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
+                    override fun onStopTrackingTouch(sb: SeekBar) {}
+                })
+            }, c.lpDp(0, 44, 1f))
+            addView(holdValue, c.lpDp(c.dp(72), 44))
+        }, lp(MATCH, WRAP))
+        showHold(aa.videoDelayMs)
         body.addView(
-            c.text(c.getString(R.string.dev_nav_channel_note), 13f, 400, c.clr(R.color.on2)),
+            c.text(c.getString(R.string.dev_video_hold_note), 13f, 400, c.clr(R.color.on2)),
             lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
         )
-        refreshNavChannel()
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_touch_decimation)))
-        for (m in TouchDecimation.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setTouchDecimation(m) }
-            touchDecimationRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
         body.addView(
-            c.text(c.getString(R.string.dev_touch_decimation_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
+            group(listOf(row(c.getString(R.string.dev_drop_stale_title), c.getString(R.string.dev_drop_stale_sub), aa.dropStaleMedia) { aa.dropStaleMedia = it })),
         )
-        refreshTouchDecimation()
+
+        radioSection(body, R.string.dev_section_voice_chunk, R.string.dev_voice_chunk_note, VoiceChunk.values(), { it.titleRes }, { aa.voiceChunk }) { aa.voiceChunk = it }
+        radioSection(body, R.string.dev_section_tts_preroll, R.string.dev_tts_preroll_note, TtsPreroll.values(), { it.titleRes }, { aa.ttsPreroll }) { aa.ttsPreroll = it }
+        radioSection(body, R.string.dev_section_touch_decimation, R.string.dev_touch_decimation_note, TouchDecimation.values(), { it.titleRes }, { aa.touchDecimation }) { aa.touchDecimation = it }
         body.addView(
             group(listOf(row(c.getString(R.string.dev_volume_swipe_title), c.getString(R.string.dev_volume_swipe_sub), aa.volumeSwipe) { aa.volumeSwipe = it })),
         )
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_dup_down)))
-        for (m in DupDownFilter.values()) {
-            val row = RadioRow(c, c.getString(m.titleRes), "") { setDupDownFilter(m) }
-            dupDownRows[m] = row
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-        body.addView(
-            c.text(c.getString(R.string.dev_dup_down_note), 13f, 400, c.clr(R.color.on2)),
-            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
-        )
-        refreshDupDownFilter()
+        radioSection(body, R.string.dev_section_dup_down, R.string.dev_dup_down_note, DupDownFilter.values(), { it.titleRes }, { aa.dupDownFilter }) { aa.dupDownFilter = it }
+        radioSection(body, R.string.dev_section_pause_heartbeat, R.string.dev_pause_heartbeat_note, PauseHeartbeat.values(), { it.titleRes }, { aa.pauseHeartbeat }) { aa.pauseHeartbeat = it }
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_video)))
         body.addView(
             group(listOf(
                 row(c.getString(R.string.dev_own_idr_title), c.getString(R.string.dev_own_idr_sub), aa.ownIdr) { aa.ownIdr = it },
                 row(c.getString(R.string.dev_video_time_ms_title), c.getString(R.string.dev_video_time_ms_sub), aa.videoTimeMs) { aa.videoTimeMs = it },
+                row(c.getString(R.string.dev_frame_limit_title), c.getString(R.string.dev_frame_limit_sub), aa.frameLimit15k) { aa.frameLimit15k = it },
             )),
         )
         body.addView(customResCard())
+
+        body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
+        body.addView(certCard())
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_desktop)))
         val desktopRows = mutableListOf(
             row(c.getString(R.string.dev_hide_status_title), c.getString(R.string.dev_hide_status_sub),
                 LauncherPrefs(c).hideStatusBar) { LauncherModel.chooseHideStatusBar(c, it) },
         )
-        // h1091: хост VirtualDevice на Samsung с Android 16 включается вручную, остальным тумблер не нужен
-        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT, Build.MANUFACTURER)) {
+        // h1091, h1541: хост VirtualDevice на Android 16 включается вручную, на 17 он и так есть
+        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT)) {
             desktopRows += row(c.getString(R.string.dev_vdm_host_title), c.getString(R.string.dev_vdm_host_sub),
                 DexPrefs(c).vdmHostOnAndroid16) {
                 DexPrefs(c).vdmHostOnAndroid16 = it
@@ -304,58 +273,24 @@ class DevScreen(host: MainActivity) : Screen(host) {
         view = scaffold(c, c.getString(R.string.dev_title), { host.back() }, body)
     }
 
-    private fun setMediaChunk(m: MediaChunk) {
-        aa.mediaChunk = m
-        refreshMediaChunk()
-    }
-
-    private fun refreshMediaChunk() {
-        for ((m, row) in chunkRows) row.setSelected(aa.mediaChunk == m)
-    }
-
-    private fun setVoiceChunk(m: VoiceChunk) {
-        aa.voiceChunk = m
-        refreshVoiceChunk()
-    }
-
-    private fun refreshVoiceChunk() {
-        for ((m, row) in voiceChunkRows) row.setSelected(aa.voiceChunk == m)
-    }
-
-    private fun setTtsPreroll(m: TtsPreroll) {
-        aa.ttsPreroll = m
-        refreshTtsPreroll()
-    }
-
-    private fun refreshTtsPreroll() {
-        for ((m, row) in ttsPrerollRows) row.setSelected(aa.ttsPreroll == m)
-    }
-
-    private fun setNavChannel(m: NavChannel) {
-        aa.navChannel = m
-        refreshNavChannel()
-    }
-
-    private fun refreshNavChannel() {
-        for ((m, row) in navChannelRows) row.setSelected(aa.navChannel == m)
-    }
-
-    private fun setTouchDecimation(m: TouchDecimation) {
-        aa.touchDecimation = m
-        refreshTouchDecimation()
-    }
-
-    private fun refreshTouchDecimation() {
-        for ((m, row) in touchDecimationRows) row.setSelected(aa.touchDecimation == m)
-    }
-
-    private fun setDupDownFilter(m: DupDownFilter) {
-        aa.dupDownFilter = m
-        refreshDupDownFilter()
-    }
-
-    private fun refreshDupDownFilter() {
-        for ((m, row) in dupDownRows) row.setSelected(aa.dupDownFilter == m)
+    /** Раздел с выбором одного значения из [values]: заголовок, строка на значение, примечание; выбор сразу пишется через [set]. */
+    private fun <T> radioSection(body: LinearLayout, head: Int, note: Int, values: Array<T>, title: (T) -> Int, get: () -> T, set: (T) -> Unit) {
+        val c = ctx
+        val rows = LinkedHashMap<T, RadioRow>()
+        fun refresh() {
+            for ((m, row) in rows) row.setSelected(get() == m)
+        }
+        body.addView(c.sectionTitle(c.getString(head)))
+        for (m in values) {
+            val row = RadioRow(c, c.getString(title(m)), "") {
+                set(m)
+                refresh()
+            }
+            rows[m] = row
+            body.addView(row.view, lp(MATCH, WRAP))
+        }
+        body.addView(c.text(c.getString(note), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 2, 8, 0))
+        refresh()
     }
 
     private fun row(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) =
@@ -373,6 +308,24 @@ class DevScreen(host: MainActivity) : Screen(host) {
     }
 
     /** Карточка «Своё разрешение»: переключатель и, когда включено, поля ширины/высоты с живым расчётом. */
+    /** Набор сертификатов ГУ для рукопожатия с Android Auto (JVC или HUR), применяется при следующем подключении. */
+    private fun certCard(): View {
+        val c = ctx
+        val sets = listOf("jvc", "hur")
+        lateinit var seg: Segmented
+        seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
+            aa.certSet = sets[it]
+            seg.setSelected(it)
+        }
+        seg.setSelected(sets.indexOf(aa.certSet))
+        return c.vbox(8).apply {
+            background = c.shape(c.clr(R.color.surf), 20)
+            pad(c, 12, 12, 12, 12)
+            addView(seg.view, lp(MATCH, WRAP))
+            addView(c.text(c.getString(R.string.set_apply_next), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
+        }
+    }
+
     private fun customResCard(): LinearLayout {
         val c = ctx
         val card = c.card()
@@ -471,7 +424,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
         filters = arrayOf(InputFilter.LengthFilter(4))
     }
 
-    /** ICCOA CarLink по воздуху (бета, ADR 0066): PIN с экрана машины и кнопка. PIN живёт только в поле, не сохраняется. */
+    /** ICCOA CarLink по воздуху (бета, ADR 0095): PIN с экрана машины и кнопка. PIN живёт только в поле, не сохраняется. */
     private fun iccoaCard(): LinearLayout {
         val c = ctx
         val pin = customField().apply {
@@ -640,8 +593,9 @@ class DevScreen(host: MainActivity) : Screen(host) {
     }
 
     private companion object {
-        /** Разрешения ICCOA; коды 37–43 заняты (MainActivity, SettingsScreen, PhoneActivationBlock). */
-        const val REQ_ICCOA = 44
+        /** Разрешения ICCOA; коды 37–44 заняты (MainActivity, SettingsScreen, PhoneActivationBlock). */
+        const val REQ_ICCOA = 45
+        const val VIDEO_HOLD_STEP_MS = 50
         val ERR_RE = Regex("ERROR|ОШИБКА|FAIL|упал|Exception")
         val WARN_RE = Regex("ОТКАТ|потерян|не пришёл|недоступен|не вышло|!!!|не удалось|отброшен")
         val OK_RE = Regex("\\bOK\\b|загружен|подключена|первый IDR|успеш")

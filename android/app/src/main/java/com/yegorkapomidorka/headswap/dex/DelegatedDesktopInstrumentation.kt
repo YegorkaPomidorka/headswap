@@ -94,7 +94,10 @@ class DelegatedDesktopInstrumentation : Instrumentation() {
             check(!requestAudio || DesktopAudioAccess.hasPermission(context)) { "Android не разрешил захват звука приложений" }
             lease = DelegatedDesktopAccess.begin { stop.countDown() }
             ready = true
+            // nonce есть только у активации с телефона; onAccessReady его стирает. С ПК adbd не перезапускаем.
+            val fromPhone = runCatching { PhoneActivationState(context).nonce != null }.getOrDefault(false)
             runCatching { PhoneActivationService.onAccessReady(context) }
+            if (fromPhone) runCatching { VdmHostRestart.pinAfterActivation(context) }
             Log.i(DelegatedDesktopAccess.LOG_TAG, "READY protocol=1 uid=${Process.myUid()} pid=${Process.myPid()} permissions=${permissions.joinToString(",")} playbackAudio=$requestAudio alwaysUnlocked=${DelegatedDesktopAccess.canKeepUnlocked(context)} localIme=${DisplayIme.available(context)}")
             runCatching { sendStatus(0, Bundle().apply {
                 putString("headswap_access", "ready")

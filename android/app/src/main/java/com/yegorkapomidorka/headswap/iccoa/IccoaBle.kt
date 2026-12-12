@@ -32,7 +32,7 @@ internal fun icLog(phase: String, event: String, vararg kv: Pair<String, Any?>) 
     AppLog.i("IC $phase $event" + kv.joinToString("") { " ${it.first}=${it.second ?: "-"}" }, false)
 
 /**
- * Подъём ICCOA по воздуху, часть Bluetooth (Э4, ADR 0066): скан без фильтра → GATT → CLIENT_INFO → SERVER_INFO с Wi-Fi
+ * Подъём ICCOA по воздуху, часть Bluetooth (Э4, ADR 0095): скан без фильтра → GATT → CLIENT_INFO → SERVER_INFO с Wi-Fi
  * машины. Состояние и колбэки — на главной нити, [start] и [close] звать с неё же. После SERVER_INFO GATT не закрывается:
  * держим до [close] (конец сессии), иначе машина может снять точку доступа. В лог не идут PIN, тело JSON, адреса,
  * полный token и тексты исключений; чужие устройства не логируются вовсе.

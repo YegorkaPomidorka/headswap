@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- launcher/*: Headswap Desktop launcher on the car display -->
-    <string name="l_connecting">Connecting the desktop…</string>
+    <string name="l_connecting">Connecting Headswap…</string>
     <string name="l_all_apps">All apps</string>
     <string name="l_choose_app">Choose an app</string>
     <string name="l_back">Back</string>
@@ -17,7 +17,6 @@
     <string name="l_starting">Starting %1$s…</string>
     <string name="l_prev_page">Previous page</string>
     <string name="l_next_page">Next page</string>
-    <string name="l_apps_empty_hint">Tap + to add an app</string>
 
     <string name="l_nav_choose">Choose a navigator</string>
     <string name="l_nav_not_installed">No navigator installed</string>
@@ -29,6 +28,14 @@
     <string name="l_alice_route">Route in the navigator</string>
     <string name="l_alice_route_hint">Pick a route and press Go</string>
     <string name="l_alice_close">Close Alice</string>
+    <string name="l_vs_listening">Listening…</string>
+    <string name="l_vs_searching">Searching</string>
+    <string name="l_vs_no_speech">Didn\'t catch that</string>
+    <string name="l_vs_no_speech_hint">Press the mic and say it again</string>
+    <string name="l_vs_unavailable">Voice search unavailable</string>
+    <string name="l_vs_unavailable_hint">No speech recognition on the phone</string>
+    <string name="l_vs_no_mic_hint">Allow Headswap to use the microphone</string>
+    <string name="l_vs_close">Close voice search</string>
     <string name="l_gemini_close">Close Gemini</string>
     <string name="l_nav_failed">The window did not open. Tap to retry.</string>
     <string name="l_nav_restart">Restart navigator</string>
@@ -41,8 +48,6 @@
     <string name="l_nav_hints_off_aa">As on the phone · Android Auto is not started</string>
     <string name="l_nav_location_hint">Set the navigator\'s location to “Allow all the time” — otherwise no GPS. Tap to open settings</string>
     <string name="l_nav_aa_server_hint">Open AA settings on the phone\n⋮ → Start head unit server</string>
-    <string name="l_view_navigator">Navigator</string>
-    <string name="l_view_clock">Clock</string>
 
     <string name="l_music_idle">Nothing is playing</string>
     <string name="l_music_no_access">No access to players. Open Settings > Mode and tap Activate again.</string>
@@ -53,15 +58,10 @@
     <string name="l_next">Next</string>
     <string name="l_play">Play</string>
     <string name="l_pause">Pause</string>
-    <string name="l_like">Like</string>
-    <string name="l_player_phone">Phone player</string>
     <string name="l_player_yandex">Yandex Music</string>
     <string name="l_player_ytm">YouTube Music</string>
 
     <string name="l_phone">Phone</string>
-    <string name="l_phone_missed">Missed · %1$d</string>
-    <string name="l_phone_incoming">Incoming call</string>
-    <string name="l_phone_talk">Call %1$s</string>
     <string name="l_phone_calling">Calling…</string>
     <string name="l_phone_none">No calls</string>
     <string name="l_call_hidden">Call</string>
@@ -90,23 +90,12 @@
     <string name="l_favorites_empty">No favorite contacts. Star them in the phone book</string>
     <string name="l_calls_no_permission">Allow access to calls and contacts on the phone</string>
 
-    <string name="l_set_theme">Theme</string>
-    <string name="l_theme_gold">Gold</string>
-    <string name="l_theme_gold_deep">Deep gold</string>
-    <string name="l_theme_gold_light">Light gold</string>
-    <string name="l_theme_dark">Dark</string>
-    <string name="l_set_navigator">Navigator</string>
-    <string name="l_set_default">Default</string>
-    <string name="l_set_hand">Steering wheel</string>
-    <string name="l_left">Left</string>
-    <string name="l_right">Right</string>
-    <string name="l_set_apps">Apps list</string>
-    <string name="l_set_apps_empty">The list is empty</string>
 
     <!-- Settings (phone UI): Mode / Desktop -->
-    <string name="l_perm_button">Allow phone and call access</string>
-    <string name="l_perm_summary">Calls, contacts and answering from the car display</string>
     <string name="l_perm_granted">All permissions granted</string>
+    <string name="l_perm_title">Calls and contacts</string>
+    <string name="l_perm_sub">Answer calls from the car screen</string>
+    <string name="l_perm_allow">Allow</string>
     <string name="l_home">Home</string>
     <string name="l_recents">Recents</string>
     <string name="l_recents_empty">No apps opened yet</string>
@@ -132,7 +121,6 @@
     <string name="l_s_colors_accent">Accent</string>
     <string name="l_s_colors_bg_hue">Background hue</string>
     <string name="l_s_colors_bg_sat">Background saturation</string>
-    <string name="l_s_colors_hint">While this screen is open, the desktop shows the colors you are editing. Night colors show in the dark theme, day colors in the light one.</string>
     <string name="l_s_colors_presets">Presets</string>
     <string name="l_s_preset_default">Default</string>
     <string name="l_s_preset_tree">Christmas tree</string>
@@ -171,7 +159,6 @@
     <string name="l_s_date_dmy">DD.MM</string>
     <string name="l_s_date_mdy">MM.DD</string>
     <string name="l_s_map_scale">Map scale</string>
-    <string name="l_s_map_scale_sub">Only for %1$s · applies immediately</string>
     <string name="l_s_scale_smaller">Smaller</string>
     <string name="l_s_scale_larger">Larger</string>
     <string name="l_s_scale_largest">Largest</string>
@@ -185,14 +172,12 @@
     <string name="l_s_layout">Layout</string>
     <string name="l_s_layers">Layers</string>
     <string name="l_s_clock">Clock</string>
-    <string name="l_s_layer_add">Add to layers: %1$s</string>
     <string name="l_s_layer_remove">Remove from layers: %1$s</string>
     <string name="l_swap_tiles">Swap tiles</string>
     <string name="l_expand">Full screen</string>
     <string name="l_app_not_installed">App is not installed</string>
     <string name="l_s_hu">Head unit</string>
     <string name="l_s_link">Connection</string>
-    <string name="l_s_video">Video</string>
     <string name="l_s_version">Version</string>
     <string name="l_s_hu_channel">Channel %1$s</string>
     <string name="l_s_fps">%1$s · %2$s fps</string>

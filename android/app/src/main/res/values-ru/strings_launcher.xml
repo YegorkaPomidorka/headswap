@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- launcher/*: лаунчер Headswap Desktop на экране ГУ -->
-    <string name="l_connecting">Подключаем рабочий стол…</string>
+    <string name="l_connecting">Подключаем Headswap…</string>
     <string name="l_all_apps">Все приложения</string>
     <string name="l_choose_app">Выберите приложение</string>
     <string name="l_back">Назад</string>
@@ -17,7 +17,6 @@
     <string name="l_starting">Запускаем %1$s…</string>
     <string name="l_prev_page">Предыдущая страница</string>
     <string name="l_next_page">Следующая страница</string>
-    <string name="l_apps_empty_hint">Нажмите +, чтобы добавить приложение</string>
 
     <string name="l_nav_choose">Выберите навигатор</string>
     <string name="l_nav_not_installed">Навигатор не установлен</string>
@@ -29,6 +28,14 @@
     <string name="l_alice_route">Маршрут в навигаторе</string>
     <string name="l_alice_route_hint">Выберите вариант и нажмите «Поехали»</string>
     <string name="l_alice_close">Закрыть Алису</string>
+    <string name="l_vs_listening">Слушаю…</string>
+    <string name="l_vs_searching">Ищу адрес</string>
+    <string name="l_vs_no_speech">Не расслышала</string>
+    <string name="l_vs_no_speech_hint">Нажмите микрофон и скажите ещё раз</string>
+    <string name="l_vs_unavailable">Голосовой поиск недоступен</string>
+    <string name="l_vs_unavailable_hint">На телефоне нет распознавания речи</string>
+    <string name="l_vs_no_mic_hint">Дайте Headswap доступ к микрофону</string>
+    <string name="l_vs_close">Закрыть голосовой поиск</string>
     <string name="l_gemini_close">Закрыть Gemini</string>
     <string name="l_nav_failed">Окно не открылось. Нажмите, чтобы повторить.</string>
     <string name="l_nav_restart">Перезапустить навигатор</string>
@@ -41,8 +48,6 @@
     <string name="l_nav_hints_off_aa">Как на телефоне · Android Auto не запускаем</string>
     <string name="l_nav_location_hint">Дайте навигатору геолокацию «Разрешить в любом режиме» — без неё не будет GPS. Нажмите, чтобы открыть настройки</string>
     <string name="l_nav_aa_server_hint">Откройте настройки AA на телефоне\n⋮ → Вкл. сервер головного устройства</string>
-    <string name="l_view_navigator">Навигатор</string>
-    <string name="l_view_clock">Часы</string>
 
     <string name="l_music_idle">Ничего не играет</string>
     <string name="l_music_no_access">Нет доступа к плеерам. Откройте Настройки > Режим и нажмите «Активировать» ещё раз.</string>
@@ -53,15 +58,10 @@
     <string name="l_next">Следующий</string>
     <string name="l_play">Играть</string>
     <string name="l_pause">Пауза</string>
-    <string name="l_like">Нравится</string>
-    <string name="l_player_phone">Плеер телефона</string>
     <string name="l_player_yandex">Я.Музыка</string>
     <string name="l_player_ytm">YouTube Music</string>
 
     <string name="l_phone">Телефон</string>
-    <string name="l_phone_missed">Пропущенные · %1$d</string>
-    <string name="l_phone_incoming">Входящий звонок</string>
-    <string name="l_phone_talk">Разговор %1$s</string>
     <string name="l_phone_calling">Вызов…</string>
     <string name="l_phone_none">Звонков нет</string>
     <string name="l_call_hidden">Звонок</string>
@@ -92,23 +92,12 @@
     <string name="l_favorites_empty">Избранных нет. Отметьте контакты звёздочкой в телефонной книге</string>
     <string name="l_calls_no_permission">Разрешите доступ к звонкам и контактам на телефоне</string>
 
-    <string name="l_set_theme">Тема</string>
-    <string name="l_theme_gold">Золото</string>
-    <string name="l_theme_gold_deep">Тёмное золото</string>
-    <string name="l_theme_gold_light">Светлое золото</string>
-    <string name="l_theme_dark">Тёмная</string>
-    <string name="l_set_navigator">Навигатор</string>
-    <string name="l_set_default">По умолчанию</string>
-    <string name="l_set_hand">Сторона руля</string>
-    <string name="l_left">Левый</string>
-    <string name="l_right">Правый</string>
-    <string name="l_set_apps">Список приложений</string>
-    <string name="l_set_apps_empty">Список пуст</string>
 
     <!-- Настройки (интерфейс на телефоне): Режим / Рабочий стол -->
-    <string name="l_perm_button">Разрешить доступ к телефону и звонкам</string>
-    <string name="l_perm_summary">Звонки, контакты и ответ на вызов с экрана ГУ</string>
     <string name="l_perm_granted">Все разрешения выданы</string>
+    <string name="l_perm_title">Звонки и контакты</string>
+    <string name="l_perm_sub">Ответ на вызов с экрана ГУ</string>
+    <string name="l_perm_allow">Разрешить</string>
     <string name="l_home">Домой</string>
     <string name="l_recents">Недавние</string>
     <string name="l_recents_empty">Пока ничего не открывали</string>
@@ -134,7 +123,6 @@
     <string name="l_s_colors_accent">Акцент</string>
     <string name="l_s_colors_bg_hue">Оттенок фона</string>
     <string name="l_s_colors_bg_sat">Насыщенность фона</string>
-    <string name="l_s_colors_hint">Пока открыт этот экран, стол показывает настраиваемые цвета. Ночные видны в тёмной теме, дневные — в светлой.</string>
     <string name="l_s_colors_presets">Пресеты</string>
     <string name="l_s_preset_default">Как было</string>
     <string name="l_s_preset_tree">Ёлка</string>
@@ -173,7 +161,6 @@
     <string name="l_s_date_dmy">ДД.ММ</string>
     <string name="l_s_date_mdy">ММ.ДД</string>
     <string name="l_s_map_scale">Масштаб карты</string>
-    <string name="l_s_map_scale_sub">Только для %1$s · меняется сразу</string>
     <string name="l_s_scale_smaller">Мельче</string>
     <string name="l_s_scale_larger">Крупнее</string>
     <string name="l_s_scale_largest">Ещё крупнее</string>
@@ -187,14 +174,12 @@
     <string name="l_s_layout">Раскладка</string>
     <string name="l_s_layers">Слои</string>
     <string name="l_s_clock">Часы</string>
-    <string name="l_s_layer_add">Добавить в слои: %1$s</string>
     <string name="l_s_layer_remove">Убрать из слоёв: %1$s</string>
     <string name="l_swap_tiles">Поменять плашки местами</string>
     <string name="l_expand">На весь экран</string>
     <string name="l_app_not_installed">Приложение не установлено</string>
     <string name="l_s_hu">Головное устройство</string>
     <string name="l_s_link">Подключение</string>
-    <string name="l_s_video">Видео</string>
     <string name="l_s_version">Версия</string>
     <string name="l_s_hu_channel">Канал %1$s</string>
     <string name="l_s_fps">%1$s · %2$s к/с</string>

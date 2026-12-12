@@ -62,19 +62,23 @@ internal class SleepDiagProbe(private val context: Context, private val automati
      * Не executeShellCommand: его shell-процесс (am instrument) умирает, когда юзер отключает ПК после активации, и вызов
      * молча отдаёт пустой поток (h782 sleep1: 0/0 строк). Дамп сервиса напрямую через Binder.dump под принятым DUMP.
      */
-    private fun run(command: String): List<String> {
-        val parts = command.split(' ')
-        val binder = SERVICE_MANAGER.invoke(null, parts[0]) as? IBinder ?: error("сервис ${parts[0]} не найден")
-        val file = File(context.cacheDir, "sleepdiag.txt")
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
-            ParcelFileDescriptor.MODE_TRUNCATE).use { binder.dump(it.fileDescriptor, parts.drop(1).toTypedArray()) }
-        return file.readLines().also { file.delete() }
-    }
+    private fun run(command: String): List<String> = dumpService(context, command, "sleepdiag.txt").lines()
 
     private class Probe(val name: String, val command: String, val keep: Regex, val limit: Int)
 
     companion object {
         const val PERMISSION = "android.permission.DUMP"
+
+        /** Дамп сервиса ([command]: имя и аргументы через пробел) в текст; нужен принятый DUMP, иначе SecurityException. Блокирующий. */
+        fun dumpService(context: Context, command: String, cacheName: String): String {
+            val parts = command.split(' ')
+            val binder = SERVICE_MANAGER.invoke(null, parts[0]) as? IBinder ?: error("сервис ${parts[0]} не найден")
+            val file = File(context.cacheDir, cacheName)
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
+                ParcelFileDescriptor.MODE_TRUNCATE).use { binder.dump(it.fileDescriptor, parts.drop(1).toTypedArray()) }
+            return file.readText().also { file.delete() }
+        }
+
         private val SERVICE_MANAGER by lazy {
             Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
         }
