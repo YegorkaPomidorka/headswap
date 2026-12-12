@@ -207,6 +207,7 @@
     <string name="l_s_wallpaper_custom">صورتي</string>
     <string name="l_s_wallpaper_gallery">المعرض</string>
     <string name="l_s_wallpaper_blur">تمويه</string>
+    <string name="l_s_wallpaper_card_blur">تمويه البطاقات</string>
     <string name="l_s_wallpaper_dim">تعتيم</string>
     <string name="l_wallpaper_set">تم تعيين الخلفية</string>
     <string name="l_wallpaper_failed">تعذّر تعيين الخلفية</string>

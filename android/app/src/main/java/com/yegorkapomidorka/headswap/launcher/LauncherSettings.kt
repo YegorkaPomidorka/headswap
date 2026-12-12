@@ -67,6 +67,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
 
 /** Раздел настроек (колонка слева). ABOUT - «О приложении», вложен в «Система»: своей кнопки нет, подсвечена «Система». */
 /** Разделы настроек; [COLORS] и [ABOUT] - вложенные страницы «Вида» и «Системы», своей кнопки слева у них нет. */
@@ -214,10 +223,12 @@ fun LauncherSettingsScreen() {
                                     ColorSliderRow(stringResource(R.string.l_s_colors_bg_sat), set.bgSat, 100, dc, it,
                                         satTrack(light, set.bgHue)) { v -> model.editColors(set.copy(bgSat = v)) }
                                 }
-                                WallpaperCard(dc, glass, row.weight(4f), portrait = true)
-                                SlidersCard(dc, row.weight(2f).alpha(if (glass) 1f else WALLPAPER_OFF_ALPHA)) {
+                                WallpaperCard(dc, glass, row.weight(3f), portrait = true)
+                                SlidersCard(dc, row.weight(3f).alpha(if (glass) 1f else WALLPAPER_OFF_ALPHA)) {
                                     ColorSliderRow(stringResource(R.string.l_s_wallpaper_blur), model.wallpaperBlur, 100, dc, it, WALLPAPER_BLUR_TRACK,
                                         enabled = glass, onRelease = { model.saveWallpaper() }) { v -> model.editWallpaper(blur = v) }
+                                    ColorSliderRow(stringResource(R.string.l_s_wallpaper_card_blur), model.wallpaperCardBlur, 100, dc, it, WALLPAPER_BLUR_TRACK,
+                                        enabled = glass, onRelease = { model.saveWallpaper() }) { v -> model.editWallpaper(cardBlur = v) }
                                     ColorSliderRow(stringResource(R.string.l_s_wallpaper_dim), model.wallpaperDim, 100, dc, it, WALLPAPER_DIM_TRACK,
                                         enabled = glass, onRelease = { model.saveWallpaper() }) { v -> model.editWallpaper(dim = v) }
                                 }
@@ -249,6 +260,8 @@ fun LauncherSettingsScreen() {
                                     val cardM = Modifier.weight(1f).fillMaxHeight()
                                     CompactSliderCard(stringResource(R.string.l_s_wallpaper_blur), model.wallpaperBlur, 100, dc, cardM, WALLPAPER_BLUR_TRACK,
                                         enabled = glass, onRelease = { model.saveWallpaper() }) { model.editWallpaper(blur = it) }
+                                    CompactSliderCard(stringResource(R.string.l_s_wallpaper_card_blur), model.wallpaperCardBlur, 100, dc, cardM,
+                                        WALLPAPER_BLUR_TRACK, enabled = glass, onRelease = { model.saveWallpaper() }) { model.editWallpaper(cardBlur = it) }
                                     CompactSliderCard(stringResource(R.string.l_s_wallpaper_dim), model.wallpaperDim, 100, dc, cardM, WALLPAPER_DIM_TRACK,
                                         enabled = glass, onRelease = { model.saveWallpaper() }) { model.editWallpaper(dim = it) }
                                 }
@@ -396,7 +409,7 @@ private fun TabButton(page: SettingsPage, selected: Boolean, modifier: Modifier)
         SettingsPage.HOME -> R.string.l_sec_home
         SettingsPage.SYSTEM, SettingsPage.ABOUT -> R.string.l_sec_system
     })
-    OptionBox(selected, modifier.fillMaxHeight(), RoundedCornerShape(m.dp(s.t / 2)), description = label, unselected = Pal.SURFACE,
+    OptionBox(selected, modifier.fillMaxHeight(), RoundedCornerShape(m.dp(s.t / 2)), description = label, unselected = settingsChipBg(), onWallpaper = true,
         onTap = { LauncherModel.settingsPage = page; LauncherModel.aboutLicense = null }) {
         Box(Modifier.fillMaxSize().padding(horizontal = m.dp(s.g4)), contentAlignment = Alignment.Center) {
             Txt(label, (s.f2 * 0.93f).roundToInt(), color = Pal.TEXT, weight = FontWeight.SemiBold, ellipsis = false)
@@ -416,7 +429,7 @@ private fun CategoryButton(page: SettingsPage, selected: Boolean, d: SettingsDim
         SettingsPage.HOME -> R.string.l_sec_home
         SettingsPage.SYSTEM, SettingsPage.ABOUT -> R.string.l_sec_system
     })
-    OptionBox(selected, modifier, RoundedCornerShape(m.dp(s.radius)), description = label, unselected = Pal.SURFACE,
+    OptionBox(selected, modifier, RoundedCornerShape(m.dp(s.radius)), description = label, unselected = settingsChipBg(), onWallpaper = true,
         onTap = { LauncherModel.settingsPage = page; LauncherModel.aboutLicense = null }) {
         Row(Modifier.fillMaxSize().padding(horizontal = m.dp(d.padStart)), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(m.dp(d.catGap))) {
@@ -434,29 +447,118 @@ private fun CategoryButton(page: SettingsPage, selected: Boolean, d: SettingsDim
 
 /**
  * Нажимаемая подложка варианта: выбранный - золото .32 и обводка inset 2px, иначе [unselected] (кнопка или поверхность).
+ * В «Стекле» подложка полупрозрачная, как у карточек: у вкладок и кнопок разделов ([onWallpaper]) она ещё и режется из
+ * обоев и размывается тем же третьим ползунком - левая колонка и правые карточки выглядят одинаково.
  */
 @Composable
 private fun OptionBox(
     selected: Boolean, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, description: String?,
-    unselected: Color, enabled: Boolean = true, onTap: () -> Unit, content: @Composable () -> Unit,
+    unselected: Color, enabled: Boolean = true, onWallpaper: Boolean = false, onTap: () -> Unit, content: @Composable () -> Unit,
 ) {
     val m = LocalMetrics.current
     val accent = LocalAccent.current
+    val backdrop = LocalWallpaperBackdrop.current
+    val glass = homeGlassStyle && backdrop != null
+    val film = settingsChipBg()
     Pressable(
-        modifier.clip(shape).background(if (selected) accent.copy(alpha = 0.32f) else unselected)
+        modifier.clip(shape)
+            .then(if (!glass) Modifier.background(if (selected) accent.copy(alpha = 0.32f) else unselected) else Modifier)
             .then(if (selected) Modifier.border(m.dp(2), accent, shape) else Modifier),
         enabled = enabled, description = description, onTap = onTap,
     ) { pressed ->
+        if (glass) {
+            if (onWallpaper && backdrop != null) CardFrost(backdrop, shape)
+            Box(Modifier.matchParentSize().background(if (selected) accent.copy(alpha = 0.32f) else film))
+        }
         if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
         content()
     }
 }
 
-/** Подложка карточки справа: поверхность, радиус R. */
+/**
+ * Подложка вкладок и кнопок разделов: в «Стекле» - та же полупрозрачная плёнка, что и у карточек (день - белее,
+ * ночь - тоньше), иначе обычная поверхность [Pal.SURFACE].
+ */
+@Composable
+private fun settingsChipBg(): Color {
+    if (!homeGlassStyle) return Pal.SURFACE
+    return if (LocalPalette.current.light) Color.White.copy(alpha = 0.55f)
+    else Color(14, 20, 26).copy(alpha = 0.42f)
+}
+
+/**
+ * Подложка карточки справа: поверхность, радиус R. В стиле «Стекло» с обоями - стекло, а под ним вырезанный из обоев
+ * кусок ровно под этой карточкой, размытый по третьему ползунку. Размывается только карточка: фон стола остаётся как есть.
+ */
 @Composable
 private fun Card(modifier: Modifier, content: @Composable () -> Unit) {
     val m = LocalMetrics.current
-    Box(modifier.clip(RoundedCornerShape(m.dp(m.spec.radius))).background(Pal.SURFACE)) { content() }
+    val shape = RoundedCornerShape(m.dp(m.spec.radius))
+    Box(modifier) {
+        CardSurface(Modifier.matchParentSize(), shape)
+        content()
+    }
+}
+
+/**
+ * Сам слой карточки: в «Стекле» с обоями - матовое стекло ([CardFrost]), иначе - сплошная поверхность [Pal.SURFACE].
+ * Отдельно от [Card], чтобы такой же подложкой могли пользоваться карточки со своей нажимаемой обёрткой ([ColorsLinkCard]).
+ */
+@Composable
+private fun CardSurface(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape) {
+    val backdrop = LocalWallpaperBackdrop.current
+    val glass = homeGlassStyle && backdrop != null
+    val base = if (LocalPalette.current.light) SettingsCardGlassBgLight else SettingsCardGlassBg
+    Box(modifier.clip(shape)) {
+        if (glass && backdrop != null) CardFrost(backdrop, shape)
+        Box(Modifier.matchParentSize().background(if (glass) base else Pal.SURFACE))
+    }
+}
+
+/**
+ * Матовое стекло карточки: вырезает из обоев долю, которая лежит под самой карточкой (та же картинка, тот же Crop и
+ * overscan, что у [WallpaperLayer]), и размывает её. Соседний фон не трогается - размытие живёт внутри карточки.
+ */
+@Composable
+private fun BoxScope.CardFrost(backdrop: WallpaperBackdrop, shape: androidx.compose.ui.graphics.Shape) {
+    val density = LocalDensity.current
+    val minSide = min(backdrop.rootW, backdrop.rootH)
+    // ночью стекло тоньше: размытие мягче, чтобы карточка оставалась прозрачной; днём - плотнее, «белее» (+35% к базе)
+    val light = LocalPalette.current.light
+    val blurPx = WallpaperLogic.cardBlurPx(LauncherModel.wallpaperCardBlur, minSide) * (if (light) 1.35f else 0.7f)
+    val blurDp = with(density) { blurPx.toDp() }
+    var rect by remember { mutableStateOf(Rect.Zero) }
+    Box(Modifier.matchParentSize()
+        .onGloballyPositioned { rect = it.boundsInRoot() }
+        .clip(shape)
+        .then(if (android.os.Build.VERSION.SDK_INT >= 31 && blurPx >= 0.5f) Modifier.blur(blurDp) else Modifier)
+        .drawBehind { drawWallpaperSlice(backdrop, rect) }
+    )
+}
+
+/** Кусок обоев под прямоугольником [rect] (координаты корня), растянутый на весь слой. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWallpaperSlice(backdrop: WallpaperBackdrop, rect: Rect) {
+    if (rect.width <= 0f || rect.height <= 0f) return
+    val image = backdrop.image
+    val bw = image.width.toFloat()
+    val bh = image.height.toFloat()
+    if (bw <= 0f || bh <= 0f) return
+    // как ContentScale.Crop в WallpaperLayer: масштаб по большей стороне, картинка по центру корня
+    val crop = max(backdrop.rootW / bw, backdrop.rootH / bh) * backdrop.scale
+    val left = (backdrop.rootW - bw * crop) / 2f
+    val top = (backdrop.rootH - bh * crop) / 2f
+    val sx = ((rect.left - left) / crop).coerceIn(0f, max(0f, bw - 1f))
+    val sy = ((rect.top - top) / crop).coerceIn(0f, max(0f, bh - 1f))
+    val sw = (rect.width / crop).coerceAtMost(bw - sx).coerceAtLeast(1f)
+    val sh = (rect.height / crop).coerceAtMost(bh - sy).coerceAtLeast(1f)
+    drawImage(
+        image = image,
+        srcOffset = IntOffset(sx.roundToInt(), sy.roundToInt()),
+        srcSize = IntSize(sw.roundToInt().coerceAtLeast(1), sh.roundToInt().coerceAtLeast(1)),
+        dstOffset = IntOffset.Zero,
+        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+        filterQuality = FilterQuality.Low,
+    )
 }
 
 /** Строка «Вида»: карточка на ряд, название (и серая подпись) слева, управление справа. */
@@ -484,7 +586,7 @@ private fun LookRow(label: String, sub: String?, d: SettingsDims, modifier: Modi
 private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, d: SettingsDims, fs: Int, onSelect: (T) -> Unit) {
     val m = LocalMetrics.current
     val shape = RoundedCornerShape(m.dp(d.ctl / 2))
-    Row(Modifier.height(m.dp(d.ctl)).clip(shape).background(LocalPalette.current.btnSet)) {
+    Row(Modifier.height(m.dp(d.ctl)).clip(shape).background(if (homeGlassStyle) settingsChipBg() else LocalPalette.current.btnSet)) {
         for ((value, label) in options) {
             OptionBox(selected == value, Modifier.fillMaxHeight(), shape, label, unselected = Color.Transparent,
                 onTap = { onSelect(value) }) {
@@ -550,7 +652,11 @@ private fun ColorsLinkCard(d: SettingsDims, modifier: Modifier, withSub: Boolean
     val s = m.spec
     val model = LauncherModel
     val label = stringResource(R.string.l_s_colors)
-    Pressable(modifier.clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE), description = label,
+    val shape = RoundedCornerShape(m.dp(s.radius))
+    // подложка та же, что у остальных карточек «Вида»: в «Стекле» - матовое стекло, а не сплошной прямоугольник
+    Box(modifier) {
+    CardSurface(Modifier.matchParentSize(), shape)
+    Pressable(Modifier.matchParentSize().clip(shape), description = label,
         onTap = { model.openColors() }) { pressed ->
         if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
         Row(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), verticalAlignment = Alignment.CenterVertically,
@@ -563,6 +669,7 @@ private fun ColorsLinkCard(d: SettingsDims, modifier: Modifier, withSub: Boolean
             ColorsSwatch(LauncherColors.palette(true, model.dayColors), d)
             SvgIcon(Ico.CHEV_R, d.catIcon, Pal.SEC, stroke = 2.6f)
         }
+    }
     }
 }
 
@@ -1374,11 +1481,15 @@ private fun ActionCard(label: String, modifier: Modifier, onTap: () -> Unit, con
     val m = LocalMetrics.current
     val accent = LocalAccent.current
     val flash = rememberPressAnim(500)
-    Pressable(modifier.clip(RoundedCornerShape(m.dp(m.spec.radius))).background(Pal.SURFACE), description = label,
-        onPress = { flash.play() }, onTap = onTap) { pressed ->
-        if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
-        Box(Modifier.matchParentSize().background(accent.copy(alpha = 0.32f * (1f - flash.progress))))
-        content()
+    val shape = RoundedCornerShape(m.dp(m.spec.radius))
+    Box(modifier) {
+        CardSurface(Modifier.matchParentSize(), shape)
+        Pressable(Modifier.matchParentSize().clip(shape), description = label,
+            onPress = { flash.play() }, onTap = onTap) { pressed ->
+            if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
+            Box(Modifier.matchParentSize().background(accent.copy(alpha = 0.32f * (1f - flash.progress))))
+            content()
+        }
     }
 }
 
@@ -1401,7 +1512,10 @@ private fun AboutLinkCard(d: SettingsDims, modifier: Modifier) {
     val s = m.spec
     val label = stringResource(R.string.l_s_version)
     val value = "Headswap ${BuildConfig.VERSION_NAME} · ${stringResource(R.string.about_title)}"
-    Pressable(modifier.clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE), description = value,
+    val shape = RoundedCornerShape(m.dp(s.radius))
+    Box(modifier) {
+    CardSurface(Modifier.matchParentSize(), shape)
+    Pressable(Modifier.matchParentSize().clip(shape), description = value,
         onTap = { LauncherModel.settingsPage = SettingsPage.ABOUT }) { pressed ->
         if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
         Row(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), verticalAlignment = Alignment.CenterVertically,
@@ -1411,6 +1525,7 @@ private fun AboutLinkCard(d: SettingsDims, modifier: Modifier) {
                 align = androidx.compose.ui.text.style.TextAlign.End)
             SvgIcon(Ico.CHEV_R, d.catIcon, Pal.SEC, Modifier.mirrorRtl(), stroke = 2.6f)
         }
+    }
     }
 }
 
@@ -1489,11 +1604,15 @@ private fun AuthorCard(name: String, handle: String, d: SettingsDims, modifier: 
 private fun LicenseCard(lic: OpenSource, d: SettingsDims, modifier: Modifier, onTap: () -> Unit) {
     val m = LocalMetrics.current
     val s = m.spec
-    Pressable(modifier.clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE), description = lic.title, onTap = onTap) { pressed ->
+    val shape = RoundedCornerShape(m.dp(s.radius))
+    Box(modifier) {
+    CardSurface(Modifier.matchParentSize(), shape)
+    Pressable(Modifier.matchParentSize().clip(shape), description = lic.title, onTap = onTap) { pressed ->
         if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
         Column(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), verticalArrangement = Arrangement.Center) {
             Txt(lic.title, s.f2, weight = FontWeight.SemiBold)
             Txt("${lic.license} · ${lic.holder}", d.sub, color = Pal.SEC)
         }
+    }
     }
 }

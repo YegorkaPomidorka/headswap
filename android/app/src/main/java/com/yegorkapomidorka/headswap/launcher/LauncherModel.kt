@@ -60,6 +60,8 @@ internal object LauncherModel {
     var wallpaper by mutableStateOf(WallpaperId.NONE)
     var wallpaperBlur by mutableIntStateOf(WallpaperLogic.BLUR_DEFAULT)
     var wallpaperDim by mutableIntStateOf(WallpaperLogic.DIM_DEFAULT)
+    /** Размытие подложки карточек настроек в «Стекле» ([LauncherPrefs.wallpaperCardBlur]). */
+    var wallpaperCardBlur by mutableIntStateOf(WallpaperLogic.CARD_BLUR_DEFAULT)
     /** Номер версии своего фото: меняется, когда телефон записал новый файл. */
     var wallpaperVer by mutableIntStateOf(0)
     var mapLeft by mutableStateOf(false)
@@ -210,6 +212,7 @@ internal object LauncherModel {
         wallpaper = prefs.wallpaper
         wallpaperBlur = prefs.wallpaperBlur
         wallpaperDim = prefs.wallpaperDim
+        wallpaperCardBlur = prefs.wallpaperCardBlur
         wallpaperVer = prefs.wallpaperVer
         mapLeft = prefs.mapLeft
         animations = prefs.animations
@@ -313,7 +316,8 @@ internal object LauncherModel {
         garland = false; prefs.garland = false
         festivePreset = ColorPreset.NONE_ID; prefs.festivePreset = ColorPreset.NONE_ID
         chooseWallpaper(WallpaperId.NONE)
-        editWallpaper(blur = WallpaperLogic.BLUR_DEFAULT, dim = WallpaperLogic.DIM_DEFAULT); saveWallpaper()
+        editWallpaper(blur = WallpaperLogic.BLUR_DEFAULT, dim = WallpaperLogic.DIM_DEFAULT,
+            cardBlur = WallpaperLogic.CARD_BLUR_DEFAULT); saveWallpaper()
     }
     /** Открыть «Цвета»: сначала настраивается тот набор, что сейчас на экране. */
     fun openColors() { colorsEditDay = lightTheme; settingsPage = SettingsPage.COLORS }
@@ -321,11 +325,15 @@ internal object LauncherModel {
     fun chooseRailStyle(value: RailStyle) { railStyle = value; prefs.railStyle = value }
     fun chooseWallpaper(id: WallpaperId) { wallpaper = id; prefs.wallpaper = id }
     /** Слайдеры обоев двигаются: только состояние (стол перерисовывается сразу); запись - [saveWallpaper] по отпусканию. */
-    fun editWallpaper(blur: Int? = null, dim: Int? = null) {
+    fun editWallpaper(blur: Int? = null, dim: Int? = null, cardBlur: Int? = null) {
         if (blur != null) wallpaperBlur = WallpaperLogic.clamp(blur)
         if (dim != null) wallpaperDim = WallpaperLogic.clamp(dim)
+        if (cardBlur != null) wallpaperCardBlur = WallpaperLogic.clamp(cardBlur)
     }
-    fun saveWallpaper() { prefs.wallpaperBlur = wallpaperBlur; prefs.wallpaperDim = wallpaperDim }
+    fun saveWallpaper() {
+        prefs.wallpaperBlur = wallpaperBlur; prefs.wallpaperDim = wallpaperDim
+        prefs.wallpaperCardBlur = wallpaperCardBlur
+    }
     /** С телефона ([com.yegorkapomidorka.headswap.MainActivity]) после записи файла: лаунчер мог ещё не стартовать, префы - своим экземпляром. */
     fun setCustomWallpaper(ctx: Context) {
         val p = LauncherPrefs(ctx.applicationContext)

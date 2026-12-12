@@ -91,3 +91,12 @@ internal fun WallpaperLayer(image: ImageBitmap, blur: Int, dim: Int, minSidePx: 
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = WallpaperLogic.dimAlpha(dim))))
     }
 }
+
+/**
+ * Обои в том виде, в каком они нарисованы на корне: картинка, размер корня и масштаб overscan.
+ * Нужно карточкам настроек, чтобы вырезать из той же картинки ровно свою долю и размыть только её - без размытия всего фона.
+ */
+internal data class WallpaperBackdrop(val image: ImageBitmap, val rootW: Int, val rootH: Int, val scale: Float)
+
+/** Обои корня для вырезки подложек карточек; null - обоев нет (тогда карточки сплошные). */
+internal val LocalWallpaperBackdrop = androidx.compose.runtime.staticCompositionLocalOf<WallpaperBackdrop?> { null }

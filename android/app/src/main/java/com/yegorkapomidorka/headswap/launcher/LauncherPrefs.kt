@@ -93,6 +93,11 @@ class LauncherPrefs(private val context: Context) {
         get() = WallpaperLogic.clamp(prefs.getInt("wallpaper_dim", WallpaperLogic.DIM_DEFAULT))
         set(value) { prefs.edit().putInt("wallpaper_dim", WallpaperLogic.clamp(value)).apply() }
 
+    /** Размытие подложки карточек настроек в «Стекле» 0..100 (третий ползунок «Цветов и обоев»). */
+    var wallpaperCardBlur: Int
+        get() = WallpaperLogic.clamp(prefs.getInt("wallpaper_card_blur", WallpaperLogic.CARD_BLUR_DEFAULT))
+        set(value) { prefs.edit().putInt("wallpaper_card_blur", WallpaperLogic.clamp(value)).apply() }
+
     var wallpaperVer: Int
         get() = prefs.getInt("wallpaper_ver", 0)
         set(value) { prefs.edit().putInt("wallpaper_ver", value).apply() }
