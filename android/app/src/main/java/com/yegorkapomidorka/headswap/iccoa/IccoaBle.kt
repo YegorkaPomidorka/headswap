@@ -54,6 +54,8 @@ class IccoaBle(
         var rssi = 0
         var connectable = false
         var token: String? = null
+        var vendor: String? = null
+        var product: String? = null
     }
 
     private val app = ctx.applicationContext
@@ -61,7 +63,8 @@ class IccoaBle(
     private val cars = LinkedHashMap<String, Car>()
     private val serverInfo = IccoaServerInfo()
     private var closed = false
-    private var phase = "ble"
+    var phase = "ble"
+        private set
     private var phaseAt = 0L
     private var scanner: BluetoothLeScanner? = null
     private var scan: ScanCallback? = null
@@ -144,8 +147,10 @@ class IccoaBle(
         car.rssi = result.rssi
         car.connectable = result.isConnectable
         IccoaBleInfo.token(data)?.let { car.token = it }
+        IccoaBleInfo.vendor(data)?.let { car.vendor = it }
+        IccoaBleInfo.product(data)?.let { car.product = it }
         if (known == null) icLog("ble", "found", "rssi" to car.rssi, "conn" to car.connectable, "token" to short(car.token),
-            "name" to car.name.take(32).ifEmpty { null })
+            "vendor" to (car.vendor ?: "?"), "product" to (car.product ?: "?"), "name" to car.name.take(32).ifEmpty { null })
         if (pickAt == 0L) {
             pickAt = now() + PICK_MS
             later(PICK_MS, ::pick)

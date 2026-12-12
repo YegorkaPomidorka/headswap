@@ -40,7 +40,8 @@
     "ic_gatt_fail": "IC gatt fail why=",
     "ic_no_server_info": "IC gatt fail why=(no-server-info|write-rejected)",
     "ic_p2p": "IC gatt fail why=p2p-unsupported",
-    "ic_wifi_fail": "IC wifi fail why=",
+    "ic_wifi_fail": "IC wifi fail why=(?!no-network)",
+    "ic_wifi_no_network": "IC wifi fail why=no-network",
     "ic_normal_required": "IC auth normal-required",
     "ic_no_lan": "IC air no-local-network",
     "ic_first_frame": "IC video first-frame"
@@ -923,6 +924,26 @@
         {"text": "Выключите точку доступа телефона и VPN", "text_en": "Turn off the phone hotspot and VPN", "action": "hotspot"}
       ],
       "suppresses": ["aoa_not_started", "no_attempt"]
+    },
+    {
+      "id": "iccoa_wifi_no_network",
+      "title": "ICCOA: Wi-Fi машины не найден",
+      "title_en": "ICCOA: the car's Wi-Fi wasn't found",
+      "phase": "first_connect",
+      "category": "user_setup",
+      "score": 70,
+      "all": [["m.ic_wifi_no_network", ">=", 1]],
+      "evidence": ["ic_wifi_no_network"],
+      "advice": "Машина назвала свою точку доступа, но телефон её не увидел за отведённое время. Включите точку доступа (хотспот) на магнитоле и подтвердите системный запрос подключения к сети.",
+      "advice_en": "The car named its access point but the phone didn't see it in time. Turn on the hotspot on the car head unit and confirm the system network connection request.",
+      "what": "Телефон не нашёл Wi-Fi машины: точка доступа на магнитоле выключена или запрос подключения не подтверждён.",
+      "what_en": "The phone didn't find the car's Wi-Fi: the hotspot on the head unit is off or the connection request wasn't confirmed.",
+      "steps": [
+        {"text": "Включите точку доступа (хотспот) на магнитоле", "text_en": "Turn on the hotspot on the car head unit"},
+        {"text": "Подтвердите системный запрос подключения к сети", "text_en": "Confirm the system network connection request"},
+        {"text": "Нажмите «Подключить ICCOA» снова", "text_en": "Tap Connect ICCOA again"}
+      ],
+      "suppresses": ["aoa_not_started", "no_attempt", "iccoa_wifi_fail"]
     },
     {
       "id": "iccoa_need_pin",

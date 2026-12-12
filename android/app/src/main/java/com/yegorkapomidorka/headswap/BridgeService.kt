@@ -1431,18 +1431,25 @@ class BridgeService : Service() {
      * null — быстрый вход по сохранённому ключу. PIN живёт только в этой попытке. Главная нить.
      */
     private fun startIccoaAir(pin: String?) {
-        if (iccoaBle != null) {
+        val old = iccoaBle
+        if (old != null) {
             val s = session as? IccoaSession
-            if (s == null) {
+            if (s != null) {
+                // Сессия есть, но машина могла увести её в фон и не вернуть (h1277): кнопка начинает заново.
+                // onSessionClosed уже в очереди main после close, старт встанет за ним.
+                icLog("air", "restart")
+                s.close("перезапуск по кнопке")
+                main.post { startIccoaAir(pin) }
+                return
+            }
+            if (session != null) {
                 AppLog.i("ICCOA: подключение уже идёт, повторный старт игнорирую")
                 return
             }
-            // Сессия есть, но машина могла увести её в фон и не вернуть (h1277): кнопка начинает заново.
-            // onSessionClosed уже в очереди main после close, старт встанет за ним.
-            icLog("air", "restart")
-            s.close("перезапуск по кнопке")
-            main.post { startIccoaAir(pin) }
-            return
+            // Подъём ещё идёт, сессии нет: прерываем его (GATT, запрос сети) и начинаем заново с введённым PIN.
+            // Отложенные колбэки старой попытки сверяются с iccoaBle по ссылке и новую не заденут.
+            icLog("air", "restart", "phase" to if (iccoaNet) "wifi" else old.phase)
+            endIccoaAir("restart")
         }
         val refuse = when {
             pin != null && !IccoaBleInfo.validPin(pin) -> "ICCOA: PIN — 6 цифр с экрана машины"
@@ -1480,7 +1487,7 @@ class BridgeService : Service() {
         if (iccoaBle !== ble) return
         // сеть машины занята ожиданием CarLife или уже идёт другая сессия: чужой запрос не снимаем
         if (carNetBusy || session != null) return iccoaAirFailed(ble, "busy", "wifi")
-        CarLifeState.status = "ICCOA: Wi-Fi машины"
+        CarLifeState.status = "ICCOA: жду Wi-Fi машины — включите точку доступа на магнитоле"
         val since = SystemClock.elapsedRealtime()
         icLog("wifi", "request", "bssid" to if (info.bssid != null) "yes" else "no")
         iccoaNet = true
@@ -1523,6 +1530,7 @@ class BridgeService : Service() {
             code == "no-server-info" || code == "write-rejected" -> "ICCOA: машина не ответила. Проверьте PIN и экран машины"
             code == "p2p-unsupported" -> "ICCOA: машина предлагает только Wi-Fi Direct, он пока не поддержан"
             code == "busy" -> "ICCOA: сначала остановите мост"
+            phase == "wifi" && code == "no-network" -> "ICCOA: Wi-Fi машины не найден. Включите точку доступа на магнитоле и подключитесь снова"
             phase == "wifi" -> "ICCOA: Wi-Fi машины не подключился ($code)"
             else -> "ICCOA: сбой Bluetooth ($code)"
         }

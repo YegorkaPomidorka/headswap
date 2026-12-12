@@ -1,0 +1,7 @@
+09:00:00.050 IC ble scan-start
+09:00:01.200 IC ble found rssi=-58 conn=true token=0102… name=CarLink-HU
+09:00:04.210 IC ble pick rssi=-57 token=0102… cars=1 ms=4160
+09:00:06.300 IC gatt server-info bytes=116 type=1002 ms=2090
+09:00:06.310 IC wifi request bssid=yes
+09:00:12.400 IC wifi fail why=no-gateway
+09:00:12.410 IC gatt closed

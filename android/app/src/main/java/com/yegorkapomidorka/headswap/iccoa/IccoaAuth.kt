@@ -27,7 +27,7 @@ import javax.crypto.spec.SecretKeySpec
 class IccoaAuth(
     private val pin: String?, private val clientId: String, private val model: String,
     private val identity: KeyPair = newKeyPair(), private val pinnedCarIdentity: ByteArray? = null,
-    private val workModes: Int = 769
+    val workModes: Int = 769
 ) {
     private val agreement = newKeyPair()
     private val nonce = ByteArray(32).also(SecureRandom()::nextBytes)

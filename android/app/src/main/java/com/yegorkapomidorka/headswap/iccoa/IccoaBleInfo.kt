@@ -23,6 +23,8 @@ object IccoaBleInfo {
     private const val ADVERTISED = "0000fcfb-0000-1000-8000-00805f9b34fb"
     /** serviceData с этим ключом у одной машины постоянны при сменных BLE-адресах (наблюдение FT на XA60). Не идентичность. */
     const val TOKEN = "00000002-0000-1000-8000-00805f9b34fb"
+    /** serviceData с этим ключом несёт vendor/product машины (разбор как у XiaoDroidLink). */
+    private const val CAR_ID = "00000001-0000-1000-8000-00805f9b34fb"
     const val MAX_CLIENT_INFO = 512
     private val PIN = Regex("[0-9]{6}")
     internal val MAC = Regex("[0-9a-f]{2}(:[0-9a-f]{2}){5}")
@@ -37,6 +39,15 @@ object IccoaBleInfo {
         val data = serviceData[TOKEN] ?: return null
         if (data.size != 16 || data.all { it == 0.toByte() }) return null
         return data.joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) }
+    }
+
+    /** Vendor и product машины для лога: байты 9–10 и 11–12 serviceData с uuid 0x0001, hex как в рекламе. null — нет. */
+    fun vendor(serviceData: Map<String, ByteArray>) = idHex(serviceData, 9)
+    fun product(serviceData: Map<String, ByteArray>) = idHex(serviceData, 11)
+
+    private fun idHex(serviceData: Map<String, ByteArray>, at: Int): String? {
+        val data = serviceData[CAR_ID] ?: return null
+        return if (data.size >= at + 2) "%02x%02x".format(Locale.ROOT, data[at].toInt() and 255, data[at + 1].toInt() and 255) else null
     }
 
     fun validPin(pin: String) = PIN.matches(pin)

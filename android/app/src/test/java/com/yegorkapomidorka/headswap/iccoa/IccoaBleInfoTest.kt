@@ -40,6 +40,16 @@ class IccoaBleInfoTest {
         assertNull(IccoaBleInfo.token(mapOf("00000001-0000-1000-8000-00805f9b34fb" to token)))
     }
 
+    @Test fun vendorAndProductFromCarIdServiceData() {
+        val id = "00000001-0000-1000-8000-00805f9b34fb"
+        val data = ByteArray(13) { it.toByte() }.also { it[9] = 0x12; it[10] = 0xab.toByte(); it[11] = 0x00; it[12] = 0x7f }
+        assertEquals("12ab", IccoaBleInfo.vendor(mapOf(id to data)))
+        assertEquals("007f", IccoaBleInfo.product(mapOf(id to data)))
+        assertEquals("12ab", IccoaBleInfo.vendor(mapOf(id to data.copyOf(11))))
+        assertNull(IccoaBleInfo.product(mapOf(id to data.copyOf(12))))
+        assertNull(IccoaBleInfo.vendor(emptyMap()))
+    }
+
     @Test fun clientInfoNormalCarriesPinAndFixedProfile() {
         val bytes = IccoaBleInfo.clientInfo("a1b2c3", "Pixel 8", "02:11:22:33:44:55", 6, "123456")
         assertTrue(bytes.size <= IccoaBleInfo.MAX_CLIENT_INFO)

@@ -28,6 +28,7 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.DataInputStream
+import java.io.IOException
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -161,6 +162,10 @@ class IccoaSession(
 
     private fun nowMs() = platform.nowUs() / 1000
 
+    /** Класс исключения для лога; у IO-исключений ещё и текст: в нём причина обрыва (Connection reset), IP допустим. */
+    private fun Exception.brief() =
+        javaClass.simpleName + if (this is IOException) message?.let { ": " + it.replace('\n', ' ').take(100) }.orEmpty() else ""
+
     private fun ev(phase: String, event: String, vararg kv: Pair<String, Any?>) =
         platform.log("IC $phase $event" + kv.joinToString("") { " ${it.first}=${it.second ?: "-"}" })
 
@@ -199,7 +204,7 @@ class IccoaSession(
                 onIo { accept(server, lane) }
             }
         } catch (e: Exception) {
-            close("порты ICCOA не открылись (${e.javaClass.simpleName})")
+            close("порты ICCOA не открылись (${e.brief()})")
             return
         }
         onIo(::writer)
@@ -285,7 +290,7 @@ class IccoaSession(
         } catch (e: Exception) {
             if (closed.get()) return
             // Текст исключения может нести данные машины: в лог и причину идёт только код.
-            val why = (e as? IccoaHandshakeException)?.diagnostic ?: e.javaClass.simpleName
+            val why = (e as? IccoaHandshakeException)?.diagnostic ?: e.brief()
             close("вход ICCOA не удался: $why")
         }
     }
@@ -299,7 +304,7 @@ class IccoaSession(
             socket.tcpNoDelay = true
             socket.soTimeout = 15_000
             val out = socket.getOutputStream()
-            ev("auth", "request", "quick" to auth.quick)
+            ev("auth", "request", "quick" to auth.quick, "workModes" to auth.workModes)
             out.write(IccoaFrame.frame(IccoaFrame.CAT_AUTH, 1, IccoaFrame.TYPE_REQUEST, auth.request(), 1))
             out.flush()
             val response = IccoaFrame.read(socket.getInputStream()) { ev("auth", "header $it") }
@@ -352,7 +357,7 @@ class IccoaSession(
                 onIo { serve(lane, socket, key) }
             }
         } catch (e: Exception) {
-            if (!closed.get()) close("$lane: слушатель закрыт (${e.javaClass.simpleName})")
+            if (!closed.get()) close("$lane: слушатель закрыт (${e.brief()})")
         }
     }
 
@@ -370,7 +375,7 @@ class IccoaSession(
             }
         } catch (e: Exception) {
             if (!closed.get()) ev("tcp", "lane-error", "lane" to lane,
-                "err" to ((e as? IccoaHandshakeException)?.diagnostic ?: e.javaClass.simpleName))
+                "err" to ((e as? IccoaHandshakeException)?.diagnostic ?: e.brief()))
         } finally {
             open -= socket
             runCatching { socket.close() }
@@ -526,7 +531,7 @@ class IccoaSession(
             // Конфиг машины (m25) просим через 3 с после первого PLAY, как FT.
             if (configAsked.compareAndSet(false, true)) after(3_000) { sendControl(IccoaControl.CONFIG_REQUEST, ByteArray(0)) }
         } catch (e: Exception) {
-            close("RTP: нет соединения (${e.javaClass.simpleName})")
+            close("RTP: нет соединения (${e.brief()})")
         }
     }
 
@@ -604,7 +609,7 @@ class IccoaSession(
             } catch (e: Exception) {
                 writingSinceUs = 0
                 // RTP закрыли сами (TEARDOWN, конец RTSP) — не обрыв.
-                if (muxer === out && !closed.get()) close("RTP: запись (${e.javaClass.simpleName})")
+                if (muxer === out && !closed.get()) close("RTP: запись (${e.brief()})")
             }
         }
     }

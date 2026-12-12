@@ -31,6 +31,7 @@ RESUME_RE = re.compile(r"^== РЕЗЮМЕ СЕССИИ \((\d+) с, причин�
 BRIDGE_FPS_RE = re.compile(
     r"^BRIDGE видео\[([^\]]+)\]: AA вход ([\d.,]+) fps, выход в CarLife ([\d.,]+) fps"
     r"(?: \([^)]*\))?, отброшено энкодер/гейт (\d+)/(\d+)")
+IC_END_RE = re.compile(r"^IC link end why=(.*) aliveS=(\d+) frames=(\d+)")
 SENT_RE = re.compile(r"^видео: отправлено кадров=(\d+).*\(\+(\d+) за (\d+)с\)")
 MODE_RE = re.compile(r"^видео-режим (\S+): (.*)$")
 HU_INFO_RE = re.compile(r'manufacturer="([^"]*)".*?model="([^"]*)"')
@@ -142,6 +143,7 @@ class Digest:
         self.auth = []
         self.sessions = []
         self.cur = None
+        self.ic = None  # сессия ICCOA: от «IC link begin» до «IC link end»
         self.resume_target = None
         self.last_attach = None
         self.last_mode = None
@@ -252,6 +254,16 @@ class Digest:
         """True, если началось РЕЗЮМЕ (следующие строки с отступом - его поля)."""
         if body.startswith("AA "):
             self.feed_aa(t, body)
+            return False
+        if body.startswith("IC link begin"):
+            self.ic = self.new_session(t, "ICCOA")
+            return False
+        if body.startswith("IC link end") and self.ic is not None:
+            s, self.ic = self.ic, None
+            s["end"] = t
+            me = IC_END_RE.match(body)
+            if me:
+                s["reason"], s["dur_s"], s["frames"] = me.group(1), int(me.group(2)), int(me.group(3))
             return False
         if body.startswith("== "):
             mr = RESUME_RE.match(body)

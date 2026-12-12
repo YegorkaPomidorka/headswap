@@ -28,9 +28,24 @@
   {"log": "iccoa_no_server_info.log", "version": "2.6.0", "top": "iccoa_no_server_info",
    "not": ["iccoa_gatt_fail", "aoa_not_started"]},
   {"log": "iccoa_p2p.log", "version": "2.6.0", "top": "iccoa_p2p_unsupported", "not": ["iccoa_gatt_fail", "iccoa_no_server_info"]},
-  {"log": "iccoa_wifi_fail.log", "version": "2.6.0", "top": "iccoa_wifi_fail", "not": ["iccoa_gatt_fail"]},
+  {"log": "iccoa_wifi_fail.log", "version": "2.6.0", "top": "iccoa_wifi_no_network", "not": ["iccoa_gatt_fail", "iccoa_wifi_fail"]},
+  {"log": "iccoa_wifi_lost.log", "version": "2.6.0", "top": "iccoa_wifi_fail", "not": ["iccoa_wifi_no_network"], "facts": {"m.ic_wifi_fail": 1, "m.ic_wifi_no_network": 0}},
   {"log": "iccoa_need_pin.log", "version": "2.6.0", "top": "iccoa_need_pin", "not": ["iccoa_wifi_fail"]},
   {"log": "iccoa_ok_after_retry.log", "version": "2.6.0",
    "not": ["iccoa_car_not_found", "iccoa_no_local_network", "iccoa_gatt_fail", "iccoa_wifi_fail", "iccoa_need_pin"],
-   "facts": {"m.ic_no_lan": 1, "m.ic_first_frame": 1}}
+   "facts": {"m.ic_no_lan": 1, "m.ic_first_frame": 1}},
+  {
+    "log": "iccoa_no_network.log",
+    "version": "2.6.0",
+    "top": "iccoa_wifi_no_network",
+    "not": [
+      "iccoa_wifi_fail",
+      "aoa_not_started"
+    ],
+    "facts": {
+      "n_sessions": 1,
+      "frames_max": 22000,
+      "m.ic_wifi_no_network": 1
+    }
+  }
 ]
