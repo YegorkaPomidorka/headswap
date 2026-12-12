@@ -9,7 +9,7 @@ class BoxFw(val name: String, val size: Long, val md5: String) {
 }
 
 /**
- * Протокол панели бокса smartBox (Anyka AK3918AN, Suding): getversion -> downfile (куски 10 КиБ) -> submition -> reboot.
+ * Протокол панели бокса smartBox (Suding; чипы - [CHIPS]): getversion -> downfile (куски 10 КиБ) -> submition -> reboot.
  * Чистая логика без android.*; эталон - smartbox/relay/flash.sh. Сеть и потоки - в [BoxFlasher].
  */
 object BoxFlashProto {
@@ -18,11 +18,33 @@ object BoxFlashProto {
     const val CHUNK = 10240
     const val BOUNDARY = "----HeadswapBoxFlash"
 
-    val HEADSWAP = BoxFw("hs-aaonly6.swu", 1515520L, "85882ad12d98642b7b503018f321be22")
-    val STOCK = BoxFw("ak_202610081659.swu", 1507328L, "f386cccb861dd4b8b1662be35acba904")
+    /** Чип бокса (`platform` из getversion) и его пара прошивок: наша и сток вендора для отката. */
+    class Chip(val platform: String, val headswap: BoxFw, val stock: BoxFw)
 
-    const val PLATFORM = "ak3918an"
+    /** Anyka AK3918AN, ARM. Проверен в Vezel. */
+    val AK3918AN = Chip(
+        "AK3918AN",
+        BoxFw("hs-aaonly6.swu", 1515520L, "85882ad12d98642b7b503018f321be22"),
+        BoxFw("ak_202610081659.swu", 1507328L, "f386cccb861dd4b8b1662be35acba904"),
+    )
+
+    /** AX1800M, MIPS32r2: тот же код Suding, патчи портированы (h1787, ADR 0094). На живом боксе не проверен. */
+    val AX1800M = Chip(
+        "AX1800M",
+        BoxFw("hs-ax-aaonly1.swu", 1812992L, "45618a34527ece227fd60807ce6b7cf2"),
+        BoxFw("ax_202610081657.swu", 1812992L, "fa902131b3c7a11fdd00012b8baceb5a"),
+    )
+
+    val CHIPS = listOf(AK3918AN, AX1800M)
+
     const val CUSTOM = "suding"
+
+    /** Чип бокса, если и он, и вендор прошивки нам известны (регистр не важен); иначе null - бокс не трогаем. */
+    fun chipOf(v: Map<String, String>): Chip? {
+        if (!v["custom"]?.trim().equals(CUSTOM, true)) return null
+        val p = v["platform"]?.trim() ?: return null
+        return CHIPS.firstOrNull { it.platform.equals(p, true) }
+    }
 
     /** Число кусков файла; меньше двух не заливаем: у flash.sh на одном куске имя `.0` без md5 (не проверено на боксе). */
     fun chunks(size: Long): Int = ((size + CHUNK - 1) / CHUNK).toInt().also { require(it >= 2) { "файл меньше двух кусков" } }
@@ -59,9 +81,7 @@ object BoxFlashProto {
         return m
     }
 
-    /** Бокс подходит, только если и чип, и вендор прошивки совпали (регистр не важен). */
-    fun isCompatible(v: Map<String, String>): Boolean =
-        v["platform"]?.trim().equals(PLATFORM, true) && v["custom"]?.trim().equals(CUSTOM, true)
+    fun isCompatible(v: Map<String, String>): Boolean = chipOf(v) != null
 
     fun chunkOk(resp: String): Boolean = resp.contains("success", true)
 

@@ -64,7 +64,10 @@ object BoxFlasher {
     private lateinit var app: Context
     private var link: Link? = null
 
-    private val fw: BoxFw get() = if (target == Target.HEADSWAP) BoxFlashProto.HEADSWAP else BoxFlashProto.STOCK
+    private fun fwOf(c: BoxFlashProto.Chip): BoxFw = if (target == Target.HEADSWAP) c.headswap else c.stock
+
+    /** Прошивка под чип бокса; выбирается после getversion. */
+    @Volatile private var fw: BoxFw = BoxFlashProto.AK3918AN.headswap
 
     /** Состояния, в которых отмены нет: в бокс уже идёт заливка или установка. */
     val busy: Boolean get() = step == Step.UPLOAD || step == Step.INSTALL || step == Step.REBOOT
@@ -172,15 +175,21 @@ object BoxFlasher {
             finish(my, Step.DONE)
             return
         }
-        val file = download(my)      // лежащий в кэше и сошедшийся файл не качает: на retry с JOIN это мгновенно
+        // Чип узнаем только в сети бокса, а интернета там нет: качаем под все чипы. Лежащий в кэше и сошедшийся файл
+        // не качается, на retry с JOIN это мгновенно.
+        val files = BoxFlashProto.CHIPS.associateWith { download(my, fwOf(it)) }
         setStep(my, Step.JOIN)
         val l = join(my, Step.IDLE)
         val v = version(l, my, 8_000)
-        if (v == null || !BoxFlashProto.isCompatible(v)) {
+        val chip = v?.let { BoxFlashProto.chipOf(it) }
+        if (chip == null) {
             wrong = v ?: emptyMap()
             WLog.ev(WLog.LINK, "box-flash-wrong", "answered" to (v != null))
             throw Failed(Step.WRONG, "бокс не подходит")
         }
+        fw = fwOf(chip)
+        val file = files.getValue(chip)
+        WLog.ev(WLog.LINK, "box-flash-chip", "platform" to chip.platform, "fw" to fw.name)
         setStep(my, Step.CONFIRM)
         while (!confirmed) {
             alive(my)
@@ -201,7 +210,7 @@ object BoxFlasher {
     // --- скачивание ---
 
     /** Файл в cacheDir/boxfw; уже лежащий и совпавший по размеру и md5 не качаем. До входа в Wi-Fi бокса: в его сети интернета нет. */
-    private fun download(my: Int): File {
+    private fun download(my: Int, fw: BoxFw): File {
         val dir = File(app.cacheDir, "boxfw").apply { mkdirs() }
         val f = File(dir, fw.name)
         if (f.isFile && f.length() == fw.size && md5(f) == fw.md5) return f

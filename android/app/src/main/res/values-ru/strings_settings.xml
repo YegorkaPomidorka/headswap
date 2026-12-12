@@ -384,7 +384,7 @@
     <string name="fl_t_fail_net">Прошивка не скачалась</string>
     <string name="fl_fail_net_sub">Нужен интернет на телефоне. Бокс не тронут.</string>
     <string name="fl_t_wrong">Бокс не подходит</string>
-    <string name="fl_wrong_sub">Прошивка только для бокса на чипе Anyka AK3918AN с прошивкой Suding. Этот бокс не трогаю.</string>
+    <string name="fl_wrong_sub">Прошивка только для бокса на чипе AK3918AN или AX1800M с прошивкой Suding. Этот бокс не трогаю.</string>
     <string name="fl_col_need">Нужен</string>
     <string name="fl_col_this">Этот бокс</string>
     <string name="fl_row_chip">Чип</string>

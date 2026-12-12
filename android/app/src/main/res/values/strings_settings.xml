@@ -387,7 +387,7 @@
     <string name="fl_t_fail_net">Firmware was not downloaded</string>
     <string name="fl_fail_net_sub">The phone needs internet. The box is untouched.</string>
     <string name="fl_t_wrong">Box not supported</string>
-    <string name="fl_wrong_sub">The firmware is only for a box on the Anyka AK3918AN chip with Suding firmware. This box is left alone.</string>
+    <string name="fl_wrong_sub">The firmware is only for a box on the AK3918AN or AX1800M chip with Suding firmware. This box is left alone.</string>
     <string name="fl_col_need">Needed</string>
     <string name="fl_col_this">This box</string>
     <string name="fl_row_chip">Chip</string>

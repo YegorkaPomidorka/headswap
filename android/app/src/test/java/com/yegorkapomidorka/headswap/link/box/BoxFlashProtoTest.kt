@@ -8,8 +8,10 @@ import org.junit.Test
 
 class BoxFlashProtoTest {
     @Test fun chunkCountMatchesFlashSh() {
-        assertEquals(148, BoxFlashProto.chunks(BoxFlashProto.HEADSWAP.size))      // 1515520 = ровно 148 * 10240, пустого куска нет
-        assertEquals(148, BoxFlashProto.chunks(BoxFlashProto.STOCK.size))         // последний кусок 2048 Б
+        assertEquals(148, BoxFlashProto.chunks(BoxFlashProto.AK3918AN.headswap.size))      // 1515520 = ровно 148 * 10240, пустого куска нет
+        assertEquals(148, BoxFlashProto.chunks(BoxFlashProto.AK3918AN.stock.size))         // последний кусок 2048 Б
+        assertEquals(178, BoxFlashProto.chunks(BoxFlashProto.AX1800M.stock.size))   // 1812992 = 177 * 10240 + 760
+        for (c in BoxFlashProto.CHIPS) BoxFlashProto.chunks(c.headswap.size)      // не меньше двух кусков
         assertEquals(2, BoxFlashProto.chunks(10241))
     }
 
@@ -21,7 +23,7 @@ class BoxFlashProtoTest {
     }
 
     @Test fun chunkNames() {
-        val md5 = BoxFlashProto.HEADSWAP.md5
+        val md5 = BoxFlashProto.AK3918AN.headswap.md5
         assertEquals("a.swu.0", BoxFlashProto.chunkName(0, 148, "a.swu", md5))
         assertEquals("a.swu.1", BoxFlashProto.chunkName(1, 148, "a.swu", md5))
         assertEquals("a.swu.1", BoxFlashProto.chunkName(146, 148, "a.swu", md5))
@@ -59,6 +61,18 @@ class BoxFlashProtoTest {
         assertFalse(BoxFlashProto.isCompatible(BoxFlashProto.parseVersion("platform:RK3066\ncustom:suding")))
         assertFalse(BoxFlashProto.isCompatible(BoxFlashProto.parseVersion("custom:suding")))
         assertFalse(BoxFlashProto.isCompatible(emptyMap()))
+        assertFalse(BoxFlashProto.isCompatible(BoxFlashProto.parseVersion("platform:AX1800M\ncustom:other")))
+    }
+
+    @Test fun chipPicksItsFirmware() {
+        val ax = BoxFlashProto.chipOf(BoxFlashProto.parseVersion("platform:ax1800m\ncustom:suding"))
+        assertEquals(BoxFlashProto.AX1800M, ax)
+        assertEquals("ax_202610081657.swu", ax!!.stock.name)
+        assertEquals(BoxFlashProto.AK3918AN, BoxFlashProto.chipOf(BoxFlashProto.parseVersion("platform:AK3918AN\ncustom:Suding")))
+        assertEquals(null, BoxFlashProto.chipOf(BoxFlashProto.parseVersion("platform:V821\ncustom:suding")))
+        // имена прошивок разные: кэш cacheDir/boxfw общий
+        val names = BoxFlashProto.CHIPS.flatMap { listOf(it.headswap.name, it.stock.name) }
+        assertEquals(names.size, names.toSet().size)
     }
 
     @Test fun responseChecks() {
@@ -74,7 +88,7 @@ class BoxFlashProtoTest {
         assertEquals("d41d8cd98f00b204e9800998ecf8427e", BoxFlashProto.md5Hex(ByteArray(0)))
         assertEquals(
             "https://github.com/YegorkaPomidorka/headswap/releases/download/smartbox-fw-1/hs-aaonly6.swu",
-            BoxFlashProto.HEADSWAP.url,
+            BoxFlashProto.AK3918AN.headswap.url,
         )
         assertEquals("http://192.168.1.101/cgi-bin/submition.cgi?filename=a.swu&", BoxFlashProto.submitUrl("a.swu"))
     }
