@@ -117,7 +117,7 @@ internal class DelegatedDesktopRuntime(private val context: Context, private val
         val info = pm.getActivityInfo(component, 0)
         check(info.applicationInfo.enabled && (info.exported || ownActivity &&
             info.applicationInfo.uid == context.applicationInfo.uid && component.packageName == context.packageName)) {
-            "Приложение рабочего стола отключено или не разрешает внешний запуск"
+            "Приложение отключено или не разрешает внешний запуск"
         }
         if (requireLauncher) {
             val candidates = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

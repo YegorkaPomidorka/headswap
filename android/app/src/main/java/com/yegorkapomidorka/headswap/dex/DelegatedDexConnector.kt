@@ -149,7 +149,6 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
             val prefs = DexPrefs(context)
             val density = input.density
             desktopMode = prefs.desktopMode
-            check(desktopMode != DesktopModePolicy.SAMSUNG_DEX) { text(R.string.desk_err_need_android_desktop) }
             check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_activate) }
             val lifetime = Binder()
             synchronized(stateLock) {
@@ -157,7 +156,6 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 inputGateway.beginGeneration(generation, lifetime)
             }
             val id = bounded(25) {
-                check(remote.protocolVersion() == 5) { text(R.string.desk_err_version) }
                 remote.startDesktopSized(input.surface, lifetime, input.width, input.height, density, desktopMode)
             }
             check(id > 0) { text(R.string.desk_err_display) }
