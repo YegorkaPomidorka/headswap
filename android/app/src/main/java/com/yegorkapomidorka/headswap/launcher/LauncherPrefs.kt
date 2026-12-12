@@ -203,6 +203,11 @@ class LauncherPrefs(private val context: Context) {
     fun navHints(pkg: String): Boolean = prefs.getBoolean("nav_hints:$pkg", NavigatorPick.hintsDefault(pkg))
     fun setNavHints(pkg: String, on: Boolean) { prefs.edit().putBoolean("nav_hints:$pkg", on).apply() }
 
+    /** 高德界面：true - 内置车机界面（UcarMapActivity，两套 screenMode），false - 上游手机版窗口。 */
+    var amapCarUi: Boolean
+        get() = prefs.getBoolean("amap_car_ui", false)
+        set(value) { prefs.edit().putBoolean("amap_car_ui", value).apply() }
+
     /** Пакет текущего музыкального плеера. */
     var musicPlayer: String?
         get() = prefs.getString("music_player", null)

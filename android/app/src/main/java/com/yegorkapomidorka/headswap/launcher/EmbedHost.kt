@@ -666,7 +666,9 @@ internal object EmbedHost {
                 appContext?.let { com.yegorkapomidorka.headswap.dex.PhoneAssistant.pullBackApp(it, display, pkg,
                     { EmbeddedSessionRegistry.childDisplayId(uid, handle) }, { slot.lastState }) }
             }
-            timed(slot, "launch") { EmbeddedSessionRegistry.launch(uid, slot.handle, pkg, cls) }
+            // 高德「车机版」开关只管导航槽里的高德；其它应用、手机版高德照旧走上游路径
+            val carUi = slot === nav && pkg == NavigatorPick.AMAP && LauncherModel.amapCarUi
+            timed(slot, "launch") { EmbeddedSessionRegistry.launch(uid, slot.handle, pkg, cls, carUi) }
             // Яндекс-помощник по умолчанию перезапускает себя через MainActivity на экране телефона: ловим и переносим
             // другое приложение в панели (Алиса открыла Навигатор с маршрутом) - в лаунчер
             if (slot === alice) appContext?.let { com.yegorkapomidorka.headswap.dex.PhoneAssistant.watch(it,

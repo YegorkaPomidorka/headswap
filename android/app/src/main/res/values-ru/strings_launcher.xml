@@ -189,6 +189,10 @@
     <string name="l_nav_google_maps">Google Карты</string>
     <string name="l_nav_amap">Amap</string>
     <string name="l_nav_amap_auto">Amap Auto</string>
+    <string name="l_nav_amap_ui">Интерфейс Amap</string>
+    <string name="l_nav_amap_ui_sub">Переключение перезапускает навигатор</string>
+    <string name="l_nav_amap_ui_car">Авто</string>
+    <string name="l_nav_amap_ui_phone">Телефон</string>
     <!-- навигатор на своём хосте Car App -->
     <string name="l_u_m">м</string>
     <string name="l_u_km">км</string>
