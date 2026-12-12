@@ -1436,12 +1436,13 @@ class BridgeService : Service() {
     /** Всё состояние восстановления принадлежит сервису, а не Activity. */
     private fun canRecoverDesktop(current: CarLifeSession): Boolean = runCatching {
         alive && !stopRequested && session === current &&
-            current.transportKind == TransportCaps.USB_AOA.kind && DelegatedDesktopAccess.isReady(this) &&
+            DelegatedDesktopAccess.isReady(this) &&
             getSystemService(PowerManager::class.java).isInteractive &&
             !getSystemService(KeyguardManager::class.java).isDeviceLocked &&
-            getSystemService(UsbManager::class.java).let { usb ->
+            // аксессуар проверяем только у провода: бокс и Wi-Fi держат свой транспорт, он жив, раз жива сессия
+            (current.transportKind != TransportCaps.USB_AOA.kind || getSystemService(UsbManager::class.java).let { usb ->
                 usb.accessoryList.orEmpty().any { usb.hasPermission(it) }
-            }
+            })
     }.getOrDefault(false)
 
     /**
