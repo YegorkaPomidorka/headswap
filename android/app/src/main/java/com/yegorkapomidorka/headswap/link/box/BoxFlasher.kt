@@ -200,7 +200,7 @@ object BoxFlasher {
         upload(l, file, my)
         setStep(my, Step.INSTALL)
         val sub = http(l, "GET", BoxFlashProto.submitUrl(fw.name), null, 20_000)
-        WLog.ev(WLog.LINK, "box-flash-submit", "ok" to BoxFlashProto.submitOk(sub))
+        WLog.ev(WLog.LINK, "box-flash-submit", "ok" to BoxFlashProto.submitOk(sub), "resp" to sub.take(300).replace('\n', ' '))
         if (!BoxFlashProto.submitOk(sub)) throw Failed(Step.FAIL_UPLOAD, "submition без success download")
         setStep(my, Step.REBOOT)
         reboot(l, my)
