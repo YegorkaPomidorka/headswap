@@ -200,7 +200,10 @@ object BoxFlasher {
         upload(l, file, my)
         setStep(my, Step.INSTALL)
         val sub = http(l, "GET", BoxFlashProto.submitUrl(fw.name), null, 20_000)
-        WLog.ev(WLog.LINK, "box-flash-submit", "ok" to BoxFlashProto.submitOk(sub), "resp" to sub.take(300).replace('\n', ' '))
+        // WLog режет значение на 120 символах, а команда распаковки стоит в ответе дальше - пишем кусками
+        val resp = sub.replace('\n', ' ').take(360).chunked(120)
+        WLog.ev(WLog.LINK, "box-flash-submit", "ok" to BoxFlashProto.submitOk(sub),
+            "resp" to resp.getOrElse(0) { "" }, "resp2" to resp.getOrElse(1) { "" }, "resp3" to resp.getOrElse(2) { "" })
         if (!BoxFlashProto.submitOk(sub)) throw Failed(Step.FAIL_UPLOAD, "submition без success download")
         setStep(my, Step.REBOOT)
         reboot(l, my)
