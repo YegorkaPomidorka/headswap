@@ -38,7 +38,7 @@ internal object EmbeddedSessionRegistry {
 
     fun activate(owner: Any, remote: IDexUserService, displayId: Int, calls: ExecutorService) = synchronized(lock) {
         require(displayId > 0)
-        check(parent == null || parent?.owner === owner) { "Предыдущий рабочий стол ещё активен" }
+        check(parent == null || parent?.owner === owner) { "Предыдущий сеанс Headswap ещё активен" }
         parent = Parent(owner, remote, displayId, calls)
     }
 

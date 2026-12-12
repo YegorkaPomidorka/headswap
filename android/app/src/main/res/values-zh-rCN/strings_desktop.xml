@@ -31,8 +31,6 @@
     <string name="desk_err_service_timeout">桌面服务在 12 秒内未响应</string>
     <string name="desk_err_stopped">连接已停止</string>
     <string name="desk_err_service_unavailable">桌面服务不可用</string>
-    <string name="desk_err_need_android_desktop">电脑访问需要 Android Desktop 模式</string>
-    <string name="desk_err_version">桌面服务版本与应用不匹配</string>
     <string name="desk_err_display">无法创建独立屏幕</string>
     <string name="desk_err_session_ended">会话已结束</string>
     <string name="desk_err_screen">创建屏幕出错</string>

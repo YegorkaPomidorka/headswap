@@ -40,7 +40,7 @@ object DesktopGeometryPolicy {
         }
     }
     fun requireDensity(density: Int) {
-        require(density in MIN_DENSITY..MAX_DENSITY) { "Плотность рабочего стола должна быть от $MIN_DENSITY до $MAX_DENSITY DPI" }
+        require(density in MIN_DENSITY..MAX_DENSITY) { "Плотность экрана должна быть от $MIN_DENSITY до $MAX_DENSITY DPI" }
     }
     /**
      * Авто: короткая сторона ~576 dp, не меньше 160 dpi. При 600+ dp Gboard считает экран планшетом и делит

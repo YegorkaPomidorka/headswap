@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- launcher/*: Headswap Desktop launcher on the car display -->
-    <string name="l_connecting">Connecting the desktop…</string>
+    <string name="l_connecting">Connecting Headswap…</string>
     <string name="l_all_apps">All apps</string>
     <string name="l_choose_app">Choose an app</string>
     <string name="l_back">Back</string>
