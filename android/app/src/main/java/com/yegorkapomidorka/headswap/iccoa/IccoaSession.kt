@@ -28,6 +28,7 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.DataInputStream
+import java.io.IOException
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -59,13 +60,18 @@ class IccoaConfig(
     val sensorPort: Int = IccoaFrame.SENSOR_PORT,
     val rtspPort: Int = IccoaRtsp.PORT,
     val uibcPort: Int = IccoaRtsp.UIBC_PORT,
+    /**
+     * Подъём по воздуху (BLE): машина уже получила в CLIENT_INFO либо PIN, либо быстрый вход, и по TCP ждёт то же самое.
+     * Быстрый вход — только без PIN, а отказ в нём по PIN не повторяется: PIN машине нужен заново по BLE.
+     */
+    val air: Boolean = false,
 )
 
 /** Всё, что в бою требует Android или сети машины; тест подставляет своё. */
 class IccoaPlatform(
     val log: (String) -> Unit = { AppLog.i(it, false) },
     val nowUs: () -> Long = { System.nanoTime() / 1000 },
-    /** Исходящие сокеты (auth, RTP); в Э4 сюда придёт Network.bindSocket. */
+    /** Исходящие сокеты (auth, RTP); по воздуху — привязанные к сети машины (Network.bindSocket). */
     val socket: () -> Socket = { Socket() },
     /** Заглушка: ширина, высота, fps, битрейт, слушатель, видимая область, формат рабочего стола. null — заглушки нет. */
     val stub: (Int, Int, Int, Int, VideoSource.Listener, Rect?, Boolean) -> VideoSource? =
@@ -156,6 +162,10 @@ class IccoaSession(
 
     private fun nowMs() = platform.nowUs() / 1000
 
+    /** Класс исключения для лога; у IO-исключений ещё и текст: в нём причина обрыва (Connection reset), IP допустим. */
+    private fun Exception.brief() =
+        javaClass.simpleName + if (this is IOException) message?.let { ": " + it.replace('\n', ' ').take(100) }.orEmpty() else ""
+
     private fun ev(phase: String, event: String, vararg kv: Pair<String, Any?>) =
         platform.log("IC $phase $event" + kv.joinToString("") { " ${it.first}=${it.second ?: "-"}" })
 
@@ -194,7 +204,7 @@ class IccoaSession(
                 onIo { accept(server, lane) }
             }
         } catch (e: Exception) {
-            close("порты ICCOA не открылись (${e.javaClass.simpleName})")
+            close("порты ICCOA не открылись (${e.brief()})")
             return
         }
         onIo(::writer)
@@ -249,7 +259,7 @@ class IccoaSession(
         try {
             val identity = trust.identity()
             val pinned = trust.carKey(cfg.carId)
-            var quick = pinned != null
+            var quick = pinned != null && (cfg.pin == null || !cfg.air)
             var workMode = 0
             while (!closed.get()) {
                 if (!quick && cfg.pin == null) {
@@ -266,6 +276,10 @@ class IccoaSession(
                     if (result == 4L && workMode < WORK_MODES.lastIndex) {
                         workMode++
                         ev("auth", "retry", "why" to "work-mode", "next" to WORK_MODES[workMode])
+                    } else if (result == 1L && quick && cfg.air) {
+                        ev("auth", "normal-required")
+                        close("машина не узнала телефон, введите PIN")
+                        return
                     } else if (result == 1L && quick && cfg.pin != null) {
                         // Машина нас забыла: знакомимся заново по PIN.
                         quick = false
@@ -276,7 +290,7 @@ class IccoaSession(
         } catch (e: Exception) {
             if (closed.get()) return
             // Текст исключения может нести данные машины: в лог и причину идёт только код.
-            val why = (e as? IccoaHandshakeException)?.diagnostic ?: e.javaClass.simpleName
+            val why = (e as? IccoaHandshakeException)?.diagnostic ?: e.brief()
             close("вход ICCOA не удался: $why")
         }
     }
@@ -290,7 +304,7 @@ class IccoaSession(
             socket.tcpNoDelay = true
             socket.soTimeout = 15_000
             val out = socket.getOutputStream()
-            ev("auth", "request", "quick" to auth.quick)
+            ev("auth", "request", "quick" to auth.quick, "workModes" to auth.workModes)
             out.write(IccoaFrame.frame(IccoaFrame.CAT_AUTH, 1, IccoaFrame.TYPE_REQUEST, auth.request(), 1))
             out.flush()
             val response = IccoaFrame.read(socket.getInputStream()) { ev("auth", "header $it") }
@@ -343,7 +357,7 @@ class IccoaSession(
                 onIo { serve(lane, socket, key) }
             }
         } catch (e: Exception) {
-            if (!closed.get()) close("$lane: слушатель закрыт (${e.javaClass.simpleName})")
+            if (!closed.get()) close("$lane: слушатель закрыт (${e.brief()})")
         }
     }
 
@@ -361,7 +375,7 @@ class IccoaSession(
             }
         } catch (e: Exception) {
             if (!closed.get()) ev("tcp", "lane-error", "lane" to lane,
-                "err" to ((e as? IccoaHandshakeException)?.diagnostic ?: e.javaClass.simpleName))
+                "err" to ((e as? IccoaHandshakeException)?.diagnostic ?: e.brief()))
         } finally {
             open -= socket
             runCatching { socket.close() }
@@ -405,7 +419,7 @@ class IccoaSession(
             IccoaControl.HEARTBEAT -> Unit
             IccoaControl.GET_PORT_REQUEST -> IccoaPortNegotiation.responseFor(body)?.let {
                 ev("control", "get-port", "sent" to sendControl(IccoaControl.GET_PORT_RESPONSE, it))
-            }
+            } ?: ev("control", "get-port-unknown", "head" to body.take(4).joinToString("") { "%02x".format(it) })
             IccoaControl.CAR_FOREGROUND -> { ev("control", "foreground"); foreground = true; update() }
             IccoaControl.CAR_BACKGROUND, PAUSE_CAST -> { ev("control", "background", "m" to method); foreground = false; update() }
             IccoaControl.KEY_EVENT -> IccoaControl.key(body)?.let { if (!it.up) key(it.keyCode) }
@@ -414,12 +428,13 @@ class IccoaSession(
             IccoaControl.CONFIG_RESPONSE -> ev("control", "config",
                 "v" to runCatching { IccoaCarConfig.describe(body) }.getOrElse { "unreadable bytes=${body.size}" })
             // Машина спрашивает список «приложений» телефона: пустой ответ, как у FT.
-            APP_LIST_REQUEST -> sendControl(APP_LIST_REQUEST + 1, ByteArray(0))
+            APP_LIST_REQUEST -> ev("control", "app-list", "sent" to sendControl(APP_LIST_REQUEST + 1, ByteArray(0)))
             IccoaControl.DISCONNECT -> {
                 close("машина завершила сессию (m23)")
                 return false
             }
-            else -> if (seenOnce(method)) ev("control", "rx", "m" to method, "bytes" to body.size)
+            else -> if (seenOnce(method)) ev("control", "rx", "m" to method, "bytes" to body.size,
+                "head" to body.take(4).joinToString("") { "%02x".format(it) })
         }
         return true
     }
@@ -516,7 +531,7 @@ class IccoaSession(
             // Конфиг машины (m25) просим через 3 с после первого PLAY, как FT.
             if (configAsked.compareAndSet(false, true)) after(3_000) { sendControl(IccoaControl.CONFIG_REQUEST, ByteArray(0)) }
         } catch (e: Exception) {
-            close("RTP: нет соединения (${e.javaClass.simpleName})")
+            close("RTP: нет соединения (${e.brief()})")
         }
     }
 
@@ -594,7 +609,7 @@ class IccoaSession(
             } catch (e: Exception) {
                 writingSinceUs = 0
                 // RTP закрыли сами (TEARDOWN, конец RTSP) — не обрыв.
-                if (muxer === out && !closed.get()) close("RTP: запись (${e.javaClass.simpleName})")
+                if (muxer === out && !closed.get()) close("RTP: запись (${e.brief()})")
             }
         }
     }
@@ -607,7 +622,14 @@ class IccoaSession(
             last?.let { bridge?.onCarlifeTouch(IccoaTouch.UP, it[0], it[1]) }
             ev("uibc", "released-on-eof")
         }
-        val json = IccoaInputJson { event -> onInput(event)?.let { gesture.accept(it[2]); last = it } }
+        var seen = 0
+        var dropped = 0
+        val json = IccoaInputJson { event ->
+            if (seen++ == 0) ev("uibc", "first", "type" to event.optInt("type"), "action" to event.optInt("action", -1))
+            val t = onInput(event)
+            if (t != null) { gesture.accept(t[2]); last = t } else if (event.optInt("type") == 1 && dropped++ % 50 == 0)
+                ev("uibc", "touch-dropped", "n" to dropped, "bound" to (bridge != null))
+        }
         IccoaInputReader.read(socket.getInputStream(), key::decrypt, json) { ev("uibc", it) }
         gesture.finish()
     }
@@ -632,7 +654,10 @@ class IccoaSession(
     // ---------------- CarlifeLink: видео ----------------
 
     override fun sendVideo(payload: ByteArray): Boolean {
-        if (closed.get() || !streaming) return false
+        if (closed.get()) return false
+        // Машина увела проекцию в фон: кадры молча выбрасываем (как FT), иначе мост каждые 4 с дёргает VideoFocus.
+        // IDR на возврате (m4) просит update().
+        if (!streaming) return playing && !foreground
         return synchronized(videoLock) { enqueue(payload) }
     }
 
@@ -793,9 +818,9 @@ class IccoaSession(
         audioState()
     }
 
-    /** m8: start на первой музыке, pause/resume дальше; пока control не поднят, помнит желаемое. */
+    /** m8 следует за видео, как у FT: start на первом показе, pause на m5, resume на m4. Музыка не влияет (h1277: m8 посреди сессии → m5). */
     private fun audioState() = synchronized(player) {
-        if (mediaOpen && musicOn && streaming) player.play() else player.pause()
+        if (streaming) player.play() else player.pause()
         player.flush { sendControl(IccoaControl.AUDIO_PLAYER_STATE, it) }?.let { ev("audio", "player-state", "state" to it) }
     }
 
@@ -806,8 +831,8 @@ class IccoaSession(
         private const val CONTROL = "control"
         private const val RTSP = "rtsp"
         private const val UIBC = "uibc"
-        /** Перебор при result=4, как XDL. */
-        private val WORK_MODES = intArrayOf(5, 769, 1)
+        /** 769 первым, как FT (на XA60 работает); 5 («app fullscreen») уводил RAV4 в «Extend Apps» (h1277). Перебор при result=4. */
+        private val WORK_MODES = intArrayOf(769, 5, 1)
         private const val CONTROL_WAIT_MS = 25_000L
         private const val WRITE_TIMEOUT_US = 5_000_000L
         private const val MAX_FPS = 30

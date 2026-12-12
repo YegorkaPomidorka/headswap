@@ -21,18 +21,20 @@
 
     <string name="dev_section_music_chunk">Taille des paquets musique (expérimental)</string>
     <string name="dev_music_chunk_note">Plus petite, elle réduit le tampon de l\'autoradio mais augmente le nombre de paquets sur l\'USB. Si le son saccade, revenez à « Comme l\'envoie Android Auto »</string>
+    <string name="dev_drop_stale_title">Abandonner le son en retard</string>
+    <string name="dev_drop_stale_sub">Activez si le son est en retard sur l\'image. La musique peut saccader sur les autoradios lents</string>
     <string name="dev_section_voice_chunk">Taille des paquets voix (expérimental)</string>
     <string name="dev_voice_chunk_note">Réponses de l\'assistant et consignes de navigation. Auto : 1024 o sur VW CNS2 Delphi, sinon comme l\'envoie AA</string>
     <string name="dev_section_tts_preroll">Silence avant la consigne (expérimental)</string>
     <string name="dev_tts_preroll_note">Des zéros après le début de la consigne, pour que l\'autoradio ouvre le canal audio. Auto : 400 ms sur VW</string>
-    <string name="dev_section_nav_channel">Canal des consignes de navigation (expérimental)</string>
-    <string name="dev_nav_channel_note">VR : les consignes passent par le canal vocal sans NAVI=1, l\'autoradio peut basculer les boutons de volume sur « voix ». TTS : comme avant. Pris en compte dès la consigne suivante</string>
     <string name="dev_volume_swipe_title">Volume à deux doigts</string>
     <string name="dev_volume_swipe_sub">Lanceur : deux doigts sur le bord droit, vers le haut pour monter, vers le bas pour baisser. Toujours activé sur Honda Vezel.</string>
     <string name="dev_section_touch_decimation">Décimation du toucher (expérimental)</string>
     <string name="dev_touch_decimation_note">Ignorer un MOVE sur deux : l\'autoradio envoie jusqu\'à ~70 événements par seconde, la vidéo tourne à 30 ips au maximum. Le dernier point avant que le doigt se lève n\'est jamais perdu.</string>
     <string name="dev_section_dup_down">Double appui sur l\'autoradio</string>
     <string name="dev_dup_down_note">Certains autoradios (Honda) envoient chaque appui deux fois : les boutons du lanceur se déclenchent deux fois, les Réglages s\'ouvrent et se ferment aussitôt. Le filtre ignore le second DOWN au même point sans UP.</string>
+    <string name="dev_section_pause_heartbeat">Heartbeat en pause vidéo</string>
+    <string name="dev_pause_heartbeat_note">Quand vous quittez l\'écran Headswap pour un autre écran de l\'autoradio, la vidéo est mise en pause. Certains autoradios (VW, Skoda CNS3) coupent l\'USB après 5–9 s sans heartbeat fréquent. Auto l\'active pour les autoradios connus. S\'applique à la prochaine pause.</string>
 
 
     <string name="dev_section_video">Vidéo (appliqué à la reconnexion)</string>
@@ -40,6 +42,8 @@
     <string name="dev_own_idr_sub">Toutes les 2 s, le téléphone envoie à l\'autoradio sa propre image clé : l\'image revient après la caméra de recul et le menu de la voiture. Désactivez si l\'autoradio récupère seul (p. ex. VW) : moins de trafic et de charge sur le téléphone</string>
     <string name="dev_video_time_ms_title">Horodatage vidéo en ms</string>
     <string name="dev_video_time_ms_sub">Expérience : champ time de VIDEO_DATA en millisecondes (comme la musique) au lieu de secondes. Activez si la vidéo de l\'autoradio saccade ou se fige ; désactivez si c\'est pire</string>
+    <string name="dev_frame_limit_title">Limite de trame 15 Ko</string>
+    <string name="dev_frame_limit_sub">Pour les autoradios qui coupent l\'USB ~12 s après une grosse trame. Force le transcodage, image plus douce</string>
     <string name="dev_custom_res_title">Résolution personnalisée</string>
     <string name="dev_custom_res_sub">À la place du mode des réglages vidéo</string>
     <string name="dev_section_desktop">Bureau de l\'autoradio</string>
@@ -79,6 +83,12 @@
     <string name="dev_check_server_bridge">Le pont est en cours d\'exécution : la vérification interromprait la session actuelle. Arrêtez d\'abord le pont.</string>
     <string name="dev_check_server_usb">Un accessoire USB (la voiture) est connecté : la vérification couperait la connexion. Débranchez le câble.</string>
     <string name="dev_check_server_running">Une vérification est déjà en cours</string>
+
+    <string name="dev_section_iccoa">ICCOA CarLink (bêta)</string>
+    <string name="dev_iccoa_note">Connexion sans fil à une voiture avec ICCOA CarLink. Ouvrez CarLink sur l\'écran de la voiture et saisissez le code PIN à 6 chiffres affiché. Laissez vide si la voiture connaît déjà ce téléphone.</string>
+    <string name="dev_iccoa_connect">Connecter ICCOA</string>
+    <string name="dev_iccoa_pin_bad">Le code PIN comporte 6 chiffres</string>
+    <string name="dev_iccoa_no_permission">Sans les autorisations, la voiture est introuvable</string>
 
     <string name="dev_section_status">État</string>
     <string name="dev_section_log">Journal</string>

@@ -1,0 +1,15 @@
+09:00:00.050 IC ble scan-start
+09:00:01.200 IC ble found rssi=-58 conn=true token=0102… name=CarLink-HU
+09:00:04.210 IC ble pick rssi=-57 token=0102… cars=1 ms=4160
+09:00:06.300 IC gatt server-info bytes=116 type=1002 ms=2090
+09:00:06.310 IC wifi request bssid=yes
+09:02:06.400 IC wifi fail why=no-network
+09:02:06.410 IC gatt closed
+09:05:00.050 IC ble scan-start
+09:05:03.210 IC ble pick rssi=-57 token=0102… cars=1 ms=3160
+09:05:06.300 IC gatt server-info bytes=116 type=1002 ms=1400
+09:05:09.100 IC wifi up ms=2790 local=x.x.x.23 gw=x.x.x.1
+09:05:09.200 IC link begin transport=iccoa
+09:05:09.400 IC auth ok quick=false
+09:05:12.000 IC video first-frame bytes=41213 key=true
+09:20:12.000 IC link end why=RTP: запись (SocketException: Connection reset) aliveS=903 frames=22000 overflows=0

@@ -82,6 +82,7 @@ object AliceVoice {
         ignored.addAll(micSessions())
         pending = true
         set(Phase.HIDDEN)
+        sendActive(true)
         if (!running) { running = true; h.post(tick) }
     }
 
@@ -94,13 +95,30 @@ object AliceVoice {
 
     /** Панель Алисы закрыта (тап по плашке, «Назад», таймер). */
     fun stop() {
+        pending = false
         if (phase != Phase.ROUTE) set(Phase.HIDDEN)
+        sendActive(false)
     }
+
+    /**
+     * Помощник занят (нажали «Голос» и ждём микрофон, слушает, думает, говорит) - true / закончил: мост держит музыку
+     * на паузе при звуке по BT (ADR 0077). С нажатия, а не с LISTENING: плеер теряет фокус через ~50 мс после микрофона,
+     * а LISTENING ждёт 400 мс устойчивого микрофона - к нему музыка уже «не играет».
+     */
+    @Volatile var onActive: ((Boolean) -> Unit)? = null
+    private var activeSent = false
+    private fun sendActive(on: Boolean) {
+        if (on == activeSent) return
+        activeSent = on
+        onActive?.invoke(on)
+    }
+    private fun Phase.busy() = this == Phase.LISTENING || this == Phase.THINKING || this == Phase.SPEAKING
 
     private fun set(p: Phase) {
         if (phase == p) return
         AppLog.i("ASSIST плашка: $phase -> $p", false)
         phase = p
+        sendActive(p.busy() || (p == Phase.HIDDEN && pending))
     }
 
     private val tick = object : Runnable {
@@ -113,13 +131,15 @@ object AliceVoice {
                     if (!pending && !LauncherModel.assistantOpen) { running = false; return }
                     // микрофон мигает на доли секунды сразу после нажатия (стенд 07.11): ждём, что он держится
                     if (mic && now - micSince >= MIC_STEADY_MS) { pending = false; micSeen = true; set(Phase.LISTENING) }
-                    else if (pending && now - startedAt > NO_MIC_MS) pending = false
+                    else if (pending && now - startedAt > NO_MIC_MS) { pending = false; sendActive(false) }
                 }
                 Phase.ROUTE -> if (now > routeUntil) set(Phase.HIDDEN)
                 else -> {
                     // речь без звука в захвате (звук не по USB) тоже считаем речью
                     val speech = speechPlaying() && (!DesktopAudioState.running || now - lastLoudAt < LOUD_MS)
                     when {
+                        // Алиса отпустила фокус (дамп звука, h1292 test4) - диалог кончен, фоновый микрофон не вопрос
+                        AliceAudio.focus == false -> { ignored.addAll(micSessions()); set(Phase.HIDDEN) }
                         // Алиса включила музыку - разговор кончился, фоновый микрофон не вопрос
                         phase == Phase.LISTENING && lastSpeechAt > 0 && musicPlaying() -> {
                             ignored.addAll(micSessions()); set(Phase.HIDDEN)
@@ -161,7 +181,8 @@ object AliceVoice {
         for (s in open) {
             if (s in ignored) continue
             val since = firstSeen.getOrPut(s) { now }
-            if (now - since > LISTEN_MAX_MS) {
+            // пока Алиса держит фокус (дамп звука, h1292 test4), долгий микрофон - её диалог, а не фон
+            if (now - since > LISTEN_MAX_MS && AliceAudio.focus != true) {
                 AppLog.i("ASSIST плашка: микрофон $s открыт дольше ${LISTEN_MAX_MS / 1000} с - фоновый, не считаем", false)
                 ignored.add(s); expired = true; continue
             }

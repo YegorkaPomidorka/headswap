@@ -143,6 +143,33 @@ class AaBridgeCoreTest {
     }
 
     @Test
+    fun lgePiviChannelForcesTranscodeAndResetsOnAttach() {
+        // h582/h1721: Range Rover Evoque, VIDEO_DATA > ~16 КиБ вешает чтение USB
+        core.onHuStatistic("20622111")
+        assertFalse(core.huLgePivi21110001)
+        core.transcodeEnabled = false
+        core.onHuStatistic("21110001")
+        assertTrue(core.huLgePivi21110001)
+        assertTrue(core.huMazda20622111)
+        assertTrue(core.transcodeEnabled)
+        core.attach(link)
+        assertFalse(core.huLgePivi21110001)
+    }
+
+    @Test
+    fun frameLimit15kPrefActsLikeLgePiviOnAnyChannel() {
+        core.transcodeEnabled = false
+        core.onHuStatistic("20832125")
+        assertFalse(core.huLgePivi21110001)
+        core.frameLimit15kProvider = { true }
+        core.onHuStatistic("20832125")
+        assertTrue(core.huLgePivi21110001)
+        assertTrue(core.transcodeEnabled)
+        core.attach(link)
+        assertFalse(core.huLgePivi21110001)
+    }
+
+    @Test
     fun mobisFlagFromHuInfoOrChannelForcesTranscode() {
         // h242: Tucson (Mobis CCNC) опознаётся по HU_INFO, запасной признак - канал 20022188
         assertFalse(core.huMobisNx4c)
@@ -833,6 +860,96 @@ class AaBridgeAudioTest {
     private fun hexs(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
     @Test
+    fun btAudioAssistantHoldsMusicUntilAnswerEnds() {
+        // ADR 0077, лог 30.11 (Vezel, звук по BT): плеер AA вернулся посреди ответа помощника
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        c.usbAudioEnabled = false
+        val peer = FakePeer()
+        c.peer = peer
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 10, null, null, null))
+        c.onMicOpen()
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE), peer.keys.toList())
+        c.onMediaStatus(AaMediaStatus(3, "YandexMusic", 10, null, null, null))
+        c.onMicClose("тест")
+        c.onPhoneSpeech(active = true, nav = true)                // ответ помощника AA - подсказка
+        timers.advance(5_000)
+        c.onPhoneSpeech(active = false, nav = false)
+        timers.advance(AssistantMusicHold.TAIL_MS - 1)
+        assertEquals(1, peer.keys.size)
+        timers.advance(1)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE, AaBridgeCore.KEYCODE_MEDIA_PLAY), peer.keys.toList())
+    }
+
+    @Test
+    fun btAudioHoldNotResumedWhenHuOnOwnSourceOrPlayerStartedItself() {
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        c.usbAudioEnabled = false
+        val peer = FakePeer()
+        c.peer = peer
+        c.onCarlifeStart()
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 10, null, null, null))
+        c.assistantActive(true, "тест")
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 11, null, null, null))   // «включи музыку»: удержание отпущено
+        c.assistantActive(false, "тест")
+        timers.advance(AssistantMusicHold.MAX_MS)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE), peer.keys.toList())
+
+        c.assistantActive(true, "тест")                                        // второй раз: ГУ ушла на радио
+        c.onMediaStatus(AaMediaStatus(3, "YandexMusic", 11, null, null, null))
+        c.onCarlifeMusicControl(0)
+        c.assistantActive(false, "тест")
+        timers.advance(AssistantMusicHold.MAX_MS)
+        assertFalse(peer.keys.contains(AaBridgeCore.KEYCODE_MEDIA_PLAY))
+    }
+
+    @Test
+    fun btAudioViaHeadswapAndVrNavPrompt() {
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        val peer = FakePeer()
+        c.peer = peer
+        c.onMediaStatus(AaMediaStatus(2, "YandexMusic", 10, null, null, null))
+        c.assistantActive(true, "тест")                                        // звук по USB: паузит ГУ, не мост
+        c.assistantActive(false, "тест")
+        assertTrue(peer.keys.isEmpty())
+
+        c.usbAudioEnabled = false
+        c.onPhoneSpeech(active = true, nav = true)                            // режим TTS: Android приглушает сам
+        c.onPhoneSpeech(active = false, nav = false)
+        assertTrue(peer.keys.isEmpty())
+        c.navChannelProvider = { NavChannel.VR }
+        c.onPhoneSpeech(active = true, nav = true)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE), peer.keys.toList())
+        c.onMediaStatus(AaMediaStatus(3, "YandexMusic", 10, null, null, null))
+        c.onPhoneSpeech(active = false, nav = false)
+        timers.advance(AssistantMusicHold.TAIL_MS)
+        assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE, AaBridgeCore.KEYCODE_MEDIA_PLAY), peer.keys.toList())
+    }
+
+    @Test
+    fun btAudioDesktopAssistantPausesMediaSession() {
+        val timers = FakeTimers()
+        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
+        val calls = ArrayList<String>()
+        var playing = true
+        c.desktopMedia = object : DesktopMedia {
+            override fun isPlaying() = true                               // речь Алисы по USAGE_MEDIA - не довод
+            override fun sessionPlaying() = playing
+            override fun pause() { calls.add("pause"); playing = false }
+            override fun resume() { calls.add("resume"); playing = true }
+        }
+        c.audioViaHuProvider = { false }                                  // захват звука рабочего стола не идёт
+        c.assistantActive(true, "помощник рабочего стола")
+        c.onPhoneSpeech(active = true, nav = false)
+        c.onPhoneSpeech(active = false, nav = false)
+        c.assistantActive(false, "помощник рабочего стола")
+        timers.advance(AssistantMusicHold.TAIL_MS)
+        assertEquals(listOf("pause", "resume"), calls)
+    }
+
+    @Test
     fun delphiCallPausesMediaAndDropsTail() {
         // h425: хвост музыки AA при входящем забивал USB на ~20 с - пауза сразу, хвост не шлём до play
         core.peer = FakePeer()
@@ -1377,6 +1494,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrSendsSpeechToVrWithoutNaviAndTtsInit() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         val s = pcm(2048, 3)
         core.onAudioStart(SPEECH)
@@ -1389,8 +1507,27 @@ class AaBridgeAudioTest {
     }
 
     @Test
+    fun navVrPrerollSilenceBeforeSpeech() {
+        // ADR 0078, Vezel 30.11: без тишины после VR_INIT ГУ съедала начало подсказки. Авто = 400 мс нулей перед речью.
+        core.navChannelProvider = { NavChannel.VR }
+        core.onCarlifeStart()
+        val s = pcm(2048, 3)
+        core.onAudioData(SPEECH, s, 1)
+        val data = link.audio.drop(1)
+        assertEquals(0x50002, link.audio[0].type)
+        val zeros = data.dropLast(1)
+        assertEquals(400 * 32, zeros.sumOf { it.payload.size })        // 16 кГц моно 16 бит = 32 Б/мс
+        assertTrue(zeros.all { p -> p.type == 0x50003 && p.payload.all { it == 0.toByte() } })
+        assertArrayEquals(s, data.last().payload)
+        core.onAudioData(SPEECH, s, 2)                                  // внутри фразы тишину не повторяем
+        assertArrayEquals(s, link.audio.last().payload)
+        assertEquals(data.size + 2, link.audio.size)
+    }
+
+    @Test
     fun navChannelVrStopIsDebouncedThenVrStopAndVrOff() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         core.onAudioStart(SPEECH)
         core.onAudioData(SPEECH, pcm(640), 1)
@@ -1410,6 +1547,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrStartAndDataInsideDelayCancelStopWithoutSecondInit() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         core.onAudioStart(SPEECH)
         core.onAudioData(SPEECH, pcm(640), 1)
@@ -1459,8 +1597,66 @@ class AaBridgeAudioTest {
     }
 
     @Test
+    fun navChannelMixInAaProjectionBehavesLikeTts() {
+        core.navChannelProvider = { NavChannel.MIX }
+        core.onCarlifeStart()
+        core.onAudioStart(SPEECH)
+        core.onAudioData(SPEECH, pcm(640), 1)
+        core.onAudioStop(SPEECH)
+        timers.advance(1500)
+        assertEquals(listOf("M2=1", "A4:0x40001", "A4:0x40003", "A4:0x40002"), link.events.toList())
+    }
+
+    @Test
+    fun elantraNavWithoutMusicGoesToMediaAloneThenPause() {
+        core.onHuStatistic("20022191")                                   // Hyundai Elantra (плата IX35): TTS не играет (ADR 0093)
+        core.onCarlifeStart()
+        core.onAudioStart(SPEECH)
+        core.onAudioData(SPEECH, pcm(640), 1)
+        assertTrue(link.audio.none { it.chan == 4 })                     // ни TTS INIT, ни данных TTS
+        assertTrue(link.modules.none { it.first == 2 })                  // NAVI=1 под подсказку не поднимаем
+        val media = link.audio.filter { it.type == CarlifeAudio.dataType(CarlifeAudio.CH_MEDIA) }
+        assertEquals(0x30001, link.audio[0].type)                        // MEDIA INIT
+        assertEquals((400 * 32 + 640) / 2 * 3 * 4, media.sumOf { it.payload.size })   // 400 мс тишины + речь, 16 кГц моно -> 48 кГц стерео
+        core.onAudioStop(SPEECH)
+        timers.advance(1499)
+        assertEquals(0, link.audio.count { it.type == 0x30003 })
+        timers.advance(1)
+        assertEquals(1, link.audio.count { it.type == 0x30003 })         // MEDIA открывали только ради подсказки: PAUSE
+        assertEquals("M3=0", link.events.last())
+    }
+
+    @Test
+    fun elantraNavIsMixedIntoPlayingMusic() {
+        core.onHuStatistic("20022191")
+        core.onCarlifeStart()
+        core.onAudioData(MEDIA, ByteArray(8192), 1)
+        val before = link.audio.size
+        core.onAudioData(SPEECH, ByteArray(640) { if (it % 2 == 0) 0 else 0x10 }, 2)   // сэмплы 0x1000
+        assertEquals(before, link.audio.size)                            // речь ждёт пакета музыки
+        core.onAudioData(MEDIA, ByteArray(8192), 3)
+        val p = link.audio.last().payload
+        assertEquals(1, link.audio.count { it.type == 0x30001 })         // второй INIT не нужен
+        assertEquals(0x1000, (p[3839].toInt() shl 8) or (p[3838].toInt() and 0xFF))   // последний из 960 кадров речи (R)
+        assertEquals(0, p[3840].toInt() or p[3841].toInt())              // дальше музыка как была
+        assertTrue(link.audio.none { it.chan == 4 })
+    }
+
+    @Test
+    fun elantraNavGoesToTtsWhileHuOnItsOwnSource() {
+        core.onHuStatistic("20022191")
+        core.onCarlifeStart()
+        core.onAudioData(MEDIA, pcm(100), 1)
+        core.onCarlifeMusicControl(0)                                    // ГУ ушла на радио: MEDIA она не играет
+        link.audio.clear()
+        core.onAudioData(SPEECH, pcm(640), 2)
+        assertEquals(0x40001, link.audio.first { it.chan == 4 }.type)
+    }
+
+    @Test
     fun navChannelVrYieldsToDelphiVoiceSessionAndClosesOpenNavStream() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onHuStatistic("20082114")
         core.micModeProvider = { MicMode.CAR }
         core.onCarlifeStart()
@@ -1514,6 +1710,7 @@ class AaBridgeAudioTest {
     @Test
     fun navChannelVrDoesNotSendVrOffWhileLauncherVoicePanelIsOpen() {
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.onCarlifeStart()
         core.desktopVoiceStatus(true)                                    // панель Алисы открыта: VR=1
         core.onAudioStart(SPEECH)
@@ -1538,6 +1735,7 @@ class AaBridgeAudioTest {
         core.phoneMic = null
         core.desktopInputEnabled = true
         core.navChannelProvider = { NavChannel.VR }
+        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
         core.voiceChunkProvider = { VoiceChunk.DEFAULT }
         core.onCarlifeStart()
         val s = pcm(640, 5)                                              // 20 мс моно 16 кГц, как отдаёт NavPcmDownmix

@@ -286,6 +286,7 @@ internal class DelegatedInputGateway(context: Context) : IDelegatedInputGateway.
     private fun requireActive() { requireCaller(); check(DelegatedDesktopAccess.isReady(context)) { "Доступ завершён" } }
     private fun requireTrustedDisplay(id: Int) {
         require(id > 0) { "Ввод на основной экран телефона запрещён" }
+        check(!VdmHostLink.isLost(id)) { VdmHostLink.HOST_RESTARTING } // h1598: хост умер, стол пересоздадут на новом
         val display = checkNotNull(displays.getDisplay(id)) { "Экран уже закрыт" }
         check(display.isValid && display.flags and 128 != 0) { "Ожидался доверенный отдельный экран" }
     }
