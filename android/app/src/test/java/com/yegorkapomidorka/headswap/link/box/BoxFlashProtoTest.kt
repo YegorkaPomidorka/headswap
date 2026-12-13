@@ -73,7 +73,7 @@ class BoxFlashProtoTest {
     @Test fun md5AndUrls() {
         assertEquals("d41d8cd98f00b204e9800998ecf8427e", BoxFlashProto.md5Hex(ByteArray(0)))
         assertEquals(
-            "https://github.com/YegorkaPomidorka/headswap/releases/download/smartbox-fw-1/hs-aaonly6.swu",
+            "https://github.com/YegorkaPomidorka/headswap/releases/download/smartbox-fw-1/hs-aaonly7.swu",
             BoxFlashProto.HEADSWAP.url,
         )
         assertEquals("http://192.168.1.101/cgi-bin/submition.cgi?filename=a.swu&", BoxFlashProto.submitUrl("a.swu"))
