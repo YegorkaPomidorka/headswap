@@ -240,7 +240,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Чёрный экран после камеры заднего хода | свой IDR (`IdrSplice`); ADR 0005 |
 | Поля, растянуто, не тот размер | `VideoMode`, `SpsCrop`, VIDEO_ENCODER_INIT в логе |
 | AA не подключается, `нет VERSION_RESPONSE` | сервер 5277 заглох: ADR 0003; база кейсов (память `hu/`) |
-| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
+| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (перед RFCOMM до 15 с ждёт HFP бокса, `box-hfp`, ADR 0095; рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
 | Прошивка бокса не идёт / «Бокс не подходит» / «Бокс не вернулся» | `BoxFlasher` (шаги `Step`), `BoxFlashProto` (проверка `getversion`, имена кусков), лог `box-flash-*`; ADR 0075 |
 | Обрывы по воздуху | `MultiSocketTransport`, `P2pJoin`, `CarNetwork`, строки `WL`; VPN рвёт сокеты |
 | Звук молчит / приглушён | `AaAudio`, AUDIO_TRANSMISSION_MODE, TTS_STOP; источник на ГУ |

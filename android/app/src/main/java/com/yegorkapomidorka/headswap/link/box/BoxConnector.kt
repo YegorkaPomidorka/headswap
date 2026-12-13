@@ -2,6 +2,8 @@ package com.yegorkapomidorka.headswap.link.box
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.net.ConnectivityManager
@@ -11,6 +13,7 @@ import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
+import android.os.SystemClock
 import com.yegorkapomidorka.headswap.link.car.CarMac
 import com.yegorkapomidorka.headswap.link.diag.WLog
 import java.net.InetSocketAddress
@@ -18,6 +21,7 @@ import java.net.Socket
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /** Рукопожатие прошло, адрес бокса есть, а связи с ним нет: ни прямо, ни через вход в его Wi-Fi. Экран: этап NO_LINK. */
 class BoxNoLinkException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -75,6 +79,8 @@ class BoxConnector(
             ?: error("бокс не найден среди сопряжённых BT (включи и спарь)")
         holdWifiAwake()
         WLog.ev(WLog.BT, "box-bt", "dev" to WLog.maskMac(dev.address), "name" to dev.name)
+        waitHfp(adapter, dev)
+        if (cancelled) error("отменено")
 
         val uuid = UUID.fromString(BoxHandshake.SERVICE_UUID)
         // кэш SDP: объявляет ли бокс службу рукопожатия вообще (AX1800M, h1787)
@@ -149,6 +155,35 @@ class BoxConnector(
         }
     }
 
+    /**
+     * Ждём, пока бокс сам поднимет с телефоном HFP. Его BT-стек принимает AA RFCOMM только при поднятом HFP
+     * («hfp no connectted,disconnect aa»), а HFP поднимает бокс по своему таймеру автоподключения. Наш RFCOMM
+     * раньше него создаёт ACL первым, бокс таймер снимает, и рукопожатие отбивается по кругу (Vezel 13.12).
+     * Не дождались за [HFP_WAIT_MS] или профиль недоступен - идём как раньше.
+     */
+    @SuppressLint("MissingPermission")
+    private fun waitHfp(adapter: BluetoothAdapter, dev: BluetoothDevice) {
+        val got = CountDownLatch(1)
+        val ref = AtomicReference<BluetoothProfile>()
+        val l = object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) { ref.set(proxy); got.countDown() }
+            override fun onServiceDisconnected(profile: Int) {}
+        }
+        if (!adapter.getProfileProxy(ctx, l, BluetoothProfile.HEADSET) || !got.await(2, TimeUnit.SECONDS)) {
+            WLog.ev(WLog.BT, "box-hfp", "up" to "нет профиля")
+            return
+        }
+        val hfp = ref.get() ?: return
+        try {
+            val t0 = SystemClock.elapsedRealtime()
+            fun up() = hfp.getConnectionState(dev) == BluetoothProfile.STATE_CONNECTED
+            while (!cancelled && !up() && SystemClock.elapsedRealtime() - t0 < HFP_WAIT_MS) Thread.sleep(250)
+            WLog.ev(WLog.BT, "box-hfp", "up" to up(), "ms" to SystemClock.elapsedRealtime() - t0)
+        } finally {
+            adapter.closeProfileProxy(BluetoothProfile.HEADSET, hfp)
+        }
+    }
+
     /** Подключиться к Wi-Fi бокса через WifiNetworkSpecifier; вернуть привязанную Network. */
     private fun joinWifi(ssid: String, psk: String): Network {
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { "режим бокса: нужен Android 10+" }
@@ -210,5 +245,6 @@ class BoxConnector(
         private const val CONNECT_MS = 4000
         private const val DIRECT_MS = 1500   // проверка «Wi-Fi бокса уже основная сеть»: в своей подсети ответ мгновенный
         private const val WIFI_JOIN_S = 25L
+        private const val HFP_WAIT_MS = 15_000L   // бокс зовёт телефон сам в пределах ~6 с после обрыва ACL (лог 13.12)
     }
 }

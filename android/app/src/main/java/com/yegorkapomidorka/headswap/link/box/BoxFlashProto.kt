@@ -24,7 +24,7 @@ object BoxFlashProto {
     /** Anyka AK3918AN, ARM. Проверен в Vezel. */
     val AK3918AN = Chip(
         "AK3918AN",
-        BoxFw("hs-aaonly6.swu", 1515520L, "85882ad12d98642b7b503018f321be22"),
+        BoxFw("hs-aaonly7.swu", 1515520L, "f5977f8741c5ad88e44fb5e7d854d684"),
         BoxFw("ak_202610081659.swu", 1507328L, "f386cccb861dd4b8b1662be35acba904"),
     )
 
