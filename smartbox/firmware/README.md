@@ -54,8 +54,8 @@ bash flash.sh /path/hs-transparent.swu hs-transparent.swu <md5>
 
 Тот же бокс на чипе AX1800M: сборка `ax_202610081657.swu` (md5 `fa902131b3c7a11fdd00012b8baceb5a`), тот же
 исходник, что `ak_202610081659`, но MIPS32r2 little-endian, PIC через `$gp`/GOT. Скрипты:
-`patch_ax_libsdauto.py` (73 слова), `patch_ax_libsdutils.py` (11 слов), `patch_ax_sddongle.py` (23 слова, с aaonly2/3),
-сборка `build_ax.py`, стенды `../bench/mips_pump_test.py`, `../bench/mips_usb_reenum_test.py`, `../bench/mips_aaonly3_test.py`. Слова собраны keystone (`.set mips32r2`), скрипт сверяет каждое с
+`patch_ax_libsdauto.py` (73 слова), `patch_ax_libsdutils.py` (1 слово), `patch_ax_sddongle.py` (1 слово),
+сборка `build_ax.py`, стенды `../bench/mips_pump_test.py`, `../bench/mips_aaonly3_test.py`. Слова собраны keystone (`.set mips32r2`), скрипт сверяет каждое с
 текстом инструкции через capstone и проверяет исходное слово (чужая сборка → стоп).
 
 | ARM (AK3918) | MIPS (AX1800M) | что |
@@ -79,7 +79,15 @@ Mode 2 → peripheral, 3 → host. У mips-ветки нет configfs/UDC: ро�
 accessory) поднимают скрипты rootfs `/etc/start_auto_dev.sh` и `/etc/start_accessory.sh` из `AoaService`
 (libSdCommon 0x6a10, 0x604c) — их в пакете нет, на AK так же.
 
-### aaonly2: пересборка USB при подключении телефона
+### aaonly4: текущий пакет (13.12)
+
+aaonly1 + сторож Wi-Fi 60 с (libSdAuto 0x7e1c) + без форка фейкового AA (sdDongle 0x417e28). 1812992 Б,
+md5 `db2da6d681cb729ed467dd4bc7852854`. Импульс USB из aaonly2/3 убран: на VW Tharu (h1787) через 2,4 с после
+прихода телефона по TCP бокс рвал Bluetooth, через 25 с - TCP, и так по кругу, ГУ не прислало ни байта.
+Слова импульса (libSdUtils 0x74bc–0x74e0, sdDongle 0x417818–0x41786c) и стенд `mips_usb_reenum_test.py` -
+в истории git. Разделы aaonly2 и aaonly3 ниже описывают эти убранные правки как историю.
+
+### aaonly2: пересборка USB при подключении телефона (убрана в aaonly4)
 
 Что показала машина (VW Tharu, aaonly1): TCP с телефоном есть, от ГУ ни байта. Почему (дизасм, машиной не подтверждено):
 - AA-режим — FakeAutoStateMachine в sdDongle: idle → (ГУ сделало AOA: `aoaNotify(true)`, событие 4 →
@@ -138,7 +146,7 @@ accessory) поднимают скрипты rootfs `/etc/start_auto_dev.sh` и 
 Сборка:
 
 ```sh
-python build_ax.py ax_202610081657.swu hs-ax-aaonly3.swu   # сверяет md5 стока, патчит, пишет tar
+python build_ax.py ax_202610081657.swu hs-ax-aaonly4.swu   # сверяет md5 стока, патчит, пишет tar
 python ../bench/mips_pump_test.py ax/libSdAuto.so <патченая libSdAuto.so>
 python ../bench/mips_usb_reenum_test.py ax/ <распакованный пакет>
 python ../bench/mips_aaonly3_test.py ax/ <распакованный пакет>

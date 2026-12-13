@@ -82,19 +82,10 @@ def patch_bytes(src, patches, name):
     return bytes(data)
 
 # (vaddr, old_word, new_word, "инструкция ; комментарий") — little-endian MIPS32r2
+# aaonly4: импульс host->device (5b из aaonly2/3) убран - на VW Tharu sdDongle после него умирал через 25 с по кругу, ГУ молчало (h1787, 13.12). Слова - в истории git.
 PATCHES = [
     (0x7484, 0x16400010, 0x00000000, 'nop ; bnez $s2,0x74c8 (host) -> nop: mode!=0 тоже идёт в peripheral (echo device > sw_switch_hsotg)'),
     # 5b: пересборка USB — host, пауза ~1 с, затем стоковый «echo device»
-    (0x74bc, 0x8f85802c, 0x8f998260, 'lw $t9, -0x7da0($gp) ; GOT system'),
-    (0x74c0, 0x1000000d, 0x0320f809, 'jalr $t9 ; system("echo host > …sw_switch_hsotg")'),
-    (0x74c4, 0x24a5112c, 0x26241190, 'addiu $a0, $s1, 0x1190 ; delay: "echo host > …" @0x21190'),
-    (0x74c8, 0x8f84802c, 0x8fbc0010, 'lw $gp, 0x10($sp)'),
-    (0x74cc, 0x0320f809, 0x8f9982c0, 'lw $t9, -0x7d40($gp) ; GOT usleep'),
-    (0x74d0, 0x2484117c, 0x0320f809, 'jalr $t9 ; usleep(0xf0000) ~1 с: ГУ видит отключение'),
-    (0x74d4, 0x8fbc0010, 0x3c04000f, 'lui $a0, 0xf ; delay: 983040 мкс'),
-    (0x74d8, 0x00002825, 0x8fbc0010, 'lw $gp, 0x10($sp)'),
-    (0x74dc, 0x8f99816c, 0x10000006, 'b 0x74f8 ; стоковые strcpy+system'),
-    (0x74e0, 0x0320f809, 0x2625112c, 'addiu $a1, $s1, 0x112c ; delay: "echo device > …" @0x2112c'),
 ]
 
 if __name__ == "__main__":

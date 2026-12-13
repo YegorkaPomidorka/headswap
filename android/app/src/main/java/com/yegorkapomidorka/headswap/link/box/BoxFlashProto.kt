@@ -31,7 +31,7 @@ object BoxFlashProto {
     /** AX1800M, MIPS32r2: тот же код Suding, патчи портированы (h1787, ADR 0094). На живом боксе не проверен. */
     val AX1800M = Chip(
         "AX1800M",
-        BoxFw("hs-ax-aaonly3.swu", 1812992L, "ae3a7c25c547b9863da5b8fd35cdfef8"),
+        BoxFw("hs-ax-aaonly4.swu", 1812992L, "db2da6d681cb729ed467dd4bc7852854"),
         BoxFw("ax_202610081657.swu", 1812992L, "fa902131b3c7a11fdd00012b8baceb5a"),
     )
 
