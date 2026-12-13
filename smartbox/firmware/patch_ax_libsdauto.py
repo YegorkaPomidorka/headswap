@@ -14,6 +14,8 @@
   3) сокет телефона после accept: TCP_KEEPCNT(6) → TCP_NODELAY(1) (0x6400). level уже IPPROTO_TCP=6, значение
      *(sp+0x30)=3. На MIPS другие только SOL_SOCKET=0xffff и SO_KEEPALIVE=8 — их не трогаем.
   4) сторож watchUsbAutoTimerProc (статическая @0x70b8): 0x7128 bnez → b, простой чтения USB не ведёт к exit(0).
+  5) aaonly3: start_timer(mWlAutoWatchTimer, 0, 20000) @0x7e1c → 60000 мс (на ARM литерал 0x7ae0); выход
+     сторожа watchWlAutoTimerProc @0x6ffc оставлен, меняется только время.
 
 MIPS PIC: каждый вызов — lw $t9,GOT($gp); jalr $t9; delay slot; после вызова lw $gp со стека (0x10 в насосе
 телефон→USB, 0x18 в dongle_usb_data_proc), как в стоковом коде. GOT-слоты (смещения от $gp) — те, что сток уже
@@ -158,6 +160,10 @@ PATCHES = [
     (0x72e0, 0x02e02825, 0x24062700, 'addiu $a2, $zero, 0x2700 ; delay: 9984'),
     (0x72e4, 0x1c40000a, 0x1000ffd8, 'b 0x7248 ; обратно в цикл насоса (проверка флага работы)'),
     # 0x72e8 lw $gp, 0x18($sp) — стоковое слово совпало (delay)
+    # --- aaonly3: тайм-аут mWlAutoWatchTimer (h+0x34) 20000 -> 60000 мс, порт ARM-литерала 0x7ae0. Сторож
+    #     watchWlAutoTimerProc @0x6ffc делает exit(0), если телефон не подключился по TCP; рукопожатие BT 17 с
+    #     + вход в Wi-Fi 5 с не успевали (Vezel 13.12). 0xea60 > 0x7fff: addiu расширил бы знак (-5536), только ori ---
+    (0x7e1c, 0x24064e20, 0x3406ea60, 'ori $a2, $zero, 0xea60 ; start_timer(h+0x34, 0, 60000)'),
 ]
 
 if __name__ == "__main__":

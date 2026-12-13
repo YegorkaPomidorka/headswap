@@ -25,6 +25,13 @@ StateMachine::run ищет в карте состояний и при прома
 CarplayReverseSessionNotifyStatus 0x41bbec — FakeCarplay создаётся только при типе связи 0 (CarlinkManager
 0x4176e4), для AA тип 1 и создаётся только FakeAuto; смена режима — destory_dev.sh + reboot (libSdCommon 0xe120).
 
+aaonly3 (порт patch_sddongle.py, ARM 0x19b74): таймер FakeAutoImpl::watchBtTimerProc @0x417d98 взводит h+0x40
+(и ставит sys.auto.ext.showui=1, sync — это остаётся). Поток @0x417de8 (без символа) по флагу удаляет AoaService
+h+0x14 и делает fork → new_auto_ext_handle_wrapper @0x4193b4 (libSdAutoExt.so). 0x417e28 bnez → nop: флаг не
+замечается, AoaService(0) из ctor @0x4187bc живёт (удаляется ещё только в деструкторе @0x417fac) и сам по uevent
+зовёт /etc/start_accessory.sh (libSdCommon ueventMsgProc 0x604c, от аргумента ctor не зависит). Событие 2 в idle
+тогда идёт в stopAutoExtProcesss по ветке «AoaService есть» → switch_board_mode(1,2), как в running.
+
 Использование: python3 patch_ax_sddongle.py <stock sdDongle> <out sdDongle>
 """
 import os
@@ -57,6 +64,10 @@ PATCHES = [
     (0x417864, 0x24840044, 0x27396d90, 'addiu $t9, $t9, 0x6d90 ; t9 = _ftext (его пролог считает $gp от t9)'),
     (0x417868, 0x03e00008, 0x0411fd49, 'bal 0x416d90 ; _ftext: switch_board_mode(1,3), kill, exit(0) — не возвращается'),
     (0x41786c, 0x24020002, 0x24840044, 'addiu $a0, $a0, 0x44 ; delay: &impl->pid autoExt'),
+    # aaonly3: поток FakeAutoImpl @0x417de8 не замечает флаг watchBtTimerProc (h+0x40) — нет delete AoaService
+    # и fork в new_auto_ext_handle_wrapper (фейковый AA-клиент libSdAutoExt.so занимал /dev/usb_accessory).
+    # Delay slot 0x417e2c (lw $t9, GOT sleep) стоковый: с nop поток идёт в sleep(1) и дальше по циклу.
+    (0x417e28, 0x14400005, 0x00000000, 'nop ; bnez $v0, 0x417e40 (флаг h+0x40 -> delete AoaService, fork) -> nop'),
 ]
 
 if __name__ == "__main__":

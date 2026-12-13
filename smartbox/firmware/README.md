@@ -54,8 +54,8 @@ bash flash.sh /path/hs-transparent.swu hs-transparent.swu <md5>
 
 Тот же бокс на чипе AX1800M: сборка `ax_202610081657.swu` (md5 `fa902131b3c7a11fdd00012b8baceb5a`), тот же
 исходник, что `ak_202610081659`, но MIPS32r2 little-endian, PIC через `$gp`/GOT. Скрипты:
-`patch_ax_libsdauto.py` (72 слова), `patch_ax_libsdutils.py` (11 слов), `patch_ax_sddongle.py` (22 слова, с aaonly2),
-сборка `build_ax.py`, стенды `../bench/mips_pump_test.py` и `../bench/mips_usb_reenum_test.py`. Слова собраны keystone (`.set mips32r2`), скрипт сверяет каждое с
+`patch_ax_libsdauto.py` (73 слова), `patch_ax_libsdutils.py` (11 слов), `patch_ax_sddongle.py` (23 слова, с aaonly2/3),
+сборка `build_ax.py`, стенды `../bench/mips_pump_test.py`, `../bench/mips_usb_reenum_test.py`, `../bench/mips_aaonly3_test.py`. Слова собраны keystone (`.set mips32r2`), скрипт сверяет каждое с
 текстом инструкции через capstone и проверяет исходное слово (чужая сборка → стоп).
 
 | ARM (AK3918) | MIPS (AX1800M) | что |
@@ -69,6 +69,8 @@ bash flash.sh /path/hs-transparent.swu hs-transparent.swu <md5>
 | libSdUtils 0x7404 | 0x7484 (`mips_switch_usb_mode`) | `bnez $s2` (host) → nop: mode 3 тоже делает `echo device > …sw_switch_hsotg` |
 | libSdUtils 0x757c (5b) | 0x74bc–0x74e0 | aaonly2: peripheral = `echo host` → `usleep(~1 с)` → `echo device` в sw_switch_hsotg (пересборка USB) |
 | — | sdDongle 0x417818–0x41786c | aaonly2: обработчик «FA running» — событие 2 (телефон принят) зовёт `switch_board_mode(1,2)`; 3/5 — стоковый выход |
+| литерал 0x7ae0 (ldr 0x7a50) | 0x7e1c | aaonly3: `start_timer(mWlAutoWatchTimer, 0, 20000)` → 60000 (`ori`, не `addiu`) |
+| sdDongle 0x19b74 | sdDongle 0x417e28 | aaonly3: `bnez` флага `watchBtTimerProc` → nop, нет fork фейкового AA-клиента |
 
 USB-ветка. `sdDongle` и `libSdCommon` (`sd_switch_usb_mode`) зовут `switch_board_mode` (libSdUtils 0x7b90),
 та без выбора зовёт `mips_switch_usb_mode` (на ARM — `ak3918_switch_usb_mode`): платформа — константа сборки.
@@ -107,21 +109,46 @@ accessory) поднимают скрипты rootfs `/etc/start_auto_dev.sh` и 
 - running, события 3 или 5 → `_ftext`: `switch_board_mode(1,3)` + `exit(0)`, а `HeartBeat` libSdCommon перезагружает
   бокс, когда родитель умер. Событие 3 — коды 5/8 libSdAuto: EOF/ошибка сокета телефона (0x5e1c) или
   `AP-STA-DISCONNECTED` телефона в hostapd (0x6c1c). То есть это реакция на уход телефона с Wi-Fi/TCP, не на молчание ГУ.
-- `watchWlAutoTimerProc` (0x7064) — `exit(0)` только при fd телефона −1, при живом TCP не срабатывает.
+- `watchWlAutoTimerProc` (0x6ffc, выход — ветка 0x7064) — `exit(0)` только при fd телефона −1, при живом TCP не
+  срабатывает.
 - сторож USB (`watchUsbAutoTimerProc`) выключен ещё в aaonly1.
+
+### aaonly3: сторож Wi-Fi 60 с и без фейкового AA-клиента
+
+Порт двух правок AK из ADR 0095 (машина Vezel 13.12, причины там же). Код AX собран из того же исходника, логика
+обоих мест совпала с AK инструкция в инструкцию:
+- libSdAuto 0x7e1c: `addiu $a2,$zero,0x4e20` → `ori $a2,$zero,0xea60`. Это аргумент
+  `start_timer(h+0x34 mWlAutoWatchTimer, 0, ms)` сразу после `set_timer_timeout_callback(…, watchWlAutoTimerProc
+  0x6ffc)`; на ARM то же число лежало литералом 0x7ae0. 60000 > 0x7fff, `addiu` расширил бы знак (−5536), поэтому
+  `ori`. Другие три `start_timer` (0x716c, 0x7350, 0x8034) — USB-таймер h+0x38, 2 с. Выход сторожа оставлен.
+- sdDongle 0x417e28: `bnez $v0,0x417e40` → nop. Поток FakeAutoImpl 0x417de8 (на AX без символа, на AK 0x19b4c)
+  читает флаг h+0x40 (взводит `watchBtTimerProc` 0x417d98, сбрасывает ctor 0x41874c и сам поток). По флагу сток
+  удаляет AoaService h+0x14 (`~AoaService` + delete) и делает fork в `new_auto_ext_handle_wrapper` 0x4193b4
+  (libSdAutoExt.so). Отличие от AK — delay slot: 0x417e2c `lw $t9, GOT sleep` стоковый и нужен ветке без флага,
+  с nop поток идёт в `sleep(1)` и по циклу. С 22 словами running (0x417818–0x41786c) не пересекается — другая функция.
+
+Что остаётся после правки. AoaService основного процесса — `AoaService(0)` из ctor FakeAutoImpl 0x4187bc; кроме
+пути fork удаляется только в деструкторе 0x417fac. Аргумент ctor (AoaServicePrivate+0x34) влияет лишь на то, зовут
+ли `run()`/`build_normal_android` в начале `switch_board_mode(0,2)`; перевод в аксессуар по uevent (`ueventMsgProc`
+0x604c: `system("/etc/start_accessory.sh")`, таймер 2,9 с) от него не зависит. `stopAutoExtProcesss` (событие 2 в idle)
+при живом AoaService идёт по ветке `switch_board_mode(1,2)` (5b), стоковая ветка «kill потомка → mode 3 →
+`AoaService(1)`» больше не нужна. `watchBtTimerProc` по-прежнему ставит `sys.auto.ext.showui=1` и зовёт `sync`; кто
+ещё читает это свойство — не смотрели.
 
 Сборка:
 
 ```sh
-python build_ax.py ax_202610081657.swu hs-ax-aaonly2.swu   # сверяет md5 стока, патчит, пишет tar
+python build_ax.py ax_202610081657.swu hs-ax-aaonly3.swu   # сверяет md5 стока, патчит, пишет tar
 python ../bench/mips_pump_test.py ax/libSdAuto.so <патченая libSdAuto.so>
-python ../bench/mips_usb_reenum_test.py ax/ <распакованный hs-ax-aaonly2>
+python ../bench/mips_usb_reenum_test.py ax/ <распакованный пакет>
+python ../bench/mips_aaonly3_test.py ax/ <распакованный пакет>
 ```
 
 Tar пишется заголовками стока (GNU `ustar  `, 0777, 0/0, пустые uname/gname, mtime стока, 2 нулевых
 блока в конце) — меняются только размер и контрольная сумма, md5 воспроизводим:
 `hs-ax-aaonly1.swu` 1812992 Б, md5 `45618a34527ece227fd60807ce6b7cf2`; `hs-ax-aaonly2.swu` 1812992 Б,
-md5 `f594d57da88a65acd25cf802f67bf981` (libSdAuto та же, что в aaonly1).
+md5 `f594d57da88a65acd25cf802f67bf981` (libSdAuto та же, что в aaonly1); `hs-ax-aaonly3.swu` 1812992 Б,
+md5 `ae3a7c25c547b9863da5b8fd35cdfef8` (от aaonly2 отличается двумя словами: libSdAuto 0x7e1c, sdDongle 0x417e28).
 
 Проверено стендом (unicorn, импорты — хуки, на стоке те же входы дают стоковое поведение):
 - телефон→USB: склейка 4 сообщений (тела 12, 0, 20000, 100) → записи `8,12, 8, 8,16384,3616, 8,100`,
@@ -139,6 +166,10 @@ md5 `f594d57da88a65acd25cf802f67bf981` (libSdAuto та же, что в aaonly1).
   sdDongle running: событие 2 → `switch_board_mode(1,2)` с `$gp`=0x56cf60, возврат 2, кадр вызывающего цел;
   3/5 → `_ftext`; 0/1/4 → 2 без вызовов. Сток на 2 ничего не делает. libSdAuto при fd телефона −1 читает USB
   и ничего не пишет (данные ГУ до телефона пропадают).
+- aaonly3 (`mips_aaonly3_test.py`): участок 0x7dd8–0x7e30 зовёт `set_timer_timeout_callback(h+0x34, 0x6ffc)` и
+  `start_timer(h+0x34, 0, 60000)` (сток — 20000); сторож 0x6ffc выходит при fd телефона −1 и молчит при живом.
+  Поток 0x417de8 при флаге h+0x40=1: только `sleep(1)` по циклу, h+0x14 цел, fork нет, выход по флагу работы h+0x18.
+  Сток на тех же входах: `~AoaService(h+0x14)`, delete, fork, pid в h+0x44.
 
 Не проверено:
 - живой бокс AX1800M и машина;
@@ -152,4 +183,6 @@ md5 `f594d57da88a65acd25cf802f67bf981` (libSdAuto та же, что в aaonly1).
   `_ftext`, так что не новое);
 - `$ra` в 8($sp) вызывающего: по o32 вызываемая функция вправе писать туда a2; switch_board_mode/mips_switch_usb_mode
   этого не делают (проверено дизасмом), ленивый резолвер ld.so пишет в свой кадр;
-- setsockopt проверен только дизасмом.
+- setsockopt проверен только дизасмом;
+- aaonly3: что на AX без fork гаджет переводит в аксессуар именно AoaService основного процесса (на AK проверено
+  машиной, на AX — только дизасм); что `/etc/start_accessory.sh` есть в rootfs AX.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сборка hs-ax-aaonly2.swu для бокса на AX1800M из стокового ax_202610081657.swu.
+"""Сборка hs-ax-aaonly3.swu для бокса на AX1800M из стокового ax_202610081657.swu.
 
 Берёт 5 файлов стока, патчит libSdAuto.so, libSdUtils.so и sdDongle (patch_ax_*.py), libSdCommon.so и
 libSdSampleRate.so — как есть.
@@ -7,7 +7,7 @@ GNU tar пишется заголовками стока: копия стоко�
 контрольная сумма (магия «ustar  », mode 0777, uid/gid 0, пустые uname/gname, mtime стока, тот же порядок,
 в конце 2 нулевых блока без добивки до 10 КБ). Отсюда md5 пакета воспроизводим.
 
-Использование: python build_ax.py <ax_202610081657.swu> <out hs-ax-aaonly2.swu>
+Использование: python build_ax.py <ax_202610081657.swu> <out hs-ax-aaonly3.swu>
 """
 import hashlib
 import importlib.util
