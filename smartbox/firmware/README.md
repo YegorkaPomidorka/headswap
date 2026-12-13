@@ -16,7 +16,9 @@
 ```sh
 # стоковые .so лежат в C:\Users\pomidorka\Downloads\smartbox-fw\x\ (сборка ak_202610081659)
 python3 patch_libsdauto.py x/libSdAuto.so out/libSdAuto.so
-# + 4 стоковых файла в тот же каталог, затем GNU tar (файлы в корне, как сток .swu):
+python3 patch_libsdutils.py x/libSdUtils.so out/libSdUtils.so   # USB всегда peripheral
+python3 patch_sddongle.py x/sdDongle out/sdDongle               # без фейкового AA-клиента (с hs-aaonly7)
+# + 2 стоковых файла в тот же каталог, затем GNU tar (файлы в корне, как сток .swu):
 tar --format=gnu --owner=0 --group=0 --mode=0777 -cf hs-transparent.swu \
     libSdAuto.so libSdCommon.so libSdSampleRate.so libSdUtils.so sdDongle
 ```
