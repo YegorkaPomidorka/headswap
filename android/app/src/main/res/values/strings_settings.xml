@@ -255,9 +255,9 @@
     <string name="wl_box_s1">Plug the box into the car\'s USB</string>
     <string name="wl_box_s2">Connect to the box over Bluetooth</string>
     <string name="wl_box_s4">Select the box</string>
-    <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors.</string>
+    <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN or AX1800M processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors.</string>
     <string name="wl_box_buy">Buy on AliExpress</string>
-    <string name="wl_box_aa_hint">For AA mode: in Android Auto settings tap ⋮ and turn on “Wireless Android Auto” ›</string>
+    <string name="wl_box_aa_hint">Turn off wireless Android Auto: in Android Auto settings tap ⋮ and turn off “Wireless Android Auto”, otherwise it takes the box over ›</string>
     <string name="wl_box_pick">Select box</string>
     <string name="wl_forget">Forget</string>
     <string name="wl_row_car">Car remembered</string>
@@ -387,7 +387,7 @@
     <string name="fl_t_fail_net">Firmware was not downloaded</string>
     <string name="fl_fail_net_sub">The phone needs internet. The box is untouched.</string>
     <string name="fl_t_wrong">Box not supported</string>
-    <string name="fl_wrong_sub">The firmware is only for a box on the Anyka AK3918AN chip with Suding firmware. This box is left alone.</string>
+    <string name="fl_wrong_sub">The firmware is only for a box on the AK3918AN or AX1800M chip with Suding firmware. This box is left alone.</string>
     <string name="fl_col_need">Needed</string>
     <string name="fl_col_this">This box</string>
     <string name="fl_row_chip">Chip</string>

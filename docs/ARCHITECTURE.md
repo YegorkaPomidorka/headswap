@@ -63,7 +63,7 @@
 Бокс: ACL выбранного бокса или открытие приложения без живого сервиса (`CarAutoStart.onOpen` из `MainActivity.onResume`; после force stop ACL не приходит) (оба - `ACTION_BOX_AUTO`) или сразу после выбора (`ACTION_BOX`) → `BoxConnector`.
 Прошивка бокса (экран «По воздуху» → «Бокс в USB», пока бокс не прошит или нужен откат): `BoxFlasher` (синглтон, одна нить, поля `step`/`progress`/`boxName`/`wrong`,
 экран опрашивает их в tick) качает `.swu` с GitHub pre-release `smartbox-fw-1` в `cacheDir/boxfw` (размер и md5 зашиты в `BoxFlashProto`), входит в Wi-Fi бокса через
-`WifiNetworkSpecifier` (без `bindProcessToNetwork`), спрашивает `getversion` (нужны `platform`=AK3918AN и `custom`=suding), по подтверждению льёт куски в `downfile.cgi`,
+`WifiNetworkSpecifier` (без `bindProcessToNetwork`), спрашивает `getversion` (нужны `custom`=suding и `platform` из `BoxFlashProto.CHIPS`: AK3918AN или AX1800M; прошивки качаются под оба чипа, нужная выбирается по ответу, ADR 0094), по подтверждению льёт куски в `downfile.cgi`,
 зовёт `submition.cgi` и `reboot.cgi`, ждёт возврата бокса. Флаг `WlModePrefs.boxFlashed` (+ `boxFlashedName`) задаёт ряд экрана: А (не прошит) / Б (прошит, не выбран) / В (выбран);
 «Забыть» и смена режима его не сбрасывают, запомненный в режиме BOX бокс считается прошитым. Панель бокса - http, разрешено в `network_security_config.xml` только для 192.168.1.101.
 Кабель побеждает воздух. После обрыва кабеля при машине рядом по BT — переход на воздух через 3 с.
@@ -182,6 +182,10 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   `== STATISTIC_INFO:`, `== ГУ ПРОСИТ РАЗРЕШЕНИЕ`, `VIDEO_ENCODER_PAUSE`, `шлю пустой VIDEO_HEARTBEAT`, `BRIDGE IDR -> CarLife`,
   `AA сессия установлена`, `AA нет VERSION_RESPONSE`, `EOF (ГУ закрыла сокет)`. EIO — системный текст IOException из
   `StreamTransport` («ошибка чтения/записи: …»).
+- На старте каждой сессии `SettingsDump` пишет все SharedPreferences приложения: строка `НАСТРОЙКИ <файл>: ключ=значение, …`
+  на файл; ключа нет — значение по умолчанию. Видео отдельной строкой всегда, с умолчаниями: `НАСТРОЙКИ видео: videoMode=…,
+  customRes=…, transcode=…, итог=…`. Ключи с pass/ssid/token/nonce пишутся как `(задан)`/`(пусто)`; `crashlog`, `diag_feedback`
+  и `update` пропускаются (h1806).
 - **Разбор лога начинать с `tools/logdiag.py`**, потом `logdigest.py`. Правила общие с приложением (`tools/logdiag_rules.json`
   → assets через `copyLogdiagRules`). **Формат строк лога — контракт:** поменял строку — поправь маркеры в JSON (ADR 0016).
 

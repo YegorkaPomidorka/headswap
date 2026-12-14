@@ -255,9 +255,9 @@
     <string name="wl_box_s1">Вставьте бокс в USB машины</string>
     <string name="wl_box_s2">Подключитесь к боксу по Bluetooth</string>
     <string name="wl_box_s4">Выберите бокс</string>
-    <string name="wl_box_supported">Поддерживается бокс «Wired to Wireless 2 in 1» (smartBox): процессор Anyka AK3918AN, Wi-Fi 5 ГГц. Боксы на других процессорах прошивальщик не тронет.</string>
+    <string name="wl_box_supported">Поддерживается бокс «Wired to Wireless 2 in 1» (smartBox): процессор Anyka AK3918AN или AX1800M, Wi-Fi 5 ГГц. Боксы на других процессорах прошивальщик не тронет.</string>
     <string name="wl_box_buy">Купить на AliExpress</string>
-    <string name="wl_box_aa_hint">Для режима AA: в настройках Android Auto нажмите ⋮ и включите «Беспроводная связь с Android Auto» ›</string>
+    <string name="wl_box_aa_hint">Выключите беспроводной Android Auto: в настройках Android Auto нажмите ⋮ и выключите «Беспроводная связь с Android Auto», иначе он перехватывает бокс ›</string>
     <string name="wl_box_pick">Выбрать бокс</string>
     <string name="wl_forget">Забыть</string>
     <string name="wl_row_car">Машина запомнена</string>
@@ -384,7 +384,7 @@
     <string name="fl_t_fail_net">Прошивка не скачалась</string>
     <string name="fl_fail_net_sub">Нужен интернет на телефоне. Бокс не тронут.</string>
     <string name="fl_t_wrong">Бокс не подходит</string>
-    <string name="fl_wrong_sub">Прошивка только для бокса на чипе Anyka AK3918AN с прошивкой Suding. Этот бокс не трогаю.</string>
+    <string name="fl_wrong_sub">Прошивка только для бокса на чипе AK3918AN или AX1800M с прошивкой Suding. Этот бокс не трогаю.</string>
     <string name="fl_col_need">Нужен</string>
     <string name="fl_col_this">Этот бокс</string>
     <string name="fl_row_chip">Чип</string>
