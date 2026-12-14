@@ -60,6 +60,13 @@
 
     <string name="set_music_rate">音乐采样率</string>
     <string name="set_nav_prompts">导航提示</string>
+    <string name="set_pro">Yandex Pro</string>
+    <string name="set_pro_to_nav">Pro 提示音作为导航提示</string>
+    <string name="set_pro_to_nav_sub">订单提示音经导航提示通道播放，压在降低的音乐之上。选择「不降低音乐」时无效。下次连接时生效</string>
+    <string name="set_pro_gain_100">Pro：不放大</string>
+    <string name="set_pro_gain_150">Pro：放大 ×1.5</string>
+    <string name="set_pro_gain_200">Pro：放大 ×2</string>
+    <string name="set_pro_gain_300">Pro：放大 ×3</string>
     <string name="set_music_rate_note">采样率越低，USB 链路和性能较弱的车机负担越小，但音质也越低。自动：48 kHz，现代 CN7 车机使用 32 kHz。下次连接时生效。</string>
     <string name="set_fps">帧率</string>
     <string name="set_fps_note">下次连接时生效。直通模式下无法更改帧率。</string>
