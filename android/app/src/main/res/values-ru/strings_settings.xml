@@ -65,6 +65,13 @@
 
     <string name="set_music_rate">Частота музыки</string>
     <string name="set_nav_prompts">Подсказки навигатора</string>
+    <string name="set_pro">Яндекс Про</string>
+    <string name="set_pro_to_nav">Звуки Про как подсказки</string>
+    <string name="set_pro_to_nav_sub">Звуки заказов идут на ГУ каналом подсказок навигатора, поверх приглушённой музыки. Не действует при «Не приглушать музыку». Применится при следующем подключении</string>
+    <string name="set_pro_gain_100">Про: без усиления</string>
+    <string name="set_pro_gain_150">Про: усиление ×1,5</string>
+    <string name="set_pro_gain_200">Про: усиление ×2</string>
+    <string name="set_pro_gain_300">Про: усиление ×3</string>
     <string name="set_music_rate_note">Ниже частота — меньше нагрузка на USB и слабое ГУ, но хуже качество. Авто: 48 кГц, для ГУ Hyundai CN7 — 32 кГц. Применится при следующем подключении.</string>
     <string name="set_fps">Частота кадров</string>
     <string name="set_fps_note">Применится при следующем подключении. В прямом пробросе частота не регулируется.</string>

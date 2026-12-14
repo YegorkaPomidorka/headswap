@@ -62,6 +62,13 @@
 
     <string name="set_music_rate">معدل عيّنات الموسيقى</string>
     <string name="set_nav_prompts">تنبيهات الملاحة</string>
+    <string name="set_pro">Yandex Pro</string>
+    <string name="set_pro_to_nav">أصوات Pro كتنبيهات ملاحة</string>
+    <string name="set_pro_to_nav_sub">تُرسل أصوات الطلبات عبر قناة تنبيهات الملاحة فوق الموسيقى المخفّضة. لا يعمل مع «عدم خفض الموسيقى». يُطبّق عند الاتصال التالي</string>
+    <string name="set_pro_gain_100">Pro: بدون تضخيم</string>
+    <string name="set_pro_gain_150">Pro: تضخيم ×1.5</string>
+    <string name="set_pro_gain_200">Pro: تضخيم ×2</string>
+    <string name="set_pro_gain_300">Pro: تضخيم ×3</string>
     <string name="set_music_rate_note">معدل أقل: حمل أقل على اتصال USB وعلى شاشات السيارة الضعيفة، لكن الجودة أقل. تلقائي: 48 كيلوهرتز، و32 كيلوهرتز لشاشات Hyundai CN7. يُطبَّق عند الاتصال التالي.</string>
     <string name="set_fps">معدل الإطارات</string>
     <string name="set_fps_note">يُطبَّق عند الاتصال التالي. في التمرير المباشر لا يمكن تغيير معدل الإطارات.</string>

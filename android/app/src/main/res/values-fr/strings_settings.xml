@@ -62,6 +62,13 @@
 
     <string name="set_music_rate">Fréquence d\'échantillonnage de la musique</string>
     <string name="set_nav_prompts">Consignes de navigation</string>
+    <string name="set_pro">Yandex Pro</string>
+    <string name="set_pro_to_nav">Sons de Pro comme consignes</string>
+    <string name="set_pro_to_nav_sub">Les sons des commandes passent par le canal des consignes de navigation, par-dessus la musique atténuée. Sans effet avec «Ne pas atténuer la musique». S\'applique à la prochaine connexion</string>
+    <string name="set_pro_gain_100">Pro : sans amplification</string>
+    <string name="set_pro_gain_150">Pro : amplification ×1,5</string>
+    <string name="set_pro_gain_200">Pro : amplification ×2</string>
+    <string name="set_pro_gain_300">Pro : amplification ×3</string>
     <string name="set_music_rate_note">Fréquence plus basse : moins de charge sur la liaison USB et sur les autoradios peu puissants, mais qualité réduite. Auto : 48 kHz, 32 kHz pour les autoradios Hyundai CN7. S\'applique à la prochaine connexion.</string>
     <string name="set_fps">Fréquence d\'images</string>
     <string name="set_fps_note">S\'applique à la prochaine connexion. En transmission directe, la fréquence d\'images ne peut pas être modifiée.</string>
