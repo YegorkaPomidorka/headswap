@@ -1531,7 +1531,9 @@ class BridgeService : Service() {
             observePhysicalUsbDetach("USB session closed and accessory absent")
         }
         // h1407/h1408: пауза до снятия захвата — иначе музыка сразу уходит в динамик телефона
-        DesktopMusicPlayback.linkClosed(s, capturing = DesktopAudioState.running, stopRequested = stopRequested,
+        // h1796: захват мог сняться на миг раньше — аренду записи закрывает сама сессия (бокс, RAV4)
+        val capturing = DesktopAudioState.running || desktopAudioImpl?.outputLost == true
+        DesktopMusicPlayback.linkClosed(s, capturing = capturing, stopRequested = stopRequested,
             physicalUsb = s.transportKind == TransportCaps.USB_AOA.kind)
         desktopAudioImpl?.detach()
         cancelDesktopRecovery()
