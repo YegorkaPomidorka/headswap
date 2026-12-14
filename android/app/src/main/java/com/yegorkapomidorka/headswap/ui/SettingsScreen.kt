@@ -648,7 +648,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
             prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
-            mode == WlMode.BOX && BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.ANDROID_AUTO,
+            flashed,
         )
         if (v == wlShown) return
         wlShown = v
@@ -727,7 +727,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 setOnClickListener { stopIfRunning() }
             }, lp(MATCH, c.dp(60)))
         }
-        // без галочки в Android Auto бокс не уходит в режим AA и ГУ через него молчит (лог 30.11)
+        // штатный беспроводной AA сам проходит рукопожатие с боксом и занимает его (h1787, 13.12) - просим выключить
         if (v.aaHint) {
             root.addView(c.text(c.getString(R.string.wl_box_aa_hint), 14f, 500, c.clr(R.color.pri)).apply {
                 setOnClickListener { Actions.openAaSettings(c) }
