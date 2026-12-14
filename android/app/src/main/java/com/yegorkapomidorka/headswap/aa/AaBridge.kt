@@ -3161,7 +3161,7 @@ class AaBridgeCore(
                     } catch (e: Exception) {
                         val confirmed = synchronized(this) { generation in closedSurfaceProducers }
                         if (!confirmed) synchronized(this) {
-                            stopDesktopVideo("Не подтверждено закрытие экрана DeX; Surface сохранён до завершения службы")
+                            stopDesktopVideo("Служба не подтвердила закрытие экрана. Перезапустите Headswap")
                         }
                         log("DEX surface close failed: ${e.javaClass.simpleName}; consumer retained until producer death is confirmed", true)
                     }
@@ -3184,7 +3184,7 @@ class AaBridgeCore(
     private fun startDesktopSurfaceEncoder() {
         if (desktopSurfaceStopped || desktopVideoError != null) return
         if (!DesktopVideoGeometry.matchesNative(videoMode)) {
-            stopDesktopVideo("Прямой экран DeX требует ${DesktopVideoGeometry.outLabel} без кропа и масштаба")
+            stopDesktopVideo("Экран Headswap должен быть ${DesktopVideoGeometry.outLabel} без кропа и масштаба")
             return
         }
         val listener = desktopSurfaceListener ?: return
@@ -3247,7 +3247,7 @@ class AaBridgeCore(
                 })
             } catch (e: Exception) {
                 log("DEX surface source failed: ${e.javaClass.simpleName}", true)
-                desktopSurfaceFailed(generation, "Не удалось подключить экран DeX к энкодеру CarLife")
+                desktopSurfaceFailed(generation, "Не удалось подключить экран Headswap к энкодеру CarLife")
             }
         }
     }
@@ -3520,7 +3520,7 @@ class AaBridgeCore(
         gotIdr = false
         stopTranscoderAsync()
         active = Source.PLACEHOLDER
-        placeholderText = "DeX: $message"
+        placeholderText = message
         link.showPlaceholder(placeholderText)
         log("DEX video stopped: $message; passthrough disabled", true)
     }

@@ -87,7 +87,7 @@ class DexUserService private constructor(private val context: Context,
         val epoch = generation.incrementAndGet()
         try { return serialized(START_TIMEOUT_MS) {
             releaseCurrent()
-            check(generation.get() == epoch && lifetimeToken.isBinderAlive) { "DeX остановлен" }
+            check(generation.get() == epoch && lifetimeToken.isBinderAlive) { "Экран Headswap остановлен" }
             lateinit var lease: Session
             val death = IBinder.DeathRecipient {
                 if (generation.compareAndSet(epoch, epoch + 1)) {
@@ -112,7 +112,7 @@ class DexUserService private constructor(private val context: Context,
                 lease.display = access.createDisplay(surface, width, height, density, mode)
                 // A stop/death that arrived during create must release its late result.
                 ensureActive(epoch)
-                val display = checkNotNull(lease.display) { "Не удалось создать экран DeX" }.display
+                val display = checkNotNull(lease.display) { "Не удалось создать экран Headswap" }.display
                 val id = display.displayId
                 validateDisplay(lease)
                 access.registerParentDisplay(id, lease.token, width, height)
@@ -459,12 +459,12 @@ class DexUserService private constructor(private val context: Context,
         // Recheck on worker so it can never create a late producer after shutdown ACK.
         delegatedShutdown.requireOpen()
         requireDelegatedPermissions()
-        check(generation.get() == epoch && session?.epoch == epoch && session?.token?.isBinderAlive == true) { "DeX остановлен" }
+        check(generation.get() == epoch && session?.epoch == epoch && session?.token?.isBinderAlive == true) { "Экран Headswap остановлен" }
     }
 
-    private fun requireSession(): Session = checkNotNull(session) { "Экран DeX не запущен" }.also {
+    private fun requireSession(): Session = checkNotNull(session) { "Экран Headswap не запущен" }.also {
         ensureActive(it.epoch)
-        check(it.display?.display?.displayId?.let { id -> id > 0 } == true) { "Нет собственного экрана DeX" }
+        check(it.display?.display?.displayId?.let { id -> id > 0 } == true) { "Нет экрана Headswap" }
     }
 
     /** Child displays hang off HeadSwap's own desktop display only. */
@@ -573,7 +573,7 @@ class DexUserService private constructor(private val context: Context,
     private fun <T> serialized(timeout: Long, front: Boolean = false, cancelOnTimeout: Boolean = true,
         softTimeout: Boolean = false, block: () -> T): T {
         val task = FutureTask(block)
-        check(if (front) handler.postAtFrontOfQueue(task) else handler.post(task)) { "UserService уже завершён" }
+        check(if (front) handler.postAtFrontOfQueue(task) else handler.post(task)) { "Служба Headswap уже завершена" }
         try {
             return task.get(timeout, TimeUnit.MILLISECONDS)
         } catch (e: ExecutionException) {
@@ -582,11 +582,11 @@ class DexUserService private constructor(private val context: Context,
             if (cause is SecurityException) throw cause
             if (cause is IllegalArgumentException) throw cause
             if (cause is IllegalStateException) throw cause
-            throw IllegalStateException(cause.message ?: "Ошибка системного экрана DeX", cause)
+            throw IllegalStateException(cause.message ?: "Ошибка экрана Headswap", cause)
         } catch (e: Exception) {
             if (e !is TimeoutException && e !is InterruptedException) throw e
             task.cancel(false)
-            if (softTimeout && e is TimeoutException) throw IllegalStateException("Системная служба DeX не ответила за $timeout мс", e)
+            if (softTimeout && e is TimeoutException) throw IllegalStateException("Служба Headswap не ответила за $timeout мс", e)
             generation.incrementAndGet()
             if (cancelOnTimeout) {
                 val cleanup = FutureTask { releaseCurrent() }
@@ -595,7 +595,7 @@ class DexUserService private constructor(private val context: Context,
                 catch (_: Exception) { terminateStuckService() }
             } else terminateStuckService()
             if (e is InterruptedException) Thread.currentThread().interrupt()
-            throw IllegalStateException("Системная служба DeX не ответила вовремя; экран остановлен", e)
+            throw IllegalStateException("Служба Headswap не ответила вовремя; экран остановлен", e)
         }
     }
 

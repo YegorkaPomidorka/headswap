@@ -63,7 +63,7 @@
 Бокс: ACL выбранного бокса или открытие приложения без живого сервиса (`CarAutoStart.onOpen` из `MainActivity.onResume`; после force stop ACL не приходит) (оба - `ACTION_BOX_AUTO`) или сразу после выбора (`ACTION_BOX`) → `BoxConnector`.
 Прошивка бокса (экран «По воздуху» → «Бокс в USB», пока бокс не прошит или нужен откат): `BoxFlasher` (синглтон, одна нить, поля `step`/`progress`/`boxName`/`wrong`,
 экран опрашивает их в tick) качает `.swu` с GitHub pre-release `smartbox-fw-1` в `cacheDir/boxfw` (размер и md5 зашиты в `BoxFlashProto`), входит в Wi-Fi бокса через
-`WifiNetworkSpecifier` (без `bindProcessToNetwork`), спрашивает `getversion` (нужны `platform`=AK3918AN и `custom`=suding), по подтверждению льёт куски в `downfile.cgi`,
+`WifiNetworkSpecifier` (без `bindProcessToNetwork`), спрашивает `getversion` (нужны `custom`=suding и `platform` из `BoxFlashProto.CHIPS`: AK3918AN или AX1800M; прошивки качаются под оба чипа, нужная выбирается по ответу, ADR 0094), по подтверждению льёт куски в `downfile.cgi`,
 зовёт `submition.cgi` и `reboot.cgi`, ждёт возврата бокса. Флаг `WlModePrefs.boxFlashed` (+ `boxFlashedName`) задаёт ряд экрана: А (не прошит) / Б (прошит, не выбран) / В (выбран);
 «Забыть» и смена режима его не сбрасывают, запомненный в режиме BOX бокс считается прошитым. Панель бокса - http, разрешено в `network_security_config.xml` только для 192.168.1.101.
 Кабель побеждает воздух. После обрыва кабеля при машине рядом по BT — переход на воздух через 3 с.
@@ -182,6 +182,10 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   `== STATISTIC_INFO:`, `== ГУ ПРОСИТ РАЗРЕШЕНИЕ`, `VIDEO_ENCODER_PAUSE`, `шлю пустой VIDEO_HEARTBEAT`, `BRIDGE IDR -> CarLife`,
   `AA сессия установлена`, `AA нет VERSION_RESPONSE`, `EOF (ГУ закрыла сокет)`. EIO — системный текст IOException из
   `StreamTransport` («ошибка чтения/записи: …»).
+- На старте каждой сессии `SettingsDump` пишет все SharedPreferences приложения: строка `НАСТРОЙКИ <файл>: ключ=значение, …`
+  на файл; ключа нет — значение по умолчанию. Видео отдельной строкой всегда, с умолчаниями: `НАСТРОЙКИ видео: videoMode=…,
+  customRes=…, transcode=…, итог=…`. Ключи с pass/ssid/token/nonce пишутся как `(задан)`/`(пусто)`; `crashlog`, `diag_feedback`
+  и `update` пропускаются (h1806).
 - **Разбор лога начинать с `tools/logdiag.py`**, потом `logdigest.py`. Правила общие с приложением (`tools/logdiag_rules.json`
   → assets через `copyLogdiagRules`). **Формат строк лога — контракт:** поменял строку — поправь маркеры в JSON (ADR 0016).
 
@@ -240,7 +244,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Чёрный экран после камеры заднего хода | свой IDR (`IdrSplice`); ADR 0005 |
 | Поля, растянуто, не тот размер | `VideoMode`, `SpsCrop`, VIDEO_ENCODER_INIT в логе |
 | AA не подключается, `нет VERSION_RESPONSE` | сервер 5277 заглох: ADR 0003; база кейсов (память `hu/`) |
-| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
+| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (перед RFCOMM до 15 с ждёт HFP бокса, `box-hfp`, ADR 0095; рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
 | Прошивка бокса не идёт / «Бокс не подходит» / «Бокс не вернулся» | `BoxFlasher` (шаги `Step`), `BoxFlashProto` (проверка `getversion`, имена кусков), лог `box-flash-*`; ADR 0075 |
 | Обрывы по воздуху | `MultiSocketTransport`, `P2pJoin`, `CarNetwork`, строки `WL`; VPN рвёт сокеты |
 | Звук молчит / приглушён | `AaAudio`, AUDIO_TRANSMISSION_MODE, TTS_STOP; источник на ГУ |

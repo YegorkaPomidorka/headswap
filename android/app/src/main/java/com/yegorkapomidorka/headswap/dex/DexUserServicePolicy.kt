@@ -46,7 +46,7 @@ internal class DexMouseState(private val width: Int = DexUserServicePolicy.WIDTH
 
     fun events(action: Int, x: Int, y: Int, buttons: Int): List<Event> {
         require(action in setOf(0, 1, 2, 3, 7)) { "Недопустимое действие указателя" }
-        require(x in 0 until width && y in 0 until height) { "Координаты за пределами экрана DeX" }
+        require(x in 0 until width && y in 0 until height) { "Касание за пределами экрана" }
         require(buttons and 7 == buttons) { "Недопустимая кнопка мыши" }
         val result = ArrayList<Event>(6)
         fun emit(a: Int, b: Int, ab: Int = 0) { result += Event(a, x, y, b, ab) }

@@ -2,6 +2,8 @@ package com.yegorkapomidorka.headswap.link.box
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.net.ConnectivityManager
@@ -11,6 +13,7 @@ import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
+import android.os.SystemClock
 import com.yegorkapomidorka.headswap.link.car.CarMac
 import com.yegorkapomidorka.headswap.link.diag.WLog
 import java.net.InetSocketAddress
@@ -18,6 +21,7 @@ import java.net.Socket
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /** Рукопожатие прошло, адрес бокса есть, а связи с ним нет: ни прямо, ни через вход в его Wi-Fi. Экран: этап NO_LINK. */
 class BoxNoLinkException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -75,17 +79,46 @@ class BoxConnector(
             ?: error("бокс не найден среди сопряжённых BT (включи и спарь)")
         holdWifiAwake()
         WLog.ev(WLog.BT, "box-bt", "dev" to WLog.maskMac(dev.address), "name" to dev.name)
+        waitHfp(adapter, dev)
+        if (cancelled) error("отменено")
 
-        val rfcomm: BluetoothSocket = dev.createRfcommSocketToServiceRecord(UUID.fromString(BoxHandshake.SERVICE_UUID))
-        val outcome: BoxHandshake.Outcome
-        try {
-            // cancelDiscovery() намеренно не зовём: он требует BLUETOOTH_SCAN, а мы коннектимся к
-            // сопряжённому устройству и сами скан не ведём — для connect() хватает BLUETOOTH_CONNECT.
-            rfcomm.connect()
-            outcome = BoxHandshake.run(rfcomm.inputStream, rfcomm.outputStream, randomId())
-            WLog.ev(WLog.BT, "box-handshake", "ip" to outcome.wifi.ip, "port" to outcome.wifi.port, "ssid" to outcome.creds.ssid)
-        } finally {
-            try { rfcomm.close() } catch (_: Exception) {}   // рукопожатие сделано, RFCOMM больше не нужен
+        val uuid = UUID.fromString(BoxHandshake.SERVICE_UUID)
+        // кэш SDP: объявляет ли бокс службу рукопожатия вообще (AX1800M, h1787)
+        val known = dev.uuids?.map { it.uuid.toString() }.orEmpty()
+        WLog.ev(WLog.BT, "box-sdp", "n" to known.size, "aaw" to known.any { it.equals(BoxHandshake.SERVICE_UUID, true) },
+            "list" to known.joinToString(",") { it.take(8) })
+        var outcome: BoxHandshake.Outcome? = null
+        var last: Exception? = null
+        // secure, затем insecure: часть боксов держит канал без шифрования, тогда secure падает сразу
+        for (secure in listOf(true, false)) {
+            if (cancelled) error("отменено")
+            val rfcomm: BluetoothSocket =
+                if (secure) dev.createRfcommSocketToServiceRecord(uuid) else dev.createInsecureRfcommSocketToServiceRecord(uuid)
+            val t0 = System.currentTimeMillis()
+            var stage = "connect"
+            val frames = StringBuilder()
+            try {
+                // cancelDiscovery() намеренно не зовём: он требует BLUETOOTH_SCAN, а мы коннектимся к
+                // сопряжённому устройству и сами скан не ведём — для connect() хватает BLUETOOTH_CONNECT.
+                rfcomm.connect()
+                WLog.ev(WLog.BT, "box-rfcomm-open", "secure" to secure, "ms" to System.currentTimeMillis() - t0)
+                stage = "handshake"
+                val o = BoxHandshake.run(rfcomm.inputStream, rfcomm.outputStream, randomId()) { type, len -> frames.append(type).append(':').append(len).append(' ') }
+                WLog.ev(WLog.BT, "box-handshake", "ip" to o.wifi.ip, "port" to o.wifi.port, "ssid" to o.creds.ssid)
+                outcome = o
+            } catch (e: Exception) {
+                last = e
+                WLog.ev(WLog.BT, "box-rfcomm-fail", "secure" to secure, "stage" to stage, "ms" to System.currentTimeMillis() - t0,
+                    "frames" to frames.toString().trim(), "err" to e.javaClass.simpleName, "msg" to e.message)
+            } finally {
+                try { rfcomm.close() } catch (_: Exception) {}   // рукопожатие сделано, RFCOMM больше не нужен
+            }
+            if (outcome != null) break
+        }
+        if (outcome == null) {
+            // обновить кэш SDP к следующей попытке; во время connect() не зовём - мешает ему
+            try { dev.fetchUuidsWithSdp() } catch (_: Exception) {}
+            throw last ?: IllegalStateException("рукопожатие не вышло")
         }
         if (cancelled) error("отменено")
         // рукопожатие «прошло» с пустыми полями (в логе: ip="" port=0): без адреса идти некуда
@@ -119,6 +152,35 @@ class BoxConnector(
         } catch (e: Exception) {
             try { sock.close() } catch (_: Exception) {}
             throw BoxNoLinkException(e.message ?: e.javaClass.simpleName, e)
+        }
+    }
+
+    /**
+     * Ждём, пока бокс сам поднимет с телефоном HFP. Его BT-стек принимает AA RFCOMM только при поднятом HFP
+     * («hfp no connectted,disconnect aa»), а HFP поднимает бокс по своему таймеру автоподключения. Наш RFCOMM
+     * раньше него создаёт ACL первым, бокс таймер снимает, и рукопожатие отбивается по кругу (Vezel 13.12).
+     * Не дождались за [HFP_WAIT_MS] или профиль недоступен - идём как раньше.
+     */
+    @SuppressLint("MissingPermission")
+    private fun waitHfp(adapter: BluetoothAdapter, dev: BluetoothDevice) {
+        val got = CountDownLatch(1)
+        val ref = AtomicReference<BluetoothProfile>()
+        val l = object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) { ref.set(proxy); got.countDown() }
+            override fun onServiceDisconnected(profile: Int) {}
+        }
+        if (!adapter.getProfileProxy(ctx, l, BluetoothProfile.HEADSET) || !got.await(2, TimeUnit.SECONDS)) {
+            WLog.ev(WLog.BT, "box-hfp", "up" to "нет профиля")
+            return
+        }
+        val hfp = ref.get() ?: return
+        try {
+            val t0 = SystemClock.elapsedRealtime()
+            fun up() = hfp.getConnectionState(dev) == BluetoothProfile.STATE_CONNECTED
+            while (!cancelled && !up() && SystemClock.elapsedRealtime() - t0 < HFP_WAIT_MS) Thread.sleep(250)
+            WLog.ev(WLog.BT, "box-hfp", "up" to up(), "ms" to SystemClock.elapsedRealtime() - t0)
+        } finally {
+            adapter.closeProfileProxy(BluetoothProfile.HEADSET, hfp)
         }
     }
 
@@ -183,5 +245,6 @@ class BoxConnector(
         private const val CONNECT_MS = 4000
         private const val DIRECT_MS = 1500   // проверка «Wi-Fi бокса уже основная сеть»: в своей подсети ответ мгновенный
         private const val WIFI_JOIN_S = 25L
+        private const val HFP_WAIT_MS = 15_000L   // бокс зовёт телефон сам в пределах ~6 с после обрыва ACL (лог 13.12)
     }
 }

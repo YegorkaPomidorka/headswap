@@ -31,8 +31,6 @@
     <string name="desk_err_service_timeout">Le service du bureau n\'a pas répondu en 12 secondes</string>
     <string name="desk_err_stopped">Connexion arrêtée</string>
     <string name="desk_err_service_unavailable">Le service du bureau est indisponible</string>
-    <string name="desk_err_need_android_desktop">L\'accès depuis un ordinateur nécessite le mode Android Desktop</string>
-    <string name="desk_err_version">La version du service du bureau ne correspond pas à l\'application</string>
     <string name="desk_err_display">Impossible de créer un écran séparé</string>
     <string name="desk_err_session_ended">Session terminée</string>
     <string name="desk_err_screen">Erreur de création de l\'écran</string>
