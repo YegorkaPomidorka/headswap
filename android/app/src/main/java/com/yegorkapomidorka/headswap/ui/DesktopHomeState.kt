@@ -109,7 +109,8 @@ object DesktopHomeLogic {
                 StageState.DONE to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
                 StageState.DONE to UiText.raw(if (!i.usbAudio) "Bluetooth" else if (i.wireless) "Wi-Fi" else "USB"),
             ),
-            listOf(DesktopButton.STOP),
+            // без «Остановить»: Стоп гасит автоподключение до нового Bluetooth машины, в поездке это только случайный обрыв; Стоп есть в уведомлении
+            emptyList(),
         )
         // сервис уже поднят (кабель есть), рабочий стол ещё стартует: не просим кабель, который уже воткнут
         i.bridgeRunning -> state(
