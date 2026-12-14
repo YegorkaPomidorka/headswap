@@ -49,6 +49,12 @@ class DesktopAudioCapture(context: Context) {
     private val audioManager = this.context.getSystemService(AudioManager::class.java)
     /** Множитель PCM из STREAM_MUSIC (DesktopVolumeGain); 1 - без изменений. Пишет главный поток в reconcile. */
     @Volatile private var gain = 1f
+    /**
+     * h1796: захват этой связи шёл и снят по истёкшей аренде записи. CarLifeSession.close() закрывает аренду раньше,
+     * чем BridgeService дойдёт до паузы, и тик reconcile успевает сбросить running: без флага музыка уходит в динамик.
+     */
+    var outputLost = false
+        private set
     private class Capture(val core: AaBridgeCore, val generation: Long) {
         val cancelled = AtomicBoolean()
     }
@@ -70,6 +76,7 @@ class DesktopAudioCapture(context: Context) {
         usb = isUsb
         canCaptureOutput = canCapture
         failed = false
+        outputLost = false
         main.removeCallbacks(tick)
         tick.run()
     }
@@ -103,6 +110,7 @@ class DesktopAudioCapture(context: Context) {
         val permitted = outputFresh && DesktopAudioPolicy.mayCapture(enabled, delegated, ready, permission,
             usb, current.isCarlifeStarted && current.hasCarlifeLink, current.audioViaUsb)
         if (!permitted) {
+            if (!outputFresh && DesktopAudioState.running) outputLost = true
             if (!outputFresh && worker?.cancelled?.compareAndSet(false, true) == true)
                 AppLog.i("DESKTOP AUDIO: USB write lease expired; releasing playback capture", false)
             worker?.cancelled?.set(true)
@@ -223,6 +231,7 @@ class DesktopAudioCapture(context: Context) {
             }
             main.post { if (worker === capture && !capture.cancelled.get()) {
                 DesktopAudioState.running = true
+                outputLost = false
                 DesktopAudioState.status = "Звук передаётся по USB"
             } }
             AppLog.i("DESKTOP AUDIO: ${if (loopback != null) "AudioMix loopback (media/game/unknown)" else "REMOTE_SUBMIX"} PCM 48000 Hz stereo16 started (memory only)")
