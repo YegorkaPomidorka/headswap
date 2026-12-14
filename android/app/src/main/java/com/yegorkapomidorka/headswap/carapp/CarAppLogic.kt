@@ -97,9 +97,15 @@ object CarConfigMath {
      */
     const val BASE_DPI = 160
 
-    /** dpi поверхности навигатора: BASE_DPI × ступень масштаба карты. */
-    fun dpi(scale: Float): Int =
-        (BASE_DPI * (if (scale > 0f) scale else 1f)).roundToInt().coerceIn(MIN_DPI, MAX_DPI)
+    /**
+     * dpi поверхности навигатора: BASE_DPI × ступень масштаба карты × высота/720, как растут наши карточки и кнопки
+     * (NavHostUi). Без множителя на Full HD лимит скорости Яндекса выходил вдвое мельче наших кнопок (h1608).
+     * Портрет и неизвестный размер - без множителя.
+     */
+    fun dpi(scale: Float, w: Int = 0, h: Int = 0): Int {
+        val k = if (h in 1..<w) h / 720f else 1f
+        return (BASE_DPI * (if (scale > 0f) scale else 1f) * k).roundToInt().coerceIn(MIN_DPI, MAX_DPI)
+    }
 
     fun dp(px: Int, dpi: Int): Int = if (px <= 0 || dpi <= 0) 0 else px * 160 / dpi
 
