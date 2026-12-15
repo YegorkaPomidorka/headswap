@@ -96,6 +96,8 @@
     <string name="dev_log_share">Partager le journal</string>
     <string name="dev_log_save_zip">Enregistrer en .zip</string>
     <string name="dev_log_clear">Effacer</string>
+    <string name="dev_verbose_log_title">Journalisation étendue</string>
+    <string name="dev_verbose_log_sub">Hexdumps des messages et du flux brut, les anciens journaux sont conservés. Sinon, seuls les 20 Mo de journaux les plus récents sont gardés</string>
     <string name="dev_log_archive_note">L\'archive contient : le journal, le modèle du téléphone et la version d\'Android, les réglages du pont, les données de l\'autoradio. Ni contacts ni position.</string>
 
     <string name="dev_section_notes">Remarques</string>

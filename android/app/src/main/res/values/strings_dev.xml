@@ -104,6 +104,8 @@
     <string name="dev_log_share">Share log</string>
     <string name="dev_log_save_zip">Save .zip</string>
     <string name="dev_log_clear">Clear</string>
+    <string name="dev_verbose_log_title">Extended logging</string>
+    <string name="dev_verbose_log_sub">Message hexdumps and raw stream, old logs are kept. Normally the app keeps only the latest 20 MB of logs</string>
     <string name="dev_log_archive_note">The archive has: log, phone model and Android version, bridge settings, head unit data. No contacts or location.</string>
 
     <string name="dev_section_notes">Notes</string>

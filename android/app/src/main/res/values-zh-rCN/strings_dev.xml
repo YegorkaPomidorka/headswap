@@ -94,6 +94,8 @@
     <string name="dev_log_share">分享日志</string>
     <string name="dev_log_save_zip">保存为 .zip</string>
     <string name="dev_log_clear">清除</string>
+    <string name="dev_verbose_log_title">扩展日志</string>
+    <string name="dev_verbose_log_sub">记录消息和原始数据流的十六进制转储，旧日志不删除。默认只保留最近 20 MB 的日志</string>
     <string name="dev_log_archive_note">压缩包包含：日志、手机型号和 Android 版本、桥接设置、车机数据。不包含通讯录和位置信息。</string>
 
     <string name="dev_section_notes">备注</string>

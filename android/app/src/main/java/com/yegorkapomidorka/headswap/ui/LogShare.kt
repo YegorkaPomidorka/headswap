@@ -165,7 +165,9 @@ object LogShare {
             z.putNextEntry(ZipEntry("device.txt"))
             z.write(deviceInfo(ctx).toByteArray(Charsets.UTF_8))
             z.closeEntry()
-            val files = logFiles(ctx).take(MAX_LOGS)
+            val all = logFiles(ctx)
+            // обычный режим: все свежие логи в пределах бюджета (файл ≠ поездка, бывают крохотные от перезапусков)
+            val files = all.take(if (AppLog.verbose) MAX_LOGS else AppLog.keepNewest(all.map { it.length() }, AppLog.KEEP_BYTES))
             for (f in files) {
                 z.putNextEntry(ZipEntry("logs/${f.name}"))
                 copyTail(f, z)

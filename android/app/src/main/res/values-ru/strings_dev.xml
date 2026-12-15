@@ -103,6 +103,8 @@
     <string name="dev_log_share">Поделиться логом</string>
     <string name="dev_log_save_zip">Сохранить .zip</string>
     <string name="dev_log_clear">Очистить</string>
+    <string name="dev_verbose_log_title">Расширенное логирование</string>
+    <string name="dev_verbose_log_sub">Hexdump сообщений и сырого потока, старые логи не удаляются. Обычно хранятся только свежие логи на 20 МБ</string>
     <string name="dev_log_archive_note">В архив: лог, модель и версия Android, настройки моста, данные ГУ. Без контактов и геопозиции.</string>
 
     <string name="dev_section_notes">Заметки</string>

@@ -93,6 +93,8 @@
     <string name="dev_log_share">مشاركة السجل</string>
     <string name="dev_log_save_zip">حفظ .zip</string>
     <string name="dev_log_clear">مسح</string>
+    <string name="dev_verbose_log_title">سجل موسّع</string>
+    <string name="dev_verbose_log_sub">تفريغ سداسي للرسائل والتدفق الخام، ولا تُحذف السجلات القديمة. عادةً تُحفظ أحدث سجلات بحجم 20 ميغابايت فقط</string>
     <string name="dev_log_archive_note">يحتوي الأرشيف على: السجل، طراز الهاتف وإصدار Android، إعدادات الجسر، بيانات شاشة السيارة. بلا جهات اتصال أو موقع.</string>
 
     <string name="dev_section_notes">ملاحظات</string>

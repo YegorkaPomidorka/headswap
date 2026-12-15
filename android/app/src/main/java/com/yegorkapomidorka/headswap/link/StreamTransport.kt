@@ -156,7 +156,7 @@ class StreamTransport(
                     return
                 }
                 rx += n
-                AppLog.detail("RAW rx read=$n bytes: ${Hex.compact(buf.copyOf(minOf(n, 32)), 32)}")
+                if (AppLog.verbose) AppLog.detail("RAW rx read=$n bytes: ${Hex.compact(buf.copyOf(minOf(n, 32)), 32)}")
                 if (desync) continue
                 try {
                     parser.feed(buf, 0, n) { chan, inner -> assembler.feed(chan, inner, sink) }
