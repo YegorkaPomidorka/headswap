@@ -231,6 +231,13 @@ class DevScreen(host: MainActivity) : Screen(host) {
         bottom.addView(c.outlineButton(c.getString(R.string.dev_log_clear), 0, 48, 15f).apply { setOnClickListener { confirmClear() } }, lp(0, c.dp(48), 1f))
         body.addView(bottom, lp(MATCH, WRAP))
         body.addView(
+            group(listOf(row(c.getString(R.string.dev_verbose_log_title), c.getString(R.string.dev_verbose_log_sub), aa.verboseLog) {
+                aa.verboseLog = it
+                AppLog.verbose = it
+            })),
+            lp(MATCH, WRAP).margins(c, 0, 8),
+        )
+        body.addView(
             c.text(c.getString(R.string.dev_log_archive_note), 13f, 400, c.clr(R.color.on2))
                 .apply { lineHeight = c.dp(18) },
             lp(MATCH, WRAP).margins(c, 8, 4, 8, 0),

@@ -231,6 +231,11 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("metaArt16k", false)
         set(v) = sp.edit().putBoolean("metaArt16k", v).apply()
 
+    /** Расширенное логирование (hexdump, логи не чистятся); по умолчанию выкл, см. [com.yegorkapomidorka.headswap.AppLog]. */
+    var verboseLog: Boolean
+        get() = sp.getBoolean("verboseLog", false)
+        set(v) = sp.edit().putBoolean("verboseLog", v).apply()
+
     /** Подсказки поворотов из AA -> NAVI_NEXT_TURN_INFO (если ГУ подписалась). Читается на подключение. */
     var metaNavi: Boolean
         get() = sp.getBoolean("metaNavi", true)
