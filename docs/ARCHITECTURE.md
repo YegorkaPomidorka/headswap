@@ -176,7 +176,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 ## Логи
 
 - `AppLog`: logcat `Headswap` + файл `headswap-<дата>.log` в external files. `AppLog.msg` пишет `RX|TX <КАНАЛ> 0x… ИМЯ len=…`.
-  Hexdump (`outer:`, `RAW rx`) только при «Расширенном логировании» (`AaPrefs.verboseLog`); без него файл режется по 8 МБ,
+  Hexdump (`outer:`, `RAW rx`) и SLEEPDIAG только при «Расширенном логировании» (`AaPrefs.verboseLog`); без него файл режется по 4 МиБ,
   на диске остаются свежие логи на 20 МБ (ADR 0099).
   `WLog`: строки `WL <фаза> <событие> k=v`. `CrashLog`: краши и причины прошлых смертей процесса (`low_memory`).
 - Отчёт пользователя — zip из `LogShare` (`device.txt`, свежие логи на 20 МБ, в расширенном режиме до 5, каждый до 4 МиБ с конца, `wireless.log`). Где брать полные логи — память `headswap-logs`.

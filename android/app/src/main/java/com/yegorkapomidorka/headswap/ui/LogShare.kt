@@ -74,7 +74,7 @@ class LogProvider : ContentProvider() {
 object LogShare {
     // в манифесте authority = ${applicationId}.logs: у варианта smoke свой id, иначе две установки конфликтуют
     const val AUTHORITY = BuildConfig.APPLICATION_ID + ".logs"
-    private const val MAX_FILE_BYTES = 4L * 1024 * 1024
+    private const val MAX_FILE_BYTES = AppLog.MAX_FILE_BYTES
     private const val MAX_LOGS = 5
     private const val WL_MARK = " WL "
 

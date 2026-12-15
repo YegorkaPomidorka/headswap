@@ -14,13 +14,14 @@ import java.util.Locale
  * Лог в три места: logcat (тег Headswap), файл headswap-<timestamp>.log в getExternalFilesDir(null)
  * и кольцо последних строк для экрана. Подробности (hexdump) идут только в logcat и файл.
  *
- * Обычный режим (ADR 0099): без hexdump сообщений, файл больше [MAX_FILE_BYTES] закрывается и начинается новый,
- * на диске остаются новейшие логи в пределах [KEEP_BYTES]. Расширенный ([verbose], «Для разработчиков») - всё пишется и копится.
+ * Обычный режим (ADR 0099): без hexdump сообщений и SLEEPDIAG, файл больше [MAX_FILE_BYTES] закрывается и начинается
+ * новый, на диске остаются новейшие логи в пределах [KEEP_BYTES]. Расширенный ([verbose], «Для разработчиков») - всё пишется и копится.
  */
 object AppLog {
     const val TAG = "Headswap"
     private const val RING = 200
-    const val MAX_FILE_BYTES = 8L * 1024 * 1024
+    /** Ротация в обычном режиме; столько же берёт zip с конца файла, так что в архив файл идёт целиком. */
+    const val MAX_FILE_BYTES = 4L * 1024 * 1024
     const val KEEP_BYTES = 20L * 1024 * 1024
 
     /** Расширенное логирование: hexdump сообщений и сырого потока, без чистки старых файлов. */
