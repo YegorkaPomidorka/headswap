@@ -171,6 +171,12 @@
     <string name="l_s_layout">布局</string>
     <string name="l_s_layers">图层</string>
     <string name="l_s_clock">时钟</string>
+    <string name="l_s_clock_sub">样式、时间格式和日期</string>
+    <string name="l_clock_neon">霓虹</string>
+    <string name="l_clock_retro">复古浪潮</string>
+    <string name="l_clock_road">公路</string>
+    <string name="l_clock_aurora">极光</string>
+    <string name="l_clock_plain">简约</string>
     <string name="l_s_layer_remove">从图层中移除：%1$s</string>
     <string name="l_swap_tiles">交换卡片</string>
     <string name="l_expand">全屏</string>
