@@ -239,7 +239,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         onHide()
         renderHero(st.tone, st.icon, st.title.get(c), st.sub.get(c), null)
         renderStages(st.stages)
-        renderWarn(null)
+        renderWarn(st.videoWarn?.get(c))
         footer.removeAllViews()
         for (b in st.buttons) {
             footer.addView(

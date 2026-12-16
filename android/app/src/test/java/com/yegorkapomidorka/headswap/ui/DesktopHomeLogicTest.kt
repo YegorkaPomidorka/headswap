@@ -17,12 +17,23 @@ class DesktopHomeLogicTest {
         name: String = "Headswap",
         usbAudio: Boolean = false,
         usbDebug: Boolean = false,
+        huRes: String? = null,
     ) = DesktopInputs(
         ready, paired, running, desktop, recovering, status, error,
-        wireless = wireless, videoRes = "1920×1080", desktopName = name, usbAudio = usbAudio, needUsbDebug = usbDebug,
+        wireless = wireless, videoRes = "1920×1080", huRes = huRes, desktopName = name, usbAudio = usbAudio, needUsbDebug = usbDebug,
     )
 
     private fun DesktopHomeState.stage(i: Int) = stages[i].second
+
+    @Test
+    fun videoWarnWhenHuAsksOtherSize() {
+        val bad = DesktopHomeLogic.compute(inp(running = true, desktop = true, huRes = "1280×720"))
+        assertEquals(StageState.WARN, bad.stage(3).first)
+        assertEquals(UiText.res(R.string.home_res_mismatch, "⁦1280×720⁩"), bad.videoWarn)
+        val ok = DesktopHomeLogic.compute(inp(running = true, desktop = true, huRes = "1920×1080"))
+        assertEquals(StageState.DONE, ok.stage(3).first)
+        assertEquals(null, ok.videoWarn)
+    }
 
     @Test
     fun activationFirstAndEveryOtherStatePending() {

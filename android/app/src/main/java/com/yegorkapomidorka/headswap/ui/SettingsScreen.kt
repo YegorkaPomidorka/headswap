@@ -44,6 +44,7 @@ import com.yegorkapomidorka.headswap.aa.CAR_MAKES
 import com.yegorkapomidorka.headswap.aa.CallStateSource
 import com.yegorkapomidorka.headswap.aa.CarPreset
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
+import com.yegorkapomidorka.headswap.aa.DesktopGeometryPolicy
 import com.yegorkapomidorka.headswap.aa.EQ_BAND_MAX
 import com.yegorkapomidorka.headswap.aa.EQ_BAND_MIN
 import com.yegorkapomidorka.headswap.aa.EQ_FREQS
@@ -1939,7 +1940,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         box.visibility = if (hu == null) View.GONE else View.VISIBLE
         if (hu == null) return
         val huIso = "⁦$hu⁩"   // LTR-изоляция: в RTL не «720×1280»
-        if (hu == aa.videoGeometry.effective(aa.transcode).outLabel) {
+        val out = aa.videoGeometry.effective(aa.transcode)
+        // «Свой лаунчер»: размер вне виртуального дисплея превращается в «как просит ГУ» (DesktopVideoSelection.forAaVideo)
+        val desktopAuto = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP &&
+            !DesktopGeometryPolicy.acceptsNative(out.outW, out.outH)
+        if (desktopAuto || hu == out.outLabel) {
             box.addView(c.hbox(10).apply {
                 pad(c, 8, 0, 8, 0)
                 addView(c.icon(R.drawable.ic_check, 20, c.clr(R.color.ok)))
