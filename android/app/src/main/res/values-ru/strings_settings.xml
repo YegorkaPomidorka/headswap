@@ -60,6 +60,8 @@
     <string name="set_res_group_portrait">Вертикальные экраны</string>
     <string name="set_res_ratio_wide_976">2,3:1</string>
     <string name="set_apply_next">Применится при следующем подключении.</string>
+    <string name="set_res_hu_asks">Ваше ГУ просит %1$s</string>
+    <string name="set_res_hu_mismatch">Ваше ГУ просит %1$s. Возможны переполнения очереди ГУ и вылеты!</string>
     <string name="set_needs_transcode">Нужно перекодирование</string>
     <string name="set_custom_res_active">Действует своё разрешение %1$s (%2$s)</string>
 

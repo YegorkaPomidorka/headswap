@@ -435,6 +435,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var resRatio: TextView? = null
     private var resSub: TextView? = null
     private var resChevron: ImageView? = null
+    /** Под полем разрешения: что просит ГУ (галочка) или плашка «не совпадает»; нет данных - скрыто. */
+    private var resHuBox: LinearLayout? = null
     private var resPopup: PopupWindow? = null
     private var fpsSeg: Segmented? = null
     private var desktopFpsSeg: Segmented? = null
@@ -1662,6 +1664,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         body.addView(c.sectionTitle(c.getString(R.string.set_resolution)))
         customResNote = note("").apply { visibility = View.GONE }
         body.addView(resolutionField(), lp(MATCH, WRAP))
+        resHuBox = c.vbox().also { body.addView(it, lp(MATCH, WRAP).margins(c, 0, 8, 0, 0)) }
         note(c.getString(R.string.set_apply_next))
 
         // h1453: «Свой лаунчер» берёт dpi рабочего стола сам, масштаб AA там ни на что не влияет
@@ -1923,7 +1926,28 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         resRatio?.text = ratioOf(row)
         resSub?.text = subOf(row)
         resField?.alpha = if (custom != null) 0.6f else 1f
+        refreshHuRes()
         refreshDensity()      // «авто» зависит от режима
+    }
+
+    /** Что просит ГУ против того, что реально уйдёт на неё (своё разрешение и проброс учтены): строгое W×H, ADR 0100. */
+    private fun refreshHuRes() {
+        val box = resHuBox ?: return
+        val c = ctx
+        box.removeAllViews()
+        val hu = aa.lastHuLabel
+        box.visibility = if (hu == null) View.GONE else View.VISIBLE
+        if (hu == null) return
+        val huIso = "⁦$hu⁩"   // LTR-изоляция: в RTL не «720×1280»
+        if (hu == aa.videoGeometry.effective(aa.transcode).outLabel) {
+            box.addView(c.hbox(10).apply {
+                pad(c, 8, 0, 8, 0)
+                addView(c.icon(R.drawable.ic_check, 20, c.clr(R.color.ok)))
+                addView(c.text(c.getString(R.string.set_res_hu_asks, huIso), 15f, 400), lp(0, WRAP, 1f))
+            }, lp(MATCH, WRAP))
+        } else {
+            box.addView(c.warnNote(c.getString(R.string.set_res_hu_mismatch, huIso)), lp(MATCH, WRAP))
+        }
     }
 
     /** «Авто  −  значение  +»: 11 вариантов (авто и 100..280 через 20) не влезают в Segmented, поэтому степпер. */

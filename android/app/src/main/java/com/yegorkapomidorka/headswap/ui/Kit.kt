@@ -74,6 +74,14 @@ fun Context.icon(res: Int, sizeDp: Number, tint: Int): ImageView = ImageView(thi
     layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
 }
 
+/** Плашка-предупреждение: фон warnc, треугольник и текст цветом onwarnc (разрешение не как у ГУ). */
+fun Context.warnNote(s: CharSequence): LinearLayout = hbox(12).apply {
+    background = shape(clr(R.color.warnc), 20)
+    pad(this@warnNote, 16, 14, 16, 14)
+    addView(icon(R.drawable.ic_alert, 22, clr(R.color.warn)))
+    addView(text(s, 15f, 400, clr(R.color.onwarnc)).apply { setLineSpacing(0f, 1.3f) }, lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+}
+
 fun Context.vbox(gapDp: Number = 0): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
     if (gapDp.toInt() > 0) {

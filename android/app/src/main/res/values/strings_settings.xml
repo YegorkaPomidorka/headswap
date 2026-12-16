@@ -60,6 +60,8 @@
     <string name="set_res_group_portrait">Portrait screens</string>
     <string name="set_res_ratio_wide_976">2.3:1</string>
     <string name="set_apply_next">Applies on the next connection.</string>
+    <string name="set_res_hu_asks">Your head unit asks for %1$s</string>
+    <string name="set_res_hu_mismatch">Your head unit asks for %1$s. The head unit queue may overflow and the app may crash!</string>
     <string name="set_needs_transcode">Needs re-encoding</string>
     <string name="set_custom_res_active">Custom resolution %1$s is in effect (%2$s)</string>
 

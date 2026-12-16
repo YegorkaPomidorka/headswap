@@ -38,6 +38,7 @@
     <string name="home_stage_server">خادم شاشة السيارة</string>
     <string name="home_stage_headunit">شاشة السيارة</string>
     <string name="home_stage_video">الفيديو</string>
+    <string name="home_res_mismatch">تطلب شاشة السيارة %1$s. قد تحدث أعطال!</string>
     <string name="home_stage_audio">الصوت</string>
 
     <!-- Home screen: stage details -->

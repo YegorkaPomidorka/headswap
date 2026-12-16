@@ -38,6 +38,7 @@
     <string name="home_stage_server">Serveur de l\'autoradio</string>
     <string name="home_stage_headunit">Autoradio</string>
     <string name="home_stage_video">Vidéo</string>
+    <string name="home_res_mismatch">L\'autoradio demande %1$s. Des plantages sont possibles !</string>
     <string name="home_stage_audio">Audio</string>
 
     <!-- Home screen: stage details -->

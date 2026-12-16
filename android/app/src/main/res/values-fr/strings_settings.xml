@@ -57,6 +57,8 @@
     <string name="set_res_group_portrait">Écrans portrait</string>
     <string name="set_res_ratio_wide_976">2.3:1</string>
     <string name="set_apply_next">S\'applique à la prochaine connexion.</string>
+    <string name="set_res_hu_asks">Votre autoradio demande %1$s</string>
+    <string name="set_res_hu_mismatch">Votre autoradio demande %1$s. La file de l\'autoradio peut déborder et l\'appli planter !</string>
     <string name="set_needs_transcode">Nécessite un réencodage</string>
     <string name="set_custom_res_active">Résolution personnalisée %1$s en vigueur (%2$s)</string>
 

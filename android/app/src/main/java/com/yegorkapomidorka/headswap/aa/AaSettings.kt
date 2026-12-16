@@ -155,6 +155,10 @@ class AaPrefs(ctx: Context) {
         get() = sp.getInt("lastHuH", 0)
         set(v) = sp.edit().putInt("lastHuH", v).apply()
 
+    /** Последний размер от ГУ в виде outLabel («1280×720»); null - ГУ ещё не подключалась. */
+    val lastHuLabel: String?
+        get() = lastHuW.let { w -> lastHuH.let { h -> if (w > 0 && h > 0) "${w}×$h" else null } }
+
     /** Сохранить размер, запрошенный ГУ (нули и мусор не пишем). */
     fun saveHuSize(w: Int, h: Int) {
         if (w > 0 && h > 0) sp.edit().putInt("lastHuW", w).putInt("lastHuH", h).apply()
