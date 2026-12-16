@@ -47,6 +47,8 @@ object About {
         OpenSource("Golos Text", null, "The Golos Text Project Authors", "SIL OFL 1.1", "https://github.com/googlefonts/golos-text", "OFL-GolosText.txt"),
         OpenSource("JetBrains Mono", null, "The JetBrains Mono Project Authors", "SIL OFL 1.1", "https://github.com/JetBrains/JetBrainsMono",
             "OFL-JetBrainsMono.txt"),
+        OpenSource("Tilt Neon", null, "The Tilt Project Authors", "SIL OFL 1.1", "https://github.com/googlefonts/Tilt-Fonts", "OFL-TiltNeon.txt"),
+        OpenSource("Unbounded", null, "The Unbounded Project Authors", "SIL OFL 1.1", "https://github.com/googlefonts/unbounded", "OFL-Unbounded.txt"),
     )
 
     /** Полный текст лицензии из assets/licenses; не прочитался - пустая строка (экран покажет только ссылку на проект). */

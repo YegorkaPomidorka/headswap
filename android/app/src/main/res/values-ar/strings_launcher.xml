@@ -131,6 +131,12 @@
     <string name="l_s_layout">التخطيط</string>
     <string name="l_s_layers">الطبقات</string>
     <string name="l_s_clock">الساعة</string>
+    <string name="l_s_clock_sub">الشكل وصيغة الوقت والتاريخ</string>
+    <string name="l_clock_neon">نيون</string>
+    <string name="l_clock_retro">ريترو ويف</string>
+    <string name="l_clock_road">الطريق السريع</string>
+    <string name="l_clock_aurora">الشفق القطبي</string>
+    <string name="l_clock_plain">بسيط</string>
     <string name="l_s_layer_remove">إزالة من الطبقات: %1$s</string>
     <string name="l_swap_tiles">تبديل البطاقات</string>
     <string name="l_expand">ملء الشاشة</string>

@@ -70,6 +70,8 @@ internal object LauncherModel {
     var hideCaller by mutableStateOf(false)
     /** Часы в 12-часовом формате ([LauncherPrefs.clock12h]). */
     var clock12h by mutableStateOf(false)
+    /** Вид плитки «Часы» ([LauncherPrefs.clockFace]). */
+    var clockFace by mutableStateOf(ClockFaceId.NEON)
     /** Дата «ММ.ДД» ([LauncherPrefs.dateMdy]). */
     var dateMdy by mutableStateOf(false)
     var autoplay by mutableStateOf(true)
@@ -216,6 +218,7 @@ internal object LauncherModel {
         showBattery = prefs.showBattery
         hideCaller = prefs.hideCaller
         clock12h = prefs.clock12h
+        clockFace = prefs.clockFace
         dateMdy = prefs.dateMdy
         autoplay = prefs.autoplay
         notifications = prefs.notifications
@@ -338,6 +341,7 @@ internal object LauncherModel {
     fun chooseShowBattery(on: Boolean) { showBattery = on; prefs.showBattery = on }
     fun chooseHideCaller(on: Boolean) { hideCaller = on; prefs.hideCaller = on }
     fun chooseClock12h(on: Boolean) { clock12h = on; prefs.clock12h = on }
+    fun chooseClockFace(face: ClockFaceId) { clockFace = face; prefs.clockFace = face }
     fun chooseDateMdy(on: Boolean) { dateMdy = on; prefs.dateMdy = on }
     fun chooseAutoplay(on: Boolean) { autoplay = on; prefs.autoplay = on }
     /** Из «Для разработчиков» на телефоне: лаунчер мог ещё не стартовать, поэтому префы — своим экземпляром. */
