@@ -81,7 +81,7 @@
 **3. Сессия CarLife** (`CarLifeSession.onCmd`):
 HU_PROTOCOL_VERSION → стартовая пачка (`Handshake.startBatch`) → HU_INFO и STATISTIC_INFO (тут определяется ГУ, см. ниже) →
 HU_AUTHEN → `HuAuth` → FEATURE_CONFIG (AUDIO_TRANSMISSION_MODE=1 — звук по BT, по USB не шлём) →
-VIDEO_ENCODER_INIT (размер берём из видео-режима, а не у ГУ; размер ГУ только запоминаем) → START
+VIDEO_ENCODER_INIT (размер берём из видео-режима, а не у ГУ; размер ГУ только запоминаем в lastHuW/H, «Видео» и главный показывают его и предупреждают о несовпадении, ADR 0100) → START
 (нет за 1,5 с — стартуем сами) → PAUSE/START/RESET по ходу → MD_EXIT.
 
 **4. Сторона AA** (`BridgeService.createHost` → `AaConnector` → `AapSession`): TCP 127.0.0.1:5277 → VERSION → TLS

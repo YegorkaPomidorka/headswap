@@ -57,6 +57,8 @@
     <string name="set_res_group_portrait">الشاشات العمودية</string>
     <string name="set_res_ratio_wide_976">2.3:1</string>
     <string name="set_apply_next">سيُطبَّق عند الاتصال التالي.</string>
+    <string name="set_res_hu_asks">تطلب شاشة سيارتك %1$s</string>
+    <string name="set_res_hu_mismatch">تطلب شاشة سيارتك %1$s. قد تمتلئ قائمة انتظار شاشة السيارة ويتوقف التطبيق!</string>
     <string name="set_needs_transcode">يتطلب إعادة ترميز</string>
     <string name="set_custom_res_active">الدقة المخصصة %1$s سارية (%2$s)</string>
 

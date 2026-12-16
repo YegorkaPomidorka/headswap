@@ -55,6 +55,8 @@
     <string name="set_res_group_portrait">竖屏</string>
     <string name="set_res_ratio_wide_976">2.3:1</string>
     <string name="set_apply_next">下次连接时生效。</string>
+    <string name="set_res_hu_asks">您的车机请求 %1$s</string>
+    <string name="set_res_hu_mismatch">您的车机请求 %1$s。车机队列可能溢出，应用可能崩溃！</string>
     <string name="set_needs_transcode">需要重新编码</string>
     <string name="set_custom_res_active">自定义分辨率 %1$s 已生效（%2$s）</string>
 

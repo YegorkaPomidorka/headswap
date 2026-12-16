@@ -13,7 +13,8 @@ import com.yegorkapomidorka.headswap.aa.AaState
 /** Сводка состояния для главного экрана и уведомления. Чистая логика без Android: считается из Inputs. */
 enum class Phase { OFF, WAITING, CONNECTED, RECONNECTING, PARKED, ERROR }
 
-enum class StageState { DONE, ACTIVE, PAUSE, ERR, TODO, PEND }
+/** WARN - этап работает, но есть риск (разрешение не то, что просит ГУ): кружок warnc с треугольником. */
+enum class StageState { DONE, ACTIVE, PAUSE, ERR, TODO, PEND, WARN }
 
 enum class Tone { PRI, OK, WARN, ERR }
 
@@ -39,6 +40,8 @@ data class HomeState(
     val showChain: Boolean,
     val notifTitle: UiText,
     val notifText: UiText,
+    /** Плашка под этапами: разрешение видео не то, что просит ГУ; null - нет плашки. */
+    val videoWarn: UiText? = null,
 )
 
 class Inputs(
@@ -56,6 +59,8 @@ class Inputs(
     val setupError: UiText? = null,
     /** Размер видео на ГУ («1280×720»): фактический режим сессии. */
     val videoRes: String = "1280×720",
+    /** Разрешение, которое просила ГУ («1280×720», VIDEO_ENCODER_INIT); null - ГУ ещё не подключалась. */
+    val huRes: String? = null,
     /** Сессия идёт по Wi-Fi: CarLife и звук идут к ГУ по воздуху, кабеля нет. */
     val wireless: Boolean = false,
     /** Сколько мс подряд сервер ГУ отказывает (ECONNREFUSED) настоящим подключениям моста; 0 = не отказывает. */
@@ -125,7 +130,7 @@ object HomeLogic {
                     StageState.DONE to UiText.res(R.string.home_stage_working),
                     StageState.DONE to if (i.wireless) CARLIFE_WIFI else CARLIFE,
                     StageState.DONE to UiText.res(R.string.home_stage_connected),
-                    StageState.DONE to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
+                    (if (resMismatch(i)) StageState.WARN else StageState.DONE) to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
                     // настройка «Звук через Headswap» (бывш. «Звук через USB») - это звук по каналу CarLife; без кабеля он идёт по Wi-Fi
                     if (i.usbAudio) StageState.DONE to UiText.raw(if (i.wireless) "Wi-Fi" else "USB")
                     else StageState.PEND to UiText.res(R.string.home_stage_off),
@@ -137,6 +142,7 @@ object HomeLogic {
                         else -> R.string.notif_video_usb
                     },
                 ),
+                videoWarn = if (resMismatch(i)) UiText.res(R.string.home_res_mismatch, "⁦${i.huRes}⁩") else null,
             )
             serverDown -> serverDownState()
             // «Запустите сервер ГУ» сразу, если сервер не работал, отказ не в окне после закрытия нашей сессии
@@ -241,11 +247,14 @@ object HomeLogic {
         stages: List<Pair<StageState, UiText>>,
         primary: PrimaryAction? = null, outline: OutlineAction? = null, logLink: Boolean = false,
         showChain: Boolean = false, graceLeft: Int = -1, graceTotal: Int = 0,
-        notifTitle: UiText = title, notifText: UiText,
+        notifTitle: UiText = title, notifText: UiText, videoWarn: UiText? = null,
     ) = HomeState(
         phase, tone, icon, title, sub, LABELS.zip(stages), graceLeft, graceTotal,
-        primary, outline, logLink, showChain, notifTitle, notifText,
+        primary, outline, logLink, showChain, notifTitle, notifText, videoWarn,
     )
+
+    /** Видео идёт не в том размере, что просила ГУ: строгое сравнение W×H (ADR 0100). */
+    fun resMismatch(i: Inputs): Boolean = i.huRes != null && i.huRes != i.videoRes
 }
 
 /**
@@ -322,6 +331,7 @@ object HeadswapStatus {
             // известный текст нет-сертификата подменяем ресурсом, остальные ошибки показываем как есть
             setupError = AaState.setupError?.let { if (it == AaCreds.MISSING_TEXT) UiText.res(R.string.home_err_no_cert) else UiText.raw(it) },
             videoRes = (CarLifeState.videoMode ?: aaPrefs.videoGeometry.effective(aaPrefs.transcode)).outLabel,
+            huRes = aaPrefs.lastHuLabel,
             wireless = CarLifeState.wirelessSession,
             refusedForMs = AaState.serverFailures.refusedForMs,
             versionHangs = AaState.serverFailures.versionHangs,

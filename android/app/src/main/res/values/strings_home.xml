@@ -39,6 +39,7 @@
     <string name="home_stage_headunit">Head unit</string>
     <string name="home_stage_aa" translatable="false">Android Auto</string>
     <string name="home_stage_video">Video</string>
+    <string name="home_res_mismatch">The head unit asks for %1$s. Crashes are possible!</string>
     <string name="home_stage_audio">Audio</string>
 
     <!-- Home screen: stage details -->

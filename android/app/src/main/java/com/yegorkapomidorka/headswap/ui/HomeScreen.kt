@@ -38,6 +38,8 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private var updKey: String? = null
     private val heroBox = ctx.vbox(14)
     private val stagesBox = ctx.vbox()
+    /** Плашка под этапами: разрешение видео не то, что просит ГУ. */
+    private val warnBox = ctx.vbox()
     private val footer = ctx.vbox(4)
     private var lastState: HomeState? = null
     private var lastDesk: DesktopHomeState? = null
@@ -79,6 +81,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         body.addView(updBox, lp(MATCH, WRAP))
         body.addView(heroBox, lp(MATCH, WRAP))
         body.addView(c.card(24).apply { pad(c, 0, 6, 0, 6); addView(stagesBox, lp(MATCH, WRAP)) }, lp(MATCH, WRAP))
+        body.addView(warnBox, lp(MATCH, WRAP))
         root.addView(ScrollView(c).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -202,6 +205,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         if (st.phase == Phase.RECONNECTING) heroBox.addView(graceBlock(st), lp(MATCH, WRAP))
 
         renderStages(st.stages)
+        renderWarn(st.videoWarn?.get(c))
 
         footer.removeAllViews()
         // сервер ГУ включает пользователь сам: и первый запуск, и после обрыва кнопка ведёт в настройки Android Auto
@@ -235,6 +239,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         onHide()
         renderHero(st.tone, st.icon, st.title.get(c), st.sub.get(c), null)
         renderStages(st.stages)
+        renderWarn(st.videoWarn?.get(c))
         footer.removeAllViews()
         for (b in st.buttons) {
             footer.addView(
@@ -299,6 +304,12 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         val c = ctx
         stagesBox.removeAllViews()
         for ((label, sm) in stages) stagesBox.addView(stageRow(label.get(c), sm.first, sm.second.get(c)), c.lpDp(MATCH, 52))
+    }
+
+    private fun renderWarn(text: String?) {
+        warnBox.removeAllViews()
+        warnBox.visibility = if (text == null) View.GONE else View.VISIBLE
+        if (text != null) warnBox.addView(ctx.warnNote(text), lp(MATCH, WRAP))
     }
 
     /** Как запустить сервер ГУ: три пронумерованных пункта на плашке surf (Main.dc.html, isOff). */
@@ -369,7 +380,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         row.addView(c.text(label, 16f, 500, c.clr(if (state == StageState.PEND) R.color.on2 else R.color.on)), lp(0, WRAP, 1f))
         val metaColor = when (state) {
             StageState.ERR -> R.color.err
-            StageState.PAUSE -> R.color.warn
+            StageState.PAUSE, StageState.WARN -> R.color.warn
             StageState.TODO, StageState.ACTIVE -> R.color.acc
             else -> R.color.on2
         }
@@ -395,6 +406,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
                 })
             }
             StageState.PAUSE -> { box.background = c.oval(c.clr(R.color.warnc)); glyph(R.drawable.ic_pause, c.clr(R.color.warn)) }
+            StageState.WARN -> { box.background = c.oval(c.clr(R.color.warnc)); glyph(R.drawable.ic_alert, c.clr(R.color.warn)) }
             StageState.ERR -> { box.background = c.oval(c.clr(R.color.err)); glyph(R.drawable.ic_close, c.clr(R.color.onerr)) }
             StageState.TODO -> {
                 box.background = c.oval(c.clr(R.color.pri))

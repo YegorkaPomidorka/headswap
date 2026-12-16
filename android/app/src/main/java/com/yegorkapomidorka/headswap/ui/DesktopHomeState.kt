@@ -27,6 +27,8 @@ data class DesktopHomeState(
     val sub: UiText,
     val stages: List<Pair<UiText, Pair<StageState, UiText>>>,
     val buttons: List<DesktopButton>,
+    /** Плашка под этапами: разрешение видео не то, что просит ГУ (ADR 0100); null - нет плашки. */
+    val videoWarn: UiText? = null,
 )
 
 class DesktopInputs(
@@ -45,6 +47,8 @@ class DesktopInputs(
     val wireless: Boolean = false,
     /** Размер видео текущей сессии («1280×720»). */
     val videoRes: String = "1280×720",
+    /** Разрешение, которое просила ГУ; null - ГУ ещё не подключалась. */
+    val huRes: String? = null,
     /** Подпись выбранного лаунчера на экране машины. */
     val desktopName: String = "Headswap",
     /** Звук идёт по каналу CarLife (захват работает и в нём не тишина); иначе - Bluetooth магнитолы. */
@@ -106,12 +110,12 @@ object DesktopHomeLogic {
                 StageState.DONE to ACTIVE,
                 StageState.DONE to (if (i.wireless) CARLIFE_WIFI else CARLIFE),
                 StageState.DONE to UiText.raw(i.desktopName),
-                StageState.DONE to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
+                (if (resMismatch(i)) StageState.WARN else StageState.DONE) to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
                 StageState.DONE to UiText.raw(if (!i.usbAudio) "Bluetooth" else if (i.wireless) "Wi-Fi" else "USB"),
             ),
             // без «Остановить»: Стоп гасит автоподключение до нового Bluetooth машины, в поездке это только случайный обрыв; Стоп есть в уведомлении
             emptyList(),
-        )
+        ).copy(videoWarn = if (resMismatch(i)) UiText.res(R.string.home_res_mismatch, "⁦${i.huRes}⁩") else null)
         // сервис уже поднят (кабель есть), рабочий стол ещё стартует: не просим кабель, который уже воткнут
         i.bridgeRunning -> state(
             DesktopPhase.WAITING, Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_connecting),
@@ -137,6 +141,8 @@ object DesktopHomeLogic {
         phase: DesktopPhase, tone: Tone, icon: HeroIcon, title: UiText, sub: UiText,
         stages: List<Pair<StageState, UiText>>, buttons: List<DesktopButton>,
     ) = DesktopHomeState(phase, tone, icon, title, sub, LABELS.zip(stages), buttons)
+
+    private fun resMismatch(i: DesktopInputs): Boolean = i.huRes != null && i.huRes != i.videoRes
 }
 
 /** Сборка DesktopInputs из DexState / CarLifeState / DelegatedDesktopAccess; вызывается с главной нити. */
@@ -160,6 +166,7 @@ object DesktopHomeStatus {
             error = DexState.error,
             wireless = CarLifeState.wirelessSession,
             videoRes = (CarLifeState.videoMode ?: aa.videoGeometry.effective(aa.transcode)).outLabel,
+            huRes = aa.lastHuLabel,
             desktopName = desktopName(ctx),
             usbAudio = DesktopAudioState.running && DesktopAudioState.nonSilentBuffers > 0,
             needUsbDebug = VdmDesktop.usbDebugMissing(ctx),
