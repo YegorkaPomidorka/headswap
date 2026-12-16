@@ -19,6 +19,7 @@ import android.view.MotionEvent
 import android.view.Surface
 import androidx.annotation.Keep
 import java.lang.reflect.InvocationTargetException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -38,7 +39,8 @@ class DexUserService private constructor(private val context: Context,
     private val generation = AtomicLong()
     /** uptime начала вызова, которым сейчас занят рабочий поток; 0 - свободен. */
     @Volatile private var busySince = 0L
-    private val pollBusy = AtomicBoolean(false)
+    /** Опросы в полёте: метод и окно. Свой флаг у каждого, чтобы опрос одного окна не отказывал другому. */
+    private val pollsInFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
     // Never return the service Binder to a companion; this token has no callable operations.
     private val producerLifetime = Binder()
     // Everything below is accessed only on worker, including destruction and input state.
@@ -374,7 +376,7 @@ class DexUserService private constructor(private val context: Context,
     override fun childTaskState(childToken: IBinder, packageName: String): Int {
         enforceClient()
         EmbeddedDisplayPolicy.requirePackage(packageName)
-        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = true) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = "childTaskState:${System.identityHashCode(childToken)}") {
             val (_, child) = requireChild(childToken)
             // A fresh slot is empty. Packages not launched into this slot are absent;
             // do not query unrelated apps or any other display to answer this check.
@@ -390,7 +392,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun childTaskPackages(childToken: IBinder): Array<String>? {
         enforceClient()
-        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = true) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = "childTaskPackages:${System.identityHashCode(childToken)}") {
             val (_, child) = requireChild(childToken)
             checkNotNull(runtime).childTaskPackages(checkNotNull(child.display).display.displayId)?.toTypedArray()
         }
@@ -399,7 +401,7 @@ class DexUserService private constructor(private val context: Context,
     override fun childFullscreen(childToken: IBinder, packageName: String): Int {
         enforceClient()
         EmbeddedDisplayPolicy.requirePackage(packageName)
-        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = true) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = "childFullscreen:${System.identityHashCode(childToken)}") {
             val (_, child) = requireChild(childToken)
             if (child.launchedPackage != packageName) return@serialized 0
             checkNotNull(runtime).childFullscreen(checkNotNull(child.display).display.displayId, packageName)
@@ -581,16 +583,16 @@ class DexUserService private constructor(private val context: Context,
      * poll: опрос только на чтение; пока прошлый не вернулся, новый не ставим в очередь, чтобы опросы не копились перед вводом.
      */
     private fun <T> serialized(timeout: Long, front: Boolean = false, cancelOnTimeout: Boolean = true,
-        softTimeout: Boolean = false, poll: Boolean = false, block: () -> T): T {
-        if (poll && !pollBusy.compareAndSet(false, true)) throw IllegalStateException("Служба Headswap занята прошлым опросом")
+        softTimeout: Boolean = false, poll: String? = null, block: () -> T): T {
+        if (poll != null && !pollsInFlight.add(poll)) throw IllegalStateException("Служба Headswap занята прошлым опросом")
         val started = AtomicBoolean(false)
         val task = FutureTask {
             started.set(true)
             busySince = SystemClock.uptimeMillis()
-            try { block() } finally { busySince = 0L; if (poll) pollBusy.set(false) }
+            try { block() } finally { busySince = 0L; if (poll != null) pollsInFlight.remove(poll) }
         }
         val posted = if (front) handler.postAtFrontOfQueue(task) else handler.post(task)
-        if (!posted && poll) pollBusy.set(false)
+        if (!posted && poll != null) pollsInFlight.remove(poll)
         check(posted) { "Служба Headswap уже завершена" }
         try {
             return task.get(timeout, TimeUnit.MILLISECONDS)
@@ -605,7 +607,7 @@ class DexUserService private constructor(private val context: Context,
             if (e !is TimeoutException && e !is InterruptedException) throw e
             task.cancel(false)
             // отменённая до старта задача уже не запустится, её finally не сбросит флаг опроса
-            if (poll && !started.get()) pollBusy.set(false)
+            if (poll != null && !started.get()) pollsInFlight.remove(poll)
             val since = busySince
             val stuck = since != 0L && SystemClock.uptimeMillis() - since >= STUCK_MS
             if (softTimeout && e is TimeoutException && !stuck) throw SoftTimeout("Служба Headswap не ответила за $timeout мс", e)
@@ -629,7 +631,20 @@ class DexUserService private constructor(private val context: Context,
      */
     private fun input(block: () -> Unit) {
         try { serialized(INPUT_TIMEOUT_MS, softTimeout = true, block = block) }
-        catch (e: SoftTimeout) { Log.w(TAG, "input dropped: ${e.message}") }
+        catch (e: SoftTimeout) {
+            Log.w(TAG, "input dropped: ${e.message}")
+            // выброшенным мог быть UP: отпускаем зажатые пальцы, когда поток освободится, до следующего ввода
+            handler.post { cancelHeldContacts() }
+        }
+    }
+
+    private fun cancelHeldContacts() {
+        val active = session ?: return
+        runCatching { active.contacts.cancel()?.let { injectContacts(checkNotNull(active.display).display.displayId, active.touchDownTime, it) } }
+        for (child in active.children.values.toList()) runCatching {
+            child.contacts.cancel()?.let { injectContacts(checkNotNull(child.display).display.displayId, child.downTime, it) }
+            child.touch.cancel()?.let { injectChildTouchEvent(child, it) }
+        }
     }
 
     private fun terminateStuckService(): Nothing {
