@@ -42,7 +42,7 @@ class BoxConnector(
     /** MAC бокса из [com.yegorkapomidorka.headswap.link.car.CarProfile] (режим BOX); null - ищем по [btNameMatch]. */
     private val mac: String? = null,
     /** Фильтр имени сопряжённого BT-устройства бокса. */
-    private val btNameMatch: (String?) -> Boolean = { it != null && it.contains("Dongle", true) },
+    private val btNameMatch: (String?) -> Boolean = { it != null && (it.contains("Dongle", true) || it.contains("smartBox", true)) },
 ) {
     @Volatile private var cancelled = false
     @Volatile private var boundProcess = false

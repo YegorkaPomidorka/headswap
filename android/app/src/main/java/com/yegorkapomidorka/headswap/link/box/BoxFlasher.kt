@@ -316,7 +316,8 @@ object BoxFlasher {
 
     private fun request(cm: ConnectivityManager, timeoutMs: Int): Link {
         val spec = WifiNetworkSpecifier.Builder()
-            .setSsidPattern(PatternMatcher("Wireless", PatternMatcher.PATTERN_PREFIX))
+            // «Wireless…» (WirelessDongle-xxxx) или «smartBox-xxxx» (AX1800M, h1867): ИЛИ в шаблоне нет, буквы по позициям
+            .setSsidPattern(PatternMatcher("[Ws][im][ra][er][lt][eB][so][sx].*", PatternMatcher.PATTERN_ADVANCED_GLOB))
             .setWpa2Passphrase("12345678").build()
         val req = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
