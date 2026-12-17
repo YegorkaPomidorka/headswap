@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
 import android.os.PatternMatcher
@@ -296,6 +297,8 @@ object BoxFlasher {
     private fun join(my: Int, onNone: Step): Link {
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        ap = pickAp()
+        WLog.ev(WLog.LINK, "box-flash-ap", "prefix" to ap.first)
         val l = request(cm, 60_000)
         link?.close()
         link = l
@@ -314,11 +317,24 @@ object BoxFlasher {
         return l
     }
 
+    /** Сети боксов: префикс SSID и заводской пароль. Один запрос - один пароль, поэтому выбираем по скану. */
+    private val APS = listOf("Wireless" to "12345678", "smartBox" to "88888888")      // smartBox: AX1800M, h1867
+
+    @Volatile private var ap = APS[0]
+
+    // shortcut: только кэш последнего скана (разрешение Wi-Fi просит экран прошивальщика); бокс не попал в скан -
+    // старое поведение «Wireless». Будут промахи - звать startScan или пробовать сети по очереди.
+    private fun pickAp(): Pair<String, String> {
+        val wm = app.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        @Suppress("DEPRECATION")
+        val seen = try { wm.scanResults.map { it.SSID.orEmpty() } } catch (_: SecurityException) { emptyList() }
+        return APS.firstOrNull { (p, _) -> seen.any { it.startsWith(p, true) } } ?: APS[0]
+    }
+
     private fun request(cm: ConnectivityManager, timeoutMs: Int): Link {
         val spec = WifiNetworkSpecifier.Builder()
-            // «Wireless…» (WirelessDongle-xxxx) или «smartBox-xxxx» (AX1800M, h1867): ИЛИ в шаблоне нет, буквы по позициям
-            .setSsidPattern(PatternMatcher("[Ws][im][ra][er][lt][eB][so][sx].*", PatternMatcher.PATTERN_ADVANCED_GLOB))
-            .setWpa2Passphrase("12345678").build()
+            .setSsidPattern(PatternMatcher(ap.first, PatternMatcher.PATTERN_PREFIX))
+            .setWpa2Passphrase(ap.second).build()
         val req = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)      // AP бокса без интернета
