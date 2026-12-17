@@ -24,13 +24,14 @@ data class IccoaTouch(val action: Int, val x: Int, val y: Int, val x2: Int = -1,
 
 object IccoaInputEvent {
     /** Событие type=1. null — мусор: не превращаем его в тап в (0,0). */
-    fun touch(event: JSONObject, video: IccoaVideoConfig): IccoaTouch? {
+    fun touch(event: JSONObject, video: IccoaVideoConfig,
+              fallbackWidth: Int = video.width, fallbackHeight: Int = video.height): IccoaTouch? {
         val rawWidth = event.optInt("width", 0)
         val rawHeight = event.optInt("height", 0)
         if (rawWidth !in 0..8192 || rawHeight !in 0..8192) return null
-        // Часть машин width/height не шлёт: координаты уже в размере экрана из M3.
-        val width = rawWidth.takeIf { it > 0 } ?: video.width
-        val height = rawHeight.takeIf { it > 0 } ?: video.height
+        // Часть машин width/height не шлёт: координаты в размере fallback (экран из M3 или наш поток).
+        val width = rawWidth.takeIf { it > 0 } ?: fallbackWidth
+        val height = rawHeight.takeIf { it > 0 } ?: fallbackHeight
         val count = event.optInt("count", 1)
         if (count !in 1..2) return null
         val action = event.optInt("action", -1)

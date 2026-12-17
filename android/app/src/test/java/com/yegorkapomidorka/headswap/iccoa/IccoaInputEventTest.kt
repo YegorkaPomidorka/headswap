@@ -18,6 +18,14 @@ class IccoaInputEventTest {
         }
     }
 
+    @Test fun missingDimensionsUseStreamSizeWhenStreamIsSmallerThanScreen() {
+        // h1876: экран 2422x1272, поток 1920x1008; правый нижний угол потока = угол экрана, а не 0,79 от него.
+        val screen = IccoaVideoConfig("127.0.0.1", 2422, 1272)
+        val event = IccoaInputEvent.touch(JSONObject("""{"action":0,"x0":1919,"y0":1007}"""), screen, 1920, 1008)!!
+        assertEquals(2420, event.x)
+        assertEquals(1270, event.y)
+    }
+
     @Test fun explicitDimensionsScaleAndClampCoordinates() {
         val event = touch("""{"action":2,"count":1,"width":960,"height":540,"x0":480,"y0":600}""")!!
         assertEquals(960, event.x)

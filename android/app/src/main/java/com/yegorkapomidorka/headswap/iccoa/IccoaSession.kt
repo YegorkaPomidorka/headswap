@@ -624,13 +624,29 @@ class IccoaSession(
         }
         var seen = 0
         var dropped = 0
+        var touches = 0
+        var maxX = -1.0
+        var maxY = -1.0
         val json = IccoaInputJson { event ->
             if (seen++ == 0) ev("uibc", "first", "type" to event.optInt("type"), "action" to event.optInt("action", -1))
+            if (event.optInt("type") == 1) {
+                // Сырое событие: в каком пространстве машина шлёт координаты (h1876).
+                if (touches++ == 0) ev("uibc", "touch-raw", "width" to event.optInt("width", -1),
+                    "height" to event.optInt("height", -1), "x0" to event.optDouble("x0", -1.0),
+                    "y0" to event.optDouble("y0", -1.0), "count" to event.optInt("count", -1))
+                maxX = maxOf(maxX, event.optDouble("x0", -1.0))
+                maxY = maxOf(maxY, event.optDouble("y0", -1.0))
+            }
             val t = onInput(event)
             if (t != null) { gesture.accept(t[2]); last = t } else if (event.optInt("type") == 1 && dropped++ % 50 == 0)
                 ev("uibc", "touch-dropped", "n" to dropped, "bound" to (bridge != null))
         }
-        IccoaInputReader.read(socket.getInputStream(), key::decrypt, json) { ev("uibc", it) }
+        try {
+            IccoaInputReader.read(socket.getInputStream(), key::decrypt, json) { ev("uibc", it) }
+        } finally {
+            if (touches > 0) ev("uibc", "touch-max", "n" to touches, "x0" to maxX, "y0" to maxY,
+                "screen" to video?.let { "${it.width}x${it.height}" }, "frame" to mode?.let { "${it.outW}x${it.outH}" })
+        }
         gesture.finish()
     }
 
@@ -644,7 +660,8 @@ class IccoaSession(
         val frame = mode ?: return null
         val core = bridge ?: return null
         // touch() приводит координаты к экрану машины (width/height события), отсюда — в кадр ГУ.
-        val touch = IccoaInputEvent.touch(event, screen) ?: return null
+        // Без width/height координаты в размере нашего потока, а не экрана: поток меньше экрана, машина его растягивает (h1876).
+        val touch = IccoaInputEvent.touch(event, screen, frame.outW, frame.outH) ?: return null
         fun x(v: Int) = if (v < 0) 0 else (v.toLong() * frame.outW / screen.width).toInt()
         fun y(v: Int) = if (v < 0) 0 else (v.toLong() * frame.outH / screen.height).toInt()
         core.onCarlifeTouch(touch.action or (touch.index shl 8), x(touch.x), y(touch.y), x(touch.x2), y(touch.y2))
