@@ -79,7 +79,19 @@ Mode 2 → peripheral, 3 → host. У mips-ветки нет configfs/UDC: ро�
 accessory) поднимают скрипты rootfs `/etc/start_auto_dev.sh` и `/etc/start_accessory.sh` из `AoaService`
 (libSdCommon 0x6a10, 0x604c) — их в пакете нет, на AK так же.
 
-### aaonly4: текущий пакет (13.12)
+### aaonly5: текущий пакет (18.12)
+
+aaonly4 + одна правка в `libSdCommon.so` (`patch_ax_libsdcommon.py`, h1838, Chevrolet Monza). 1812992 Б,
+md5 `c91f0117ef7a84c1aed105c24831c088`. ГУ через 40–50 мс после первого `ACCESSORY_START` повторяет запросы AOA
+уже аксессуару, ядро шлёт второй uevent `ACCESSORY=START`. `AoaServicePrivate::ueventMsgProc` (0x5e70) в ветке
+START состояние не проверял: снова звал `/etc/start_accessory.sh` (падает, гаджет уже собран) и взводил таймер
+2,9 с; USB не переподключался, таймер срабатывал («switch aoa timeout!») и бокс разбирал аксессуар через 3,03 с,
+по кругу. Правка (0x5fe8–0x600c, на месте отладочной печати «AOA start»): START при состоянии 2 (аксессуар
+поднят) идёт сразу на выход. Состояние сбрасывают `build_normal_android` и `run`, первый START после возврата в
+normal android работает как в стоке. Стенд: `python ../bench/mips_aaonly5_test.py ax/libSdCommon.so <патченая>`.
+На машине не проверено: продолжит ли ГУ сессию после проигнорированного повтора. На AK (ARM) то же место не смотрели.
+
+### aaonly4 (13.12)
 
 aaonly1 + сторож Wi-Fi 60 с (libSdAuto 0x7e1c) + без форка фейкового AA (sdDongle 0x417e28). 1812992 Б,
 md5 `db2da6d681cb729ed467dd4bc7852854`. Импульс USB из aaonly2/3 убран: на VW Tharu (h1787) через 2,4 с после
@@ -146,7 +158,7 @@ md5 `db2da6d681cb729ed467dd4bc7852854`. Импульс USB из aaonly2/3 убр
 Сборка:
 
 ```sh
-python build_ax.py ax_202610081657.swu hs-ax-aaonly4.swu   # сверяет md5 стока, патчит, пишет tar
+python build_ax.py ax_202610081657.swu hs-ax-aaonly5.swu   # сверяет md5 стока, патчит, пишет tar
 python ../bench/mips_pump_test.py ax/libSdAuto.so <патченая libSdAuto.so>
 python ../bench/mips_usb_reenum_test.py ax/ <распакованный пакет>
 python ../bench/mips_aaonly3_test.py ax/ <распакованный пакет>
