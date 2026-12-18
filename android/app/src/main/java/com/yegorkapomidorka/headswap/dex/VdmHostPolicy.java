@@ -3,17 +3,17 @@ package com.yegorkapomidorka.headswap.dex;
 /** Чистые правила запуска shell-хоста VirtualDevice (этап B): команда и разбор аргументов, без shell-ввода извне. */
 public final class VdmHostPolicy {
     public static final int MIN_SDK = 37;
-    /** Samsung One UI на Android 16 тоже кладёт дисплей с OWN_DISPLAY_GROUP в группу 0 (h1091, SM-A536E). */
-    public static final int SAMSUNG_MIN_SDK = 36;
+    /** Android 16 у разных вендоров усыпляет дисплей рабочего стола вместе с экраном телефона (h1091 Samsung, h1541 vivo). */
+    public static final int OPT_IN_SDK = 36;
 
-    /** Можно ли включить хост вручную («Для разработчиков»): Samsung на Android 16. */
-    public static boolean optInAvailable(int sdk, String manufacturer) {
-        return sdk == SAMSUNG_MIN_SDK && "samsung".equalsIgnoreCase(manufacturer);
+    /** Можно ли включить хост вручную («Для разработчиков»): любой телефон на Android 16. */
+    public static boolean optInAvailable(int sdk) {
+        return sdk == OPT_IN_SDK;
     }
 
-    /** Нужен ли shell-хост VirtualDevice: Android 17 везде, Samsung на Android 16 только по ручному тумблеру. */
-    public static boolean supported(int sdk, String manufacturer, boolean enabled) {
-        return sdk >= MIN_SDK || (enabled && optInAvailable(sdk, manufacturer));
+    /** Нужен ли shell-хост VirtualDevice: Android 17 везде, Android 16 только по ручному тумблеру. */
+    public static boolean supported(int sdk, boolean enabled) {
+        return sdk >= MIN_SDK || (enabled && optInAvailable(sdk));
     }
     public static final String ENTRY = ManualAccessPolicy.DEX_CLASS_PACKAGE + ".VdmHostMain";
     public static final String LOG = "/data/local/tmp/headswap-vdm-host.log";

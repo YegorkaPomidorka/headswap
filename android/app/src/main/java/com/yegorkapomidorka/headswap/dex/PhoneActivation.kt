@@ -2,6 +2,9 @@ package com.yegorkapomidorka.headswap.dex
 
 import android.content.Context
 import android.content.Intent
+import com.yegorkapomidorka.headswap.AppLog
+import com.yegorkapomidorka.headswap.aa.AaPrefs
+import com.yegorkapomidorka.headswap.aa.BridgeMode
 
 /** What the settings screen sees and asks of the on-phone activation (the work itself is [PhoneActivationService]). */
 object PhoneActivation {
@@ -23,6 +26,25 @@ object PhoneActivation {
             .putExtra(PhoneActivationService.EXTRA_PAIR_PORT, pairPort)
             .putExtra(PhoneActivationService.EXTRA_CODE, code)
             .putExtra(PhoneActivationService.EXTRA_CONNECT_PORT, connectPort))
+    }
+
+    /**
+     * Из MainActivity.onResume (на переднем плане: из фона startForegroundService запрещён). Активация слетела,
+     * а пара сохранена - тихо активироваться заново, без кода и уведомления с полем ответа (issue #285).
+     */
+    fun maybeAutoReactivate(context: Context) {
+        val state = PhoneActivationState(context)
+        val ready = DelegatedDesktopAccess.isReady(context)
+        val now = System.currentTimeMillis()
+        // пауза нужна только против петли неудач: удачная активация её снимает, иначе второй слёт за 5 мин молчит
+        if (ready && state.autoTriedMs != 0L) state.autoTriedMs = 0
+        val go = PhoneActivationPolicy.shouldAutoReactivate(DexPrefs(context).autoReactivate,
+            AaPrefs(context).bridgeMode == BridgeMode.DESKTOP, ready, state.paired && PhoneAdb.hasIdentity(context),
+            busy, state.progress(ready, now) == PhoneActivationPolicy.Progress.PENDING, state.autoTriedMs, now)
+        if (!go) return
+        state.autoTriedMs = now
+        AppLog.i("PHONE авто-переактивация: запуск")
+        context.startForegroundService(PhoneActivationService.intent(context, PhoneActivationService.ACTION_AUTO))
     }
 
     fun cancel(context: Context) {

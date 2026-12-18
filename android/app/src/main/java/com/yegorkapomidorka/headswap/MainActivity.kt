@@ -1,6 +1,7 @@
 package com.yegorkapomidorka.headswap
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,6 +21,9 @@ import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
+import com.yegorkapomidorka.headswap.dex.DexPrefs
+import com.yegorkapomidorka.headswap.dex.PhoneActivation
+import com.yegorkapomidorka.headswap.link.car.CarAutoStart
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
 import com.yegorkapomidorka.headswap.ui.Actions
@@ -139,6 +143,18 @@ class MainActivity : Activity() {
         current()?.onShow()
         handler.post(refresh)
         Updater.maybeCheck(this)
+        applyHideFromRecents()
+        PhoneActivation.maybeAutoReactivate(this)
+        CarAutoStart.onOpen(this)
+    }
+
+    /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
+    fun applyHideFromRecents() {
+        // тумблер на экране «Режим» в обоих режимах (Егор 30.11: для AA тоже актуально)
+        val hide = DexPrefs(this).hideFromRecents
+        getSystemService(ActivityManager::class.java).appTasks
+            .firstOrNull { it.taskInfo?.taskId == taskId }
+            ?.setExcludeFromRecents(hide)
     }
 
     override fun onPause() {
@@ -295,6 +311,9 @@ class MainActivity : Activity() {
                     val ask = com.yegorkapomidorka.headswap.launcher.PhoneController.PERMISSIONS.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
                     if (ask.isNotEmpty()) requestPermissions(ask.toTypedArray(), REQ_PHONE_CARD)
                 }
+                // первый голосовой поиск лаунчера: геолокация - центр поиска навигатора (VoiceSearch)
+                "voice_geo_perm" -> if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), REQ_VOICE_GEO)
                 // «Галерея» в обоях стола лаунчера: системный выбор фото на экране телефона
                 "wallpaper_pick" -> try {
                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_WALLPAPER)
@@ -313,7 +332,7 @@ class MainActivity : Activity() {
                 "mic_test" -> Actions.micTest(this)
                 "transcode_test" -> Actions.transcodeTest(this, intent.getStringExtra("opts") ?: "")
                 "screen_main" -> toHome()
-                "screen_settings" -> {                         // --es section appearance|video|sound|headunit|apps|updates
+                "screen_settings" -> {                         // --es section mode|appearance|video|sound|eq|wireless|updates
                     toHome()
                     showSettings()
                     SettingsSection.byKey(intent.getStringExtra("section"))?.let { showSettingsSection(it) }
@@ -386,7 +405,8 @@ class MainActivity : Activity() {
         private const val REQ_WALLPAPER = 43        // 42 - PhoneActivationBlock
         const val EXTRA_CMD = "cmd"
         /** Команды, которые приложение шлёт себе само (LauncherActions); остальные - только debug/smoke. */
-        private val RELEASE_CMDS = setOf("phone_card_perm", "wallpaper_pick")
+        private val RELEASE_CMDS = setOf("phone_card_perm", "wallpaper_pick", "voice_geo_perm")
+        private const val REQ_VOICE_GEO = 44
         /** Разрешения карточки «Телефон» лаунчера; тот же код, что SettingsScreen.REQ_PHONE_CARD. */
         const val REQ_PHONE_CARD = 41
         private const val STATE_SCREENS = "screens"

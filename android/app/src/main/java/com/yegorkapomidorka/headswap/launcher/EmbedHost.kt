@@ -78,7 +78,7 @@ internal class EmbedSlot(val name: String) {
     var scheduled = false
 
     /** Последний ответ taskState: 2 - сверху, 1 - в фоне, 0 - задачи нет, -1 - не удалось узнать; -2 - ещё не спрашивали. */
-    var lastState = -2
+    @Volatile var lastState = -2
     /** С запуска хоть раз видели приложение сверху: только тогда «задачи нет» значит «закрыто», а не «ещё не появилась». */
     var seenTop = false
     /** Касания не пересылаются после «задача закрыта». Снимается запуском или state 2. */
@@ -657,6 +657,14 @@ internal object EmbedHost {
             if (slot === alice) AppLog.i("ASSIST помощник -> дочерний дисплей, окно ${slot.geomW}x${slot.geomH}", false)
             if (slot === alice && pkg == com.yegorkapomidorka.headswap.dex.EmbeddedDisplayPolicy.GEMINI_PACKAGE) {
                 appContext?.let { com.yegorkapomidorka.headswap.dex.PhoneAssistant.clearPackage(it, pkg) }
+            }
+            // vivo A16: заставка приложения уходит на дисплей стола поверх лаунчера (h1635): возвращаем в окно 8 с,
+            // ловец стартует до запуска - launch блокирующий, задача успевает уйти раньше
+            if (slot === app) {
+                val handle = slot.handle
+                slot.lastState = -2 // диагностика ловца ждёт «приложение сверху» именно от этого запуска
+                appContext?.let { com.yegorkapomidorka.headswap.dex.PhoneAssistant.pullBackApp(it, display, pkg,
+                    { EmbeddedSessionRegistry.childDisplayId(uid, handle) }, { slot.lastState }) }
             }
             timed(slot, "launch") { EmbeddedSessionRegistry.launch(uid, slot.handle, pkg, cls) }
             // Яндекс-помощник по умолчанию перезапускает себя через MainActivity на экране телефона: ловим и переносим

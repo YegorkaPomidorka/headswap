@@ -33,9 +33,37 @@ internal object VdmHostRestart {
      * Пока Wi-Fi есть, [pinViaAdbd] просит adbd tcpip:5555 (как `adb tcpip`); adbd ставит service.adb.tcp.port и
      * дальше слушает этот порт и на loopback - к нему ходим без Wi-Fi. Свойство живёт до перезагрузки телефона.
      */
-    const val FIXED_TCP_PORT = 5555
-    /** Закреплённый порт только на Samsung: проверен там (h768); Pixel adbd при смене USB-режима не перезапускает. */
-    private val pinPort = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+    const val FIXED_TCP_PORT = PhoneActivationPolicy.FIXED_TCP_PORT
+    /**
+     * Закреплённый порт на Samsung (h768) и vivo (h1454, h1598: vivo перезапускает adbd на каждом включении и гашении
+     * экрана и гасит отладку по Wi-Fi, хост гибнет и без 5555 не поднимается); Pixel adbd при смене USB-режима не перезапускает.
+     */
+    private val pinPort = restartsAdbdOnUsb(Build.MANUFACTURER)
+
+    /** Производители, у которых shell-хост теряется без закреплённого порта и отладки по USB. */
+    fun restartsAdbdOnUsb(maker: String?): Boolean =
+        maker.equals("samsung", ignoreCase = true) || isVivo(maker)
+
+    /** vivo (h1598): хост умирает на каждом гашении экрана - стол пересоздаётся на перезапущенном хосте (ADR 0083). */
+    fun isVivo(maker: String?): Boolean = maker.equals("vivo", ignoreCase = true)
+    /** На остальных брендах - только по тумблеру «Восстанавливать активацию» (ADR 0073). */
+    private fun pins(ctx: Context) = pinPort || DexPrefs(ctx).autoReactivate
+    /** Лаунчер активации живёт в cgroup adbd: tcpip до его выхода (READY + 6 с) убил бы активацию. */
+    private const val PIN_AFTER_READY_MS = 15_000L
+
+    /**
+     * issue #285: после активации с телефона закрепить 5555, пока Wi-Fi есть, чтобы тихая переактивация дошла
+     * до adbd по loopback и без Wi-Fi. Только по тумблеру; adbd перезапустится, VDM-хост поднимется сам.
+     */
+    fun pinAfterActivation(context: Context) {
+        val ctx = context.applicationContext
+        if (!DexPrefs(ctx).autoReactivate) return
+        if (!PhoneActivationState(ctx).paired || !PhoneAdb.hasIdentity(ctx)) return
+        thread(name = "phone-pin", isDaemon = true) {
+            Thread.sleep(PIN_AFTER_READY_MS)
+            runCatching { pinViaAdbd(ctx) }.onFailure { log("tcpip после активации: ${it.javaClass.simpleName}") }
+        }
+    }
 
     private val busy = AtomicBoolean(false)
     @Volatile private var pendingUntil = 0L
@@ -80,11 +108,11 @@ internal object VdmHostRestart {
 
     /** null - можно перезапускать; иначе причина для лога. */
     private fun blocker(ctx: Context): String? = when {
-        !VdmDesktop.supported -> "VDM-хост выключен (Android ниже 17, на Samsung 16 — тумблер в «Для разработчиков»)"
+        !VdmDesktop.supported -> "VDM-хост выключен (Android ниже 17, на 16 — тумблер в «Для разработчиков»)"
         !DelegatedDesktopAccess.isReady(ctx) -> "активация закончилась"
         !PhoneActivationState(ctx).paired || !PhoneAdb.hasIdentity(ctx) -> "активация не с телефона (нет пары adb)"
         Settings.Global.getInt(ctx.contentResolver, "adb_wifi_enabled", 0) != 1 &&
-            !(pinPort && tcpPortProperty() == FIXED_TCP_PORT.toString()) -> "отладка по Wi-Fi выключена, порт $FIXED_TCP_PORT не закреплён"
+            !(pins(ctx) && tcpPortProperty() == FIXED_TCP_PORT.toString()) -> "отладка по Wi-Fi выключена, порт $FIXED_TCP_PORT не закреплён"
         else -> null
     }
 
@@ -117,7 +145,7 @@ internal object VdmHostRestart {
      * через Wi-Fi). Делаем только при Wi-Fi и один раз за процесс, чтобы не зациклиться, если свойство не держится.
      */
     private fun pinViaAdbd(ctx: Context) {
-        if (!pinPort) return
+        if (!pins(ctx)) return
         if (tcpPortProperty() == FIXED_TCP_PORT.toString()) return
         if (!PhoneAdb.wifiAvailable(ctx)) return
         if (!tcpipTried.compareAndSet(false, true)) return
@@ -147,7 +175,7 @@ internal object VdmHostRestart {
             try { return start(ctx, AdbEndpoint(LocalAddressPolicy.LOOPBACK, saved)) }
             catch (e: AdbAccessException) { log("порт активации $saved: ${e.reason}") }
         }
-        if (pinPort && saved != FIXED_TCP_PORT) {
+        if (pins(ctx) && saved != FIXED_TCP_PORT) {
             try { return start(ctx, AdbEndpoint(LocalAddressPolicy.LOOPBACK, FIXED_TCP_PORT)) }
             catch (e: AdbAccessException) { log("закреплённый порт $FIXED_TCP_PORT: ${e.reason} (tcp.port=${tcpPortProperty() ?: "нет"})") }
         }
@@ -182,11 +210,14 @@ internal object VdmHostRestart {
     }
 
     /** service.adb.tls.port: главный процесс без проверок hidden API; SELinux может не пустить - тогда mDNS. */
-    private fun propertyEndpoint(): AdbEndpoint? = runCatching {
+    private fun propertyEndpoint(): AdbEndpoint? =
+        tlsPort().takeIf { it in 1..65535 }?.let { AdbEndpoint(LocalAddressPolicy.LOOPBACK, it) }
+
+    /** Текущий порт беспроводной отладки или 0. */
+    fun tlsPort(): Int = runCatching {
         val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
-        val port = (get.invoke(null, "service.adb.tls.port") as? String)?.trim()?.toIntOrNull()
-        port?.takeIf { it in 1..65535 }?.let { AdbEndpoint(LocalAddressPolicy.LOOPBACK, it) }
-    }.getOrNull()
+        (get.invoke(null, "service.adb.tls.port") as? String)?.trim()?.toIntOrNull()
+    }.getOrNull() ?: 0
 
     private fun tcpPortProperty(): String? = runCatching {
         val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)

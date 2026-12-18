@@ -34,6 +34,14 @@ internal object FrameworkTaskIdentityReader {
             ?: runCatching { FrameworkTaskIdentityPolicy.requestedVisibleTypes(task.toString()) }.getOrNull()
     }
 
+    private val visibleField = runCatching { android.app.TaskInfo::class.java.getField("isVisible") }.getOrNull()
+
+    /** Видна ли задача (скрытое поле TaskInfo.isVisible); null - Android его не отдал. Для диагностики. */
+    fun isVisible(task: ActivityManager.RunningTaskInfo): Boolean? {
+        if (task.javaClass != taskClass) return null
+        return runCatching { visibleField?.getBoolean(task) }.getOrNull()
+    }
+
     /** One line for the log: why [read] returned null (class, reflection results, start of toString without app text). */
     fun diagnose(task: ActivityManager.RunningTaskInfo): String {
         if (task.javaClass != taskClass) return "класс ${task.javaClass.name}"

@@ -9,12 +9,12 @@ internal object DelegatedDesktopPolicy {
 
     fun requireOwner(processUid: Int, appUid: Int, callerUid: Int) {
         if (appUid % 100000 < 10000 || processUid != appUid || callerUid != appUid) {
-            throw SecurityException("Служба рабочего стола доступна только собственному приложению")
+            throw SecurityException("Нет доступа к службе Headswap. Перезапустите Headswap")
         }
     }
 
     fun requirePermissions(trustedDisplay: Boolean, input: Boolean) {
-        if (!trustedDisplay || !input) throw SecurityException("Доступ рабочего стола завершён; повторно запустите службу доступа")
+        if (!trustedDisplay || !input) throw SecurityException("Android остановил Headswap. Активируйте Headswap ещё раз")
     }
 
     fun requireMode(mode: Int) {
@@ -98,7 +98,7 @@ internal class DelegatedShutdownGate {
     private var failure: Throwable? = null
 
     fun requireOpen() {
-        check(!started) { "Служба рабочего стола уже завершена" }
+        check(!started) { "Служба Headswap уже завершена" }
     }
 
     @Synchronized fun close(release: () -> Unit) {

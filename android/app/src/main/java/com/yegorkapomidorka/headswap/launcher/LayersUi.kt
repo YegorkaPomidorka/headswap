@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,8 +46,11 @@ internal fun LayersCard(heightPx: Int, modifier: Modifier) {
     val padV = r(14)
     val headIcon = r(36)
     val headH = max(headIcon, (s.f2 * 1.25).roundToInt())
-    val icon = max(1, min(r(112), heightPx - 2 * padV - headH - r(18)))
-    Box(modifier.clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE)) {
+    val gapX = r(28)
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE)) {
+        // MAX слоёв и «+» в одну строку: на узком портрете иконки мельче, чем по высоте
+        val byW = (constraints.maxWidth - 2 * r(24) - LayerList.MAX * gapX) / (LayerList.MAX + 1)
+        val icon = max(1, minOf(r(112), heightPx - 2 * padV - headH - r(18), byW))
         Column(Modifier.fillMaxSize().padding(horizontal = m.dp(r(24)), vertical = m.dp(padV)),
             verticalArrangement = Arrangement.spacedBy(m.dp(r(18)))) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.dp(r(14)))) {
@@ -55,7 +59,7 @@ internal fun LayersCard(heightPx: Int, modifier: Modifier) {
             }
             // ряд фиксированной высоты: «+» и иконки одного размера, шапка не скачет при добавлении (Егор 06.11)
             Row(Modifier.height(m.dp(icon)), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(m.dp(r(28)))) {
+                horizontalArrangement = Arrangement.spacedBy(m.dp(gapX))) {
                 val removable = model.layers.size > 1
                 for (l in model.layers) LayerSlot(l, icon, removable) { model.removeLayer(l) }
                 if (model.layers.size < LayerList.MAX) LayerPlus(icon) { LauncherActions.openLayerPicker() }

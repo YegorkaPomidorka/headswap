@@ -238,4 +238,18 @@ class CarLogicTest {
     fun btHintShownOncePerWait() {
         assertFalse(btHint(shown = true))
     }
+
+    @Test
+    fun carNetRetryBacksOffOnProvenNetwork() {
+        assertEquals(5_000L, CarNetPolicy.retryMs("no-network", carNetProven = true, fails = 0))
+        assertEquals(10_000L, CarNetPolicy.retryMs("no-network", carNetProven = true, fails = 1))
+        assertEquals(20_000L, CarNetPolicy.retryMs("no-network", carNetProven = true, fails = 2))
+        assertEquals(20_000L, CarNetPolicy.retryMs("no-network", carNetProven = true, fails = 9))
+    }
+
+    @Test
+    fun carNetNoRetryOnNewNetworkOrRequestError() {
+        assertEquals(null, CarNetPolicy.retryMs("no-network", carNetProven = false, fails = 0))
+        assertEquals(null, CarNetPolicy.retryMs("error:IllegalArgumentException", carNetProven = true, fails = 0))
+    }
 }

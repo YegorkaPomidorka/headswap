@@ -51,4 +51,18 @@ class DesktopRecoveryPolicyTest {
         repeat(20) { assertNull(policy.begin(eligible = false)) }
         assertEquals(1, checkNotNull(policy.begin(eligible = true)).number)
     }
+
+    @Test fun desktopThatLivedThirtySecondsGetsFreshBudget() {
+        val policy = DesktopRecoveryPolicy()
+        policy.newConnection()
+        assertTrue(policy.consume(checkNotNull(policy.begin(eligible = true, nowMs = 1_000, renew = true))))
+        val second = checkNotNull(policy.begin(eligible = true, nowMs = 5_000, renew = true))
+        assertEquals(2, second.number)
+        assertTrue(policy.consume(second))
+        assertNull("budget spent, desktop lived only 24 s", policy.begin(eligible = true, nowMs = 29_000, renew = true))
+        assertNull("only the vivo host restart renews the budget", policy.begin(eligible = true, nowMs = 35_000))
+        val fresh = checkNotNull(policy.begin(eligible = true, nowMs = 35_000, renew = true))
+        assertEquals("30 s after the last attempt", 1, fresh.number)
+        assertEquals(1_000L, fresh.delayMs)
+    }
 }

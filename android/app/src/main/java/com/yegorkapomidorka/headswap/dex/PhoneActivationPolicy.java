@@ -75,6 +75,33 @@ public final class PhoneActivationPolicy {
     /** `id -u` of an adb shell session. Anything else (root, an app uid) is not the adb shell we rely on. */
     public static boolean isShellUid(String output) { return output != null && output.trim().equals("2000"); }
 
+    /** Порт, который adbd слушает после `tcpip:5555` (и на loopback, без Wi-Fi) до перезагрузки телефона. */
+    public static final int FIXED_TCP_PORT = 5555;
+    /** Активация перезапускает приложение: без паузы стабильно падающая попытка зациклит «открыл - рестарт». */
+    public static final long AUTO_COOLDOWN_MS = 5 * 60_000;
+
+    /** Тихая переактивация при открытии (issue #285): только по тумблеру, в режиме рабочего стола, с сохранённой парой. */
+    public static boolean shouldAutoReactivate(boolean enabled, boolean desktop, boolean ready, boolean paired,
+                                               boolean busy, boolean pending, long lastAutoMs, long nowMs) {
+        if (!enabled || !desktop || ready || !paired || busy || pending) return false;
+        // часы ушли назад - не ждём лишние минуты
+        return lastAutoMs <= 0 || nowMs < lastAutoMs || nowMs - lastAutoMs >= AUTO_COOLDOWN_MS;
+    }
+
+    /** Порты на loopback по очереди: порт прошлой активации, закреплённый 5555, текущий порт беспроводной отладки. */
+    public static int[] autoPorts(int saved, int tlsProperty) {
+        int[] all = { saved, FIXED_TCP_PORT, tlsProperty };
+        int[] out = new int[all.length];
+        int n = 0;
+        outer:
+        for (int port : all) {
+            if (!isValidPort(port)) continue;
+            for (int i = 0; i < n; i++) if (out[i] == port) continue outer;
+            out[n++] = port;
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
     /** `pm path` lists the base APK and the splits; the installed copy must be the one this process runs from. */
     public static boolean packageListed(String pmOutput, String apkPath) {
         if (pmOutput == null || apkPath == null) return false;

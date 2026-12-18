@@ -188,8 +188,6 @@ internal object LauncherModel {
         if (!licenseOpen) aboutLicense = null
         return true
     }
-    /** Плотность дисплея ГУ: дочерние окна живут с ней же. */
-    var densityDpi = 160
     /** Страница «Все приложения» запоминается между заходами. */
     var allAppsPage = 0
 

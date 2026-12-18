@@ -58,6 +58,10 @@ class PhoneActivationService : Service() {
                 val connectPort = intent.getIntExtra(EXTRA_CONNECT_PORT, 0)
                 worker = Thread({ run(pairPort, code, connectPort) }, "headswap-phone-activation").also { it.start() }
             }
+            ACTION_AUTO -> if (worker?.isAlive != true) {
+                cancelled = false
+                worker = Thread({ auto() }, "headswap-phone-auto").also { it.start() }
+            }
             ACTION_COLLECT -> if (worker?.isAlive != true) {
                 cancelled = false
                 worker = Thread({ collect() }, "headswap-phone-collect").also { it.start() }
@@ -115,6 +119,41 @@ class PhoneActivationService : Service() {
             AppLog.e("PHONE activation failed trace=${AdbDiagnostics.safeTrace(e)}")
             fail(AdbReason.INTERNAL)
         } finally {
+            finishWork()
+        }
+    }
+
+    /**
+     * Тихая переактивация (issue #285): только сохранённая пара, никогда не pair() - иначе на каждое открытие
+     * всплывёт поле для кода. Без Wi-Fi живёт только loopback, поэтому сначала порты на loopback, mDNS - последним.
+     */
+    private fun auto() {
+        val state = PhoneActivationState(this)
+        try {
+            if (!state.paired || !PhoneAdb.hasIdentity(this)) return
+            for (port in PhoneActivationPolicy.autoPorts(state.connectPort, VdmHostRestart.tlsPort())) {
+                try {
+                    connectAndActivate(port, state)
+                    return
+                } catch (e: AdbAccessException) {
+                    // NOT_PAIRED на 5555 или старом порту - не повод забывать пару: её сбросит ручной путь
+                    if (e.reason !in UNREACHABLE && e.reason != AdbReason.NOT_PAIRED) throw e
+                    AppLog.i("PHONE авто: порт $port ${e.reason}")
+                }
+            }
+            if (!PhoneAdb.wifiAvailable(this)) throw AdbAccessException(AdbStage.VALIDATE, AdbReason.NO_WIFI)
+            startDiscovery()
+            connectAndActivate(0, state)
+        } catch (e: Cancelled) {
+            AppLog.i("PHONE авто-переактивация отменена")
+        } catch (e: AdbAccessException) {
+            AppLog.i("PHONE авто-переактивация не удалась: ${e.reason}")
+        } catch (e: InterruptedException) {
+        } catch (e: Exception) {
+            AppLog.e("PHONE авто-переактивация trace=${AdbDiagnostics.safeTrace(e)}")
+        } finally {
+            // тихо: ошибку покажет сам блок активации («не активирован»), уведомлений не шлём
+            if (PhoneActivation.status.step == PhoneActivation.Step.FAILED) PhoneActivation.status = PhoneActivation.Status(PhoneActivation.Step.IDLE)
             finishWork()
         }
     }
@@ -335,6 +374,7 @@ class PhoneActivationService : Service() {
 
     companion object {
         const val ACTION_START = "com.yegorkapomidorka.headswap.PHONE_ACTIVATION_START"
+        const val ACTION_AUTO = "com.yegorkapomidorka.headswap.PHONE_ACTIVATION_AUTO"
         const val ACTION_COLLECT = "com.yegorkapomidorka.headswap.PHONE_ACTIVATION_COLLECT"
         const val ACTION_CODE = "com.yegorkapomidorka.headswap.PHONE_ACTIVATION_CODE"
         const val ACTION_CANCEL = "com.yegorkapomidorka.headswap.PHONE_ACTIVATION_CANCEL"
@@ -352,7 +392,9 @@ class PhoneActivationService : Service() {
         private const val CONNECT_WAIT_MS = 15_000L
         private const val COLLECT_WAIT_MS = 10_000L
         private const val SURVIVE_MS = 25_000L
-        private val ASK_AGAIN = setOf(AdbReason.INVALID_CODE, AdbReason.PAIR_REJECTED, AdbReason.NO_PAIRING_PORT)
+        /** Порт не слушает или недоступен: до отправки, следующий порт пробовать безопасно. */
+        private val UNREACHABLE = setOf(AdbReason.REFUSED, AdbReason.TIMEOUT, AdbReason.NETWORK_UNREACHABLE)
+        private val ASK_AGAIN =setOf(AdbReason.INVALID_CODE, AdbReason.PAIR_REJECTED, AdbReason.NO_PAIRING_PORT)
 
         /**
          * From the restarted process once access is ready: the progress notification of the killed process stays

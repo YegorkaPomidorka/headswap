@@ -130,6 +130,7 @@ object LogDiag {
     private val TS_RE = Regex("""^(\d\d):(\d\d):(\d\d)\.(\d{3}) (.*)$""")
     private val STAMP_RE = Regex("""(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)""")
     private val RESUME_RE = Regex("""^== РЕЗЮМЕ СЕССИИ \((\d+) с, причина: (.*)\)\s*$""")
+    private val IC_END_RE = Regex("""^IC link end why=(.*) aliveS=(\d+) frames=(\d+)""")
     private val SENT_RE = Regex("""^видео: отправлено кадров=(\d+).*\(\+(\d+) за (\d+)с\)""")
     private val HU_INFO_RE = Regex("""manufacturer="([^"]*)".*?model="([^"]*)"""")
     private val AA_SUMMARY_RE = Regex("""AA итог: кадров rx=(\d+) tx=(\d+); видео config=(\d+) data=(\d+)""")
@@ -196,6 +197,7 @@ object LogDiag {
         var channel: String? = null
         var pauseEio = 0
         private var cur: Session? = null
+        private var ic: Session? = null // сессия ICCOA: от «IC link begin» до «IC link end»
         private var resumeTarget: Session? = null
         private var lastAttach: Long? = null
         private var aa: AaSess? = null
@@ -272,6 +274,18 @@ object LogDiag {
         /** true, если началось РЕЗЮМЕ (следующие строки с отступом - его поля). */
         private fun line(t: Long, body: String): Boolean {
             if (body.startsWith("AA ")) { aaLine(t, body); return false }
+            if (body.startsWith("IC link begin")) { ic = newSession(t); return false }
+            if (body.startsWith("IC link end")) {
+                ic?.let { s ->
+                    IC_END_RE.find(body)?.let { m ->
+                        s.reason = m.groupValues[1]
+                        s.dur = m.groupValues[2].toInt()
+                        s.frames = m.groupValues[3].toInt()
+                    }
+                }
+                ic = null
+                return false
+            }
             if (body.startsWith("== ")) {
                 RESUME_RE.matchEntire(body)?.let { mr ->
                     val s = cur ?: newSession(null)

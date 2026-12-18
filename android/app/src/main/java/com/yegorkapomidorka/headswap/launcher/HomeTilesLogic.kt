@@ -33,7 +33,7 @@ sealed interface Layer {
  * «+» открывает выбор: сначала убранные встроенные виды, потом установленные приложения (ADR 0030).
  */
 object LayerList {
-    const val MAX = 4
+    const val MAX = 5
     /** Встроенные виды, которые бывают слоями (APP - это любое приложение, отдельным видом не бывает). */
     val BUILTIN = listOf(CardView.NAVIGATOR, CardView.MUSIC, CardView.CLOCK)
     /** Как было до настройки: навигатор, YouTube, музыка, часы. */

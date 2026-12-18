@@ -84,7 +84,9 @@ class HomeTilesLogicTest {
         val list = listOf(nav(), Layer.App(tg))
         assertEquals(list, LayerList.decode(LayerList.encode(list)))
         assertEquals(listOf(nav()), LayerList.remove(listOf(nav()), nav()))
-        assertEquals(LayerList.DEFAULT, LayerList.add(LayerList.DEFAULT, Layer.App(tg)))
+        val five = LayerList.add(LayerList.DEFAULT, Layer.App(tg))
+        assertEquals(LayerList.DEFAULT + Layer.App(tg), five)
+        assertEquals(five, LayerList.add(five, Layer.App("org.telegram.plus")))
         assertEquals(emptyList<CardView>(), LayerList.freeBuiltins(LayerList.DEFAULT))
         assertEquals(listOf(CardView.MUSIC, CardView.CLOCK), LayerList.freeBuiltins(list))
     }

@@ -17,7 +17,6 @@
     <string name="l_starting">جارٍ تشغيل %1$s…</string>
     <string name="l_prev_page">الصفحة السابقة</string>
     <string name="l_next_page">الصفحة التالية</string>
-    <string name="l_apps_empty_hint">اضغط + لإضافة تطبيق</string>
 
     <string name="l_nav_choose">اختر تطبيق ملاحة</string>
     <string name="l_nav_not_installed">لا يوجد تطبيق ملاحة مثبّت</string>
@@ -34,8 +33,6 @@
     <string name="l_nav_hints_off_aa">كما على الهاتف · Android Auto غير مشغّل</string>
     <string name="l_nav_location_hint">امنح تطبيق الملاحة إذن الموقع «السماح طوال الوقت»، وإلا فلن يعمل GPS. اضغط لفتح الإعدادات</string>
     <string name="l_nav_aa_server_hint">افتح إعدادات Android Auto على الهاتف\n⋮ ← «بدء تشغيل خادم الوحدة الرئيسية»</string>
-    <string name="l_view_navigator">الملاحة</string>
-    <string name="l_view_clock">الساعة</string>
 
     <string name="l_music_idle">لا يوجد تشغيل حاليًا</string>
     <string name="l_music_no_access">لا يوجد وصول إلى المشغّلات. افتح الإعدادات ← الوضع واضغط «تفعيل» مرة أخرى.</string>
@@ -46,15 +43,10 @@
     <string name="l_next">التالي</string>
     <string name="l_play">تشغيل</string>
     <string name="l_pause">إيقاف مؤقت</string>
-    <string name="l_like">إعجاب</string>
-    <string name="l_player_phone">مشغّل الهاتف</string>
     <string name="l_player_yandex">Yandex Music</string>
     <string name="l_player_ytm">YouTube Music</string>
 
     <string name="l_phone">الهاتف</string>
-    <string name="l_phone_missed">فائتة · %1$d</string>
-    <string name="l_phone_incoming">مكالمة واردة</string>
-    <string name="l_phone_talk">اتصال بـ %1$s</string>
     <string name="l_phone_calling">جارٍ الاتصال…</string>
     <string name="l_phone_none">لا توجد مكالمات</string>
     <string name="l_call_hidden">مكالمة</string>
@@ -85,23 +77,12 @@
     <string name="l_contacts_empty">لا توجد جهات اتصال</string>
     <string name="l_calls_no_permission">اسمح بالوصول إلى المكالمات وجهات الاتصال على الهاتف</string>
 
-    <string name="l_set_theme">المظهر</string>
-    <string name="l_theme_gold">ذهبي</string>
-    <string name="l_theme_gold_deep">ذهبي داكن</string>
-    <string name="l_theme_gold_light">ذهبي فاتح</string>
-    <string name="l_theme_dark">داكن</string>
-    <string name="l_set_navigator">الملاحة</string>
-    <string name="l_set_default">الافتراضي</string>
-    <string name="l_set_hand">جهة المقود</string>
-    <string name="l_left">يسار</string>
-    <string name="l_right">يمين</string>
-    <string name="l_set_apps">قائمة التطبيقات</string>
-    <string name="l_set_apps_empty">القائمة فارغة</string>
 
     <!-- Settings (phone UI): Mode / Desktop -->
-    <string name="l_perm_button">السماح بالوصول إلى الهاتف والمكالمات</string>
-    <string name="l_perm_summary">المكالمات وجهات الاتصال والرد من شاشة السيارة</string>
     <string name="l_perm_granted">تم منح كل الأذونات</string>
+    <string name="l_perm_title">المكالمات وجهات الاتصال</string>
+    <string name="l_perm_sub">الرد على المكالمات من شاشة السيارة</string>
+    <string name="l_perm_allow">سماح</string>
     <string name="l_home">الرئيسية</string>
     <string name="l_recents">الأخيرة</string>
     <string name="l_recents_empty">لم يتم فتح أي تطبيق بعد</string>
@@ -137,7 +118,6 @@
     <string name="l_s_date_dmy">DD.MM</string>
     <string name="l_s_date_mdy">MM.DD</string>
     <string name="l_s_map_scale">مقياس الخريطة</string>
-    <string name="l_s_map_scale_sub">لـ %1$s فقط · يُطبَّق فورًا</string>
     <string name="l_s_scale_smaller">أصغر</string>
     <string name="l_s_scale_larger">أكبر</string>
     <string name="l_s_scale_largest">الأكبر</string>
@@ -151,14 +131,12 @@
     <string name="l_s_layout">التخطيط</string>
     <string name="l_s_layers">الطبقات</string>
     <string name="l_s_clock">الساعة</string>
-    <string name="l_s_layer_add">إضافة إلى الطبقات: %1$s</string>
     <string name="l_s_layer_remove">إزالة من الطبقات: %1$s</string>
     <string name="l_swap_tiles">تبديل البطاقات</string>
     <string name="l_expand">ملء الشاشة</string>
     <string name="l_app_not_installed">التطبيق غير مثبّت</string>
     <string name="l_s_hu">شاشة السيارة</string>
     <string name="l_s_link">الاتصال</string>
-    <string name="l_s_video">الفيديو</string>
     <string name="l_s_version">الإصدار</string>
     <string name="l_s_hu_channel">القناة %1$s</string>
     <string name="l_s_fps">%1$s · %2$s FPS</string>
@@ -193,6 +171,14 @@
     <string name="l_alice_route">المسار في تطبيق الملاحة</string>
     <string name="l_alice_route_hint">اختر مسارًا واضغط «انطلق»</string>
     <string name="l_alice_close">إغلاق Alice</string>
+    <string name="l_vs_listening">أستمع…</string>
+    <string name="l_vs_searching">جارٍ البحث</string>
+    <string name="l_vs_no_speech">لم أسمع جيدًا</string>
+    <string name="l_vs_no_speech_hint">اضغط على الميكروفون وكرّر</string>
+    <string name="l_vs_unavailable">البحث الصوتي غير متاح</string>
+    <string name="l_vs_unavailable_hint">لا يوجد تعرّف على الكلام في الهاتف</string>
+    <string name="l_vs_no_mic_hint">اسمح لـ Headswap باستخدام الميكروفون</string>
+    <string name="l_vs_close">إغلاق البحث الصوتي</string>
     <string name="l_gemini_close">إغلاق Gemini</string>
     <string name="l_favorites">المفضّلة</string>
     <string name="l_favorites_empty">لا توجد جهات اتصال مفضّلة. ضع عليها نجمة في دفتر الهاتف</string>
@@ -204,7 +190,6 @@
     <string name="l_s_colors_accent">لون التمييز</string>
     <string name="l_s_colors_bg_hue">درجة لون الخلفية</string>
     <string name="l_s_colors_bg_sat">تشبّع الخلفية</string>
-    <string name="l_s_colors_hint">ما دامت هذه الشاشة مفتوحة، يعرض سطح المكتب الألوان التي تعدّلها. تظهر ألوان الليل في السمة الداكنة، وألوان النهار في الفاتحة.</string>
     <string name="l_s_colors_presets">إعدادات مسبقة</string>
     <string name="l_s_preset_default">افتراضي</string>
     <string name="l_s_preset_tree">شجرة الميلاد</string>

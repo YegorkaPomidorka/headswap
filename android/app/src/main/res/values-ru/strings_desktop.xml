@@ -3,43 +3,42 @@
     <!-- BridgeService, режим Headswap Desktop -->
     <string name="desk_not_activated">Headswap Desktop не активирован: откройте Настройки > Режим и нажмите «Активировать»</string>
     <string name="desk_cert_na">не требуется (рабочий стол)</string>
-    <string name="desk_connecting">Подключаю рабочий стол…</string>
-    <string name="desk_waiting_frame">Рабочий стол: жду кадр…</string>
-    <string name="desk_disconnected">Рабочий стол отключился. Остановите и подключите заново.</string>
+    <string name="desk_connecting">Подключаю Headswap…</string>
+    <string name="desk_waiting_frame">Жду видеопоток…</string>
+    <string name="desk_disconnected">Headswap отключился. Остановите и подключите заново.</string>
     <string name="desk_recovering">Восстанавливаю рабочий стол (%1$d/2)…</string>
     <string name="desk_recovery_stopped">Восстановление остановлено. Проверьте USB, доступ к рабочему столу и разблокировку телефона</string>
     <string name="desk_recovery_screen_busy">Предыдущий экран ещё не освобождён; автоматический запуск отменён</string>
     <!-- заглушка моста на ГУ (DelegatedDexConnector, AaBridgeCore в режиме AA) -->
-    <string name="desk_ph_starting">Запускаю рабочий стол…</string>
-    <string name="desk_ph_ready">Рабочий стол %1$d×%2$d готов, ожидаю видео…</string>
-    <string name="desk_ph_wait_usb">Ожидаю повторного подключения USB CarLife…</string>
-    <string name="desk_ph_stopped">Рабочий стол остановлен</string>
+    <string name="desk_ph_starting">Запускаю Headswap…</string>
+    <string name="desk_ph_ready">Экран %1$d×%2$d готов, жду видеопоток…</string>
+    <string name="desk_ph_wait_usb">Ожидаю повторного подключения…</string>
+    <string name="desk_ph_stopped">Headswap остановлен</string>
+    <string name="desk_ph_recovering">Восстанавливаю рабочий стол…</string>
     <string name="aa_ph_connecting">Подключаю Android Auto…</string>
     <string name="aa_ph_start_server">Запустите сервер ГУ в Android Auto</string>
     <string name="aa_ph_wait_frame">Android Auto: жду кадр…</string>
     <string name="aa_ph_lost">Android Auto отключился, переподключаю…</string>
     <!-- ошибки рабочего стола: на заглушке ГУ и в статусе на телефоне (DelegatedDexConnector) -->
-    <string name="desk_err_open_service">Не удалось открыть службу рабочего стола: %1$s</string>
-    <string name="desk_err_service_null">Служба рабочего стола недоступна. Активируйте доступ с компьютера</string>
-    <string name="desk_err_prepare">Не удалось подготовить рабочий стол</string>
-    <string name="desk_err_bind">Android не запустил службу рабочего стола</string>
-    <string name="desk_err_access">Доступ с компьютера недоступен</string>
-    <string name="desk_err_access_ended">Доступ завершён. Подключите телефон к компьютеру для повторной активации</string>
-    <string name="desk_err_no_first_frame">Рабочий стол не передал первый кадр за 30 секунд</string>
-    <string name="desk_err_generic">Ошибка рабочего стола</string>
-    <string name="desk_err_service_timeout">Служба рабочего стола не ответила за 12 секунд</string>
+    <string name="desk_err_open_service">Не удалось открыть Headswap: %1$s</string>
+    <string name="desk_err_service_null">Headswap недоступен. Активируйте приложение.</string>
+    <string name="desk_err_prepare">Не удалось подготовить Headswap</string>
+    <string name="desk_err_bind">Android не запустил Headswap</string>
+    <string name="desk_err_access">Активируйте Headswap ещё раз</string>
+    <string name="desk_err_access_ended">Активируйте Headswap ещё раз</string>
+    <string name="desk_err_no_first_frame">Не пришёл первый кадр за 30 секунд</string>
+    <string name="desk_err_generic">Ошибка Headswap</string>
+    <string name="desk_err_service_timeout">Headswap не ответил за 12 секунд</string>
     <string name="desk_err_stopped">Подключение остановлено</string>
-    <string name="desk_err_service_unavailable">Служба рабочего стола недоступна</string>
-    <string name="desk_err_need_android_desktop">Для доступа с компьютера нужен режим Android Desktop</string>
-    <string name="desk_err_version">Версия службы рабочего стола не совпадает с приложением</string>
+    <string name="desk_err_service_unavailable">Headswap недоступен</string>
     <string name="desk_err_display">Не удалось создать отдельный экран</string>
     <string name="desk_err_session_ended">Сеанс завершён</string>
     <string name="desk_err_screen">Ошибка создания экрана</string>
-    <string name="desk_err_close_unconfirmed">Служба не подтвердила закрытие экрана. Завершите HeadSwap перед повторным подключением</string>
-    <string name="desk_err_input">Не удалось передать управление рабочему столу: %1$s</string>
+    <string name="desk_err_close_unconfirmed">Закройте Headswap перед повторным подключением</string>
+    <string name="desk_err_input">Не удалось передать управление: %1$s</string>
     <string name="desk_err_input_queue">Очередь управления переполнена. Подключитесь снова</string>
-    <string name="desk_err_service_died">Служба рабочего стола завершилась; доступ с компьютера сохранён</string>
-    <string name="desk_err_activate">Активируйте доступ с компьютера</string>
+    <string name="desk_err_service_died">Android остановил Headswap. Активируйте Headswap ещё раз</string>
+    <string name="desk_err_activate">Активируйте Headswap ещё раз</string>
 
     <!-- Активация с самого телефона (беспроводная отладка), Настройки - Режим -->
     <string name="pa_title">Активируйте Headswap</string>
@@ -50,6 +49,11 @@
     <string name="pa_hint">Активацию нужно повторять после перезагрузки телефона.</string>
     <string name="pa_button">Активировать</string>
     <string name="pa_button_again">Активировать снова</string>
+    <string name="pa_again">Активировать заново</string>
+    <string name="pa_card_title">Активация</string>
+    <string name="pa_card_port_main">Порт сопряжения (5 цифр после : в основном окне)</string>
+    <string name="pa_card_code">Код подключения (6 цифр)</string>
+    <string name="pa_card_port_popup">Порт подключения (5 цифр после : во всплывающем окне)</string>
     <string name="pa_cancel">Отмена</string>
     <string name="pa_manual_toggle">Ввести порт и код вручную</string>
     <string name="pa_manual_hint">Порт и код из окна сопряжения. После сопряжения хватит порта отладки.</string>

@@ -55,14 +55,8 @@ public final class ManualAccessPolicyTest {
         rejected(() -> options("--vdm", "--vdm"));
         rejected(() -> ManualAccessPolicy.Options.parse(new String[]{"--help", "--vdm"}));
         assertFalse(ManualAccessPolicy.Options.parse(new String[]{"--help"}).vdm);
-        String shell = ManualAccessPolicy.shellCommand(APK, options("--audio", "--vdm"));
-        assertTrue(shell.endsWith(" --audio --vdm"));
-        assertTrue(ManualAccessPolicy.adbCommand(APK, options("--vdm")).endsWith(" --token " + TOKEN + " --vdm"));
-        assertFalse(ManualAccessPolicy.shellCommand(APK, options()).contains("--vdm"));
         // am instrument его не получает: иначе ownsLauncher не узнал бы собственный процесс запуска
         assertEquals(ManualAccessPolicy.arguments(options()), ManualAccessPolicy.arguments(options("--vdm")));
-        String[] args = shell.substring(shell.indexOf("--package")).split(" ");
-        assertTrue(ManualAccessPolicy.Options.parse(args).vdm);
     }
 
     @Test public void packageIsValidatedBeforeItReachesAShellString() {
@@ -105,10 +99,10 @@ public final class ManualAccessPolicyTest {
 
     @Test public void openAppTargetsTheInstalledPackageLauncher() {
         List<String> args = ManualAccessPolicy.openAppArguments(APP + ".smoke");
-        assertEquals("-p", args.get(args.size() - 2));
-        assertEquals(APP + ".smoke", args.get(args.size() - 1));
+        assertEquals("-n", args.get(args.size() - 2));
+        assertEquals(APP + ".smoke/" + APP + ".MainActivity", args.get(args.size() - 1));
         assertTrue(args.contains("android.intent.category.LAUNCHER"));
-        assertFalse(args.contains("-n")); // No hardcoded activity class.
+        assertFalse(args.contains("-p")); // implicit launch from shell is not resolved (-91)
     }
 
     @Test public void generatedTokensAreRandom128BitHex() {
@@ -132,35 +126,12 @@ public final class ManualAccessPolicyTest {
         assertFalse(ManualAccessPolicy.tokensMatch(TOKEN, TOKEN + "0"));
     }
 
-    @Test public void computerCommandCarriesPackageApkAndTokenWithoutShellMetacharacters() {
-        String shell = ManualAccessPolicy.shellCommand(APK, options("--audio"));
-        assertEquals("CLASSPATH=" + APK + " app_process / com.yegorkapomidorka.headswap.dex.ManualAccessLauncher"
-            + " --package " + APP + " --token " + TOKEN + " --audio", shell);
-        assertEquals("adb -d shell " + shell, ManualAccessPolicy.adbCommand(APK, options("--audio")));
-        assertFalse(ManualAccessPolicy.adbCommand(APK, options()).endsWith("--audio"));
-        for (char c : "$|&;<>`\"' ()\\*?!{}".toCharArray()) {
-            assertFalse("metacharacter " + c, shell.substring(0, shell.indexOf(" app_process")).indexOf(c) >= 0);
-        }
-        // The command must round-trip through the launcher's own parser.
-        String[] args = shell.substring(shell.indexOf("--package")).split(" ");
-        assertEquals(TOKEN, ManualAccessPolicy.Options.parse(args).token);
-        assertEquals(APP, ManualAccessPolicy.Options.parse(args).packageName);
-        assertTrue(ManualAccessPolicy.Options.parse(args).audio);
-    }
-
-    @Test public void smokeApplicationIdIsUsedAsIs() {
-        ManualAccessPolicy.Options smoke = new ManualAccessPolicy.Options(false, false, APP + ".smoke", TOKEN);
-        String shell = ManualAccessPolicy.shellCommand(APK, smoke);
-        assertTrue(shell.contains("--package " + APP + ".smoke "));
-        assertTrue(shell.contains("ManualAccessLauncher")); // Class name stays in the namespace.
-        assertFalse(shell.contains("com.yegorkapomidorka.headswap.smoke.dex"));
-    }
-
     @Test public void unsafeApkPathsAreRefused() {
+        ManualAccessPolicy.requireApkPath(APK);
         for (String bad : Arrays.asList(null, "", "base.apk", "/data/app/x y/base.apk", "/data/app/$(id)/base.apk",
                 "/data/app/a;b/base.apk", "/data/app/a|b/base.apk", "/data/app/a'b/base.apk", "/data/app/base.dex",
                 "/data/app/\"/base.apk", "/data/app/a&b/base.apk")) {
-            rejected(() -> ManualAccessPolicy.shellCommand(bad, options()));
+            rejected(() -> ManualAccessPolicy.requireApkPath(bad));
         }
     }
 

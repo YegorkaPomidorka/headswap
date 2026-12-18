@@ -36,6 +36,7 @@ class IccoaSessionTest {
 
     internal class MemoryTrust : IccoaTrust {
         override val clientId = "a1b2c3"
+        override val mac = "02:00:00:00:00:01"
         private val pair = IccoaAuth.newKeyPair()
         val cars = HashMap<String, ByteArray>()
         override fun identity(): KeyPair = pair
@@ -185,11 +186,11 @@ class IccoaSessionTest {
     private class Phone(val cfg: IccoaConfig, val session: IccoaSession, val screen: AtomicReference<IccoaVideoConfig>,
                         val closed: CopyOnWriteArrayList<String>)
 
-    private fun phone(car: Car, trust: IccoaTrust, pin: String?): Phone {
+    private fun phone(car: Car, trust: IccoaTrust, pin: String?, air: Boolean = false): Phone {
         val ports = (1..5).map { ServerSocket(0, 1, loop).use { s -> s.localPort } }
         val cfg = IccoaConfig("127.0.0.1", pin, "127.0.0.1", "test-model", bindHost = "127.0.0.1",
             authPort = car.auth.localPort, controlPort = ports[0], audioPort = ports[1], sensorPort = ports[2],
-            rtspPort = ports[3], uibcPort = ports[4])
+            rtspPort = ports[3], uibcPort = ports[4], air = air)
         val screen = AtomicReference<IccoaVideoConfig>()
         val closed = CopyOnWriteArrayList<String>()
         val platform = IccoaPlatform(log = { logs += it }, stub = { _, _, _, _, _, _, _ -> null }, aac = { _, _ -> null })
@@ -242,12 +243,12 @@ class IccoaSessionTest {
         await("IDR с SPS/PPS в TS") { car.received(sps + pps + idr) }
         await("P-кадр в TS") { car.received(p1) }
 
-        // Тач в пикселях экрана из события (960×540) масштабируется в кадр ГУ 1920×1080.
+        // Тач в пикселях потока: width/height события (960×540) не масштабируют (h1876).
         car.input(phone.cfg.uibcPort,
             """{"type":1,"action":0,"count":1,"x0":480,"y0":270,"trackID0":0,"width":960,"height":540}""",
             """{"type":1,"action":1,"count":1,"x0":480,"y0":270,"trackID0":0,"width":960,"height":540}""",
             """{"type":2,"action":0,"keycode":4}""", """{"type":2,"action":1,"keycode":4}""")
-        await("тач") { peer.touches.firstOrNull() == Triple(0, 960, 540) }
+        await("тач") { peer.touches.firstOrNull() == Triple(0, 480, 270) }
         await("кнопка UIBC") { 4 in peer.keys }
         // m12 приходит парой: в ядро идёт только нажатие.
         car.send(IccoaControl.KEY_EVENT, PbWriter().int32(1, 0).int32(2, 87).toByteArray())
@@ -290,6 +291,27 @@ class IccoaSessionTest {
         val phone = phone(car, MemoryTrust(), null)
         await("отказ без PIN") { phone.closed.isNotEmpty() }
         assertEquals(listOf("нужен PIN с экрана машины"), phone.closed.toList())
+    }
+
+    // По воздуху машина уже получила PIN в CLIENT_INFO и ждёт по TCP обычный вход, даже если ключ её известен.
+    @Test fun airWithPinSignsInByPinEvenForKnownCar() {
+        val car = Car("123456").also { toClose += it }
+        val trust = MemoryTrust().also { it.saveCarKey("127.0.0.1", car.identityBytes) }
+        phone(car, trust, "123456", air = true)
+        assertTrue(car.signIn())
+        assertFalse(car.quick)
+    }
+
+    @Test fun airQuickRejectedAsksForPinWithoutRetry() {
+        val car = Car("123456").also { toClose += it }
+        val trust = MemoryTrust().also { it.saveCarKey("127.0.0.1", car.identityBytes) }
+        val phone = phone(car, trust, null, air = true)
+        assertFalse(car.signIn())       // машина телефон не помнит
+        assertTrue(car.quick)
+        await("отказ быстрого входа") { phone.closed.isNotEmpty() }
+        assertEquals(listOf("машина не узнала телефон, введите PIN"), phone.closed.toList())
+        assertTrue(logs.any { it.startsWith("IC auth normal-required") })
+        assertTrue(logs.none { "quick-rejected" in it })
     }
 
     @Test fun headFindsKeyFrameAndItsParameterSets() {

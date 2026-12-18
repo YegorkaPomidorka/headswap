@@ -45,8 +45,6 @@
     <string name="set_direct_desc">Android Auto 的视频原样传给车机。宽屏画面由车机自行裁切。</string>
     <string name="set_direct_plus">+ 延迟更低，发热和耗电更少</string>
     <string name="set_direct_minus">− 无法调整帧率</string>
-    <string name="set_direct_desktop_desc">在“自带桌面”模式下，手机只捕获并编码一次桌面；这不是 Android Auto 转码。</string>
-    <string name="set_desktop_single_encode_title">单次屏幕编码</string>
     <string name="set_desktop_fps_title">桌面帧率</string>
     <string name="set_desktop_fps_note">下次连接时生效。“自动”会选择 30 fps，除非车机要求更低。</string>
 
@@ -61,6 +59,7 @@
     <string name="set_custom_res_active">自定义分辨率 %1$s 已生效（%2$s）</string>
 
     <string name="set_music_rate">音乐采样率</string>
+    <string name="set_nav_prompts">导航提示</string>
     <string name="set_music_rate_note">采样率越低，USB 链路和性能较弱的车机负担越小，但音质也越低。自动：48 kHz，现代 CN7 车机使用 32 kHz。下次连接时生效。</string>
     <string name="set_fps">帧率</string>
     <string name="set_fps_note">下次连接时生效。直通模式下无法更改帧率。</string>
@@ -77,12 +76,10 @@
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">车机证书</string>
-    <string name="set_cert_hint">如果 Android Auto 无法连接，请更换证书</string>
 
     <string name="set_car_make">汽车品牌</string>
-    <string name="set_car_make_default">不选品牌（可通过 Fermata 播放视频和 YouTube）</string>
-    <string name="set_car_make_default_short">不选品牌</string>
-    <string name="set_car_make_note">汽车品牌标志会显示在 Android Auto 的退出按钮上。选择品牌后，Android Auto 会隐藏第三方视频应用（Fermata Auto）。下次连接时生效。</string>
+    <string name="set_car_make_default">不选品牌</string>
+    <string name="set_car_make_sub">AA 退出按钮上的徽标。选择品牌后，AA 会隐藏非官方应用！</string>
 
     <string name="set_mic">麦克风</string>
     <string name="mic_car_title">车机</string>
@@ -102,31 +99,27 @@
     <string name="set_support_url">https://yegorkapomidorka.com/headswap/en/#donate</string>
     <string name="set_sec_appearance">外观</string>
     <string name="set_sec_sound">声音和麦克风</string>
-    <string name="set_sec_headunit">车机</string>
-    <string name="set_sec_apps">车机应用</string>
-    <string name="set_sum_apps">已找到：%1$d</string>
-    <string name="apps_warn_banner">视频仅限停车时使用。行车时请注意路况，风险自负。</string>
+    <string name="apps_warn_banner">注意！请仅在停车时观看视频。</string>
     <string name="apps_warn_title">视频与驾驶</string>
     <string name="apps_warn_text">Headswap 不会在车辆行驶时屏蔽视频。安全由驾驶员负责：请勿在驾驶时观看视频，仅在停车时使用。</string>
     <string name="apps_warn_ok">知道了</string>
-    <string name="apps_installed_title">已安装在此手机上</string>
-    <string name="apps_installed_note">非 Google Play 来源：仅在开启“未知来源”后才会显示在 Android Auto 中</string>
-    <string name="apps_installed_empty">暂未找到。请从下方列表安装应用，或安装任意其他 Android Auto 应用。</string>
-    <string name="apps_recommended_title">推荐</string>
     <string name="apps_download">下载</string>
     <string name="apps_open">打开</string>
     <string name="apps_fermata_desc">手机视频、YouTube、投屏</string>
     <string name="apps_parkedtube_desc">在车机上全屏观看 YouTube，支持俄语键盘</string>
     <string name="apps_aabrowser_desc">在车机上全屏使用浏览器</string>
-    <string name="apps_aabrowser_req">需要 Android 15 及以上</string>
+    <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">此手机无法使用：需要 Android 15 或更高版本。</string>
-    <string name="apps_hint_title">在 Android Auto 中看不到该应用</string>
-    <string name="apps_hint_text">请确认 Android Auto 中已勾选“未知来源”，并且“汽车品牌”设置为“不选品牌”：选择品牌后，Android Auto 会隐藏视频应用。然后重启车机服务。Android Auto 更新后，应用有时会消失，这是 Google 方面的问题。</string>
+    <string name="apps_hint_title">应用没有显示在 Android Auto 中？</string>
+    <string name="apps_title">观看视频的应用</string>
+    <string name="apps_hint_step1">在 Android Auto 中开启“未知来源”</string>
+    <string name="apps_hint_step2">汽车品牌设为“不选品牌”</string>
+    <string name="bm_banner_on">桌面已激活</string>
+    <string name="bm_banner_off">桌面未激活</string>
     <string name="set_mode">模式</string>
     <string name="set_help">帮助</string>
     <string name="set_sum_appearance">语言：%1$s · 主题：%2$s</string>
     <string name="set_sum_mic">麦克风：%1$s</string>
-    <string name="set_sum_headunit">证书 %1$s</string>
     <string name="set_footer">Headswap %1$s</string>
 
     <!-- 视频模式（VideoMode） -->
@@ -185,9 +178,13 @@
     <string name="tpreroll_200">200 毫秒</string>
     <string name="tpreroll_400">400 毫秒</string>
 
-    <!-- 导航提示通道（NavChannel） -->
-    <string name="navch_vr">VR（语音通道）</string>
-    <string name="navch_tts">TTS（导航通道）</string>
+    <!-- 导航提示（NavChannel）：三种模式，ADR 0071 -->
+    <string name="navch_vr">暂停音乐</string>
+    <string name="navch_vr_sub">导航或语音助手说话时音乐暂停</string>
+    <string name="navch_tts">降低音乐音量</string>
+    <string name="navch_tts_sub">导航说话时降低音乐音量，语音助手说话时音乐暂停</string>
+    <string name="navch_mix">不降低音乐音量</string>
+    <string name="navch_mix_sub">导航说话时音乐音量不变，语音助手说话时音乐暂停。导航应用本身不能降低音乐音量：在 Yandex 导航中将提示设置为“不做任何更改”；Google 地图不支持</string>
 
     <!-- 触摸抽样（TouchDecimation） -->
     <string name="tdec_off">关闭</string>
@@ -197,6 +194,10 @@
     <string name="dup_down_auto">自动（150 毫秒内重复）</string>
     <string name="dup_down_on">始终过滤</string>
     <string name="dup_down_off">不过滤</string>
+    <!-- 视频暂停时的心跳（PauseHeartbeat） -->
+    <string name="pause_heartbeat_auto">自动（按车机）</string>
+    <string name="pause_heartbeat_on">始终</string>
+    <string name="pause_heartbeat_off">关闭</string>
 
     <!-- 帧率（FpsSetting） -->
     <string name="fps_auto_title">自动</string>
@@ -210,34 +211,75 @@
 
     <!-- 无线（B 分支） -->
     <string name="wl_title">无线</string>
-    <string name="wl_note">适用于支持无线 CarLife 的车型。请在手机上开启热点，让车机连接该热点（车机菜单：Wi-Fi），在车机上打开 CarLife，然后点按下方按钮。无需数据线；如果插上数据线，则优先使用 USB。</string>
     <string name="wl_start">通过 Wi-Fi 等待车机</string>
-    <string name="wl_status_line">状态：%1$s</string>
     <string name="wl_off">已关闭</string>
     <string name="wl_no_permission">没有“附近的设备”权限，车机将无法通过 Wi-Fi 连接</string>
-    <string name="wl_report">发送无线报告</string>
     <string name="wl_car_line">车辆：%1$s</string>
-    <string name="wl_car_none">未选择</string>
-    <string name="wl_car_note">手机通过蓝牙连接到这辆车时，Headswap 会自动开始通过 Wi-Fi 等待连接</string>
     <string name="wl_car_pick">选择车辆</string>
-    <string name="wl_car_forget">忽略此车辆</string>
     <string name="wl_car_no_permission">没有“附近的设备”权限，将收不到车机的蓝牙事件</string>
     <string name="wl_car_unavailable">此手机无法配对车辆（不支持配套设备设置）</string>
-    <string name="wl_cw_note">如果手机保持连接在其他 Wi-Fi 上（例如在家中），Headswap 可以自动加入车机热点：网络仍使用您的主网络。请输入车机显示的名称和密码。</string>
-    <string name="wl_cw_line">车机 Wi-Fi：%1$s</string>
-    <string name="wl_cw_none">未设置</string>
-    <string name="wl_cw_set">已设置：%1$s</string>
-    <string name="wl_cw_ssid_hint">网络名称（SSID）</string>
-    <string name="wl_cw_pass_hint">密码（留空表示开放网络）</string>
+    <string name="wl_cw_ssid_hint">与车机屏幕上一致</string>
+    <string name="wl_cw_pass_hint">开放网络请留空</string>
     <string name="wl_cw_save">保存并检查</string>
-    <string name="wl_cw_forget">删除</string>
     <string name="wl_cw_need_ssid">请输入网络名称</string>
     <string name="wl_cw_checking">正在连接车机 Wi-Fi…请在系统提示中确认</string>
     <string name="wl_cw_ok">已连接到车机 Wi-Fi</string>
     <string name="wl_cw_fail">连接失败：车机不在范围内、密码错误或已拒绝系统提示</string>
+    <string name="wl_choose_title">选择连接方式</string>
+    <string name="wl_mode_label">连接方式</string>
+    <string name="wl_change">更改</string>
+    <string name="wl_mode_p2p">Wi-Fi Direct</string>
+    <string name="wl_mode_p2p_sub">车机通过蓝牙呼叫手机。例如马自达</string>
+    <string name="wl_mode_cw">车机 Wi-Fi</string>
+    <string name="wl_mode_cw_sub">车机提供 Wi-Fi，手机加入其网络。例如大众</string>
+    <string name="wl_mode_hotspot">手机热点</string>
+    <string name="wl_mode_hotspot_sub">手机提供 Wi-Fi，车机连接到手机</string>
+    <string name="wl_mode_box">USB 盒子</string>
+    <string name="wl_mode_box_sub">插在车机 USB 口的适配器，代替数据线</string>
+    <string name="wl_cable_title">数据线优先</string>
+    <string name="wl_cable_sub">插入数据线后，Headswap 会立即切换到 USB</string>
+    <string name="wl_setup_title">只需设置一次</string>
+    <string name="wl_p2p_s1">将手机连接到车机蓝牙</string>
+    <string name="wl_p2p_s2">开启 Wi-Fi，关闭热点</string>
+    <string name="wl_p2p_s3">选择车辆</string>
+    <string name="wl_hs_s1">在手机上开启热点</string>
+    <string name="wl_hs_s2">让车机通过 Wi-Fi 连接到热点</string>
+    <string name="wl_box_s1">将盒子插入车机 USB 口</string>
+    <string name="wl_box_s2">通过蓝牙连接盒子</string>
+    <string name="wl_box_s4">选择盒子</string>
+    <string name="wl_box_supported">支持的盒子：“Wired to Wireless 2 in 1”（smartBox），Anyka AK3918AN 处理器，5 GHz Wi-Fi。其他处理器的盒子刷机工具不会处理。</string>
+    <string name="wl_box_buy">在 AliExpress 购买</string>
+    <string name="wl_box_aa_hint">AA 模式：在 Android Auto 设置中点 ⋮，开启“无线 Android Auto” ›</string>
+    <string name="wl_box_pick">选择盒子</string>
+    <string name="wl_forget">忽略</string>
+    <string name="wl_row_car">已记住车辆</string>
+    <string name="wl_row_net">已记住网络</string>
+    <string name="wl_row_box">已记住盒子</string>
+    <string name="wl_cw_ssid_label">车机网络名称</string>
+    <string name="wl_cw_pass_label">密码</string>
+    <string name="wl_t_waiting">等待车机</string>
+    <string name="wl_t_connected">已连接</string>
+    <string name="wl_t_connecting">正在连接</string>
+    <string name="wl_t_hotspot_off">热点已关闭</string>
+    <string name="wl_t_no_box_wifi">找不到盒子 Wi-Fi</string>
+    <string name="wl_t_box_wait">等待盒子</string>
+    <string name="wl_t_box_auto">自动连接</string>
+    <string name="wl_st_bt_car">车机蓝牙</string>
+    <string name="wl_st_wifi_direct">Wi-Fi Direct</string>
+    <string name="wl_st_join_cw">正在加入车机 Wi-Fi</string>
+    <string name="wl_st_hotspot">热点</string>
+    <string name="wl_st_hotspot_on">热点已开启</string>
+    <string name="wl_st_off">已关闭</string>
+    <string name="wl_st_car_in_net">车机已在手机网络中</string>
+    <string name="wl_st_bt_box">盒子蓝牙</string>
+    <string name="wl_st_wifi_box">盒子 Wi-Fi</string>
+    <string name="wl_st_car_live">车机已连接</string>
+    <string name="wl_btn_connect">连接</string>
+    <string name="wl_btn_hotspot_on">开启热点</string>
+    <string name="wl_btn_open_wifi">打开 Wi-Fi</string>
+    <string name="wl_btn_stop">停止</string>
 
     <!-- 我的车（CarPreset） -->
-    <string name="car_title">我的车</string>
     <string name="car_other_title">列表中没有我的车</string>
     <string name="car_citroen_c5_x">雪铁龙 C5 X</string>
     <string name="car_dongfeng_df6_2023">东风 DF6 2023款</string>
@@ -286,7 +328,11 @@
     <string name="bm_title">模式</string>
     <string name="bm_aa_note">车机显示手机上的 Android Auto。</string>
     <string name="bm_own_launcher">自带桌面</string>
-    <string name="bm_launcher_title">桌面</string>
+    <string name="bm_launcher_title">选择桌面</string>
+    <string name="bm_hide_recents_title">在最近任务中隐藏 Headswap</string>
+    <string name="bm_hide_recents_sub">没有卡片可误划掉。从图标打开 Headswap</string>
+    <string name="bm_auto_react_title">自动恢复激活</string>
+    <string name="bm_auto_react_sub">激活丢失时，打开 Headswap 会自动重新激活，重启前无需 Wi-Fi。需开启 USB 调试</string>
     <string name="bm_need_13">需要 Android 13 及以上</string>
     <string name="bm_sum_state">%1$s · %2$s</string>
     <string name="bm_act_on">已激活</string>
@@ -305,7 +351,49 @@
     <string name="set_video_range_limited">有限（16–235）</string>
     <string name="set_video_range_full">全范围（0–255）</string>
     <string name="set_video_range_note">“自动”对本田 CR-V 2026 / CR-V 2026 混动预设使用有限范围（16–235），其他车型沿用原视频流；手动选择对所有车型生效。下次连接时生效。</string>
-    <string name="dongle_start">等待 USB 转 Wi-Fi 适配器</string>
-    <string name="dongle_stop">停止等待适配器</string>
-    <string name="dongle_note">将适配器插入车机 USB 口，手机开启 2.4 GHz 热点</string>
+    <string name="box_connecting">盒子：握手中…</string>
+    <string name="box_connected">盒子已连接（%1$s）</string>
+    <string name="box_failed">盒子失败：%1$s</string>
+    <string name="wl_box_sflash">刷写盒子固件</string>
+    <string name="wl_box_flash">刷写盒子</string>
+    <string name="wl_box_already">盒子已刷写</string>
+    <string name="wl_box_restore">恢复出厂固件</string>
+    <string name="wl_row_flashed">盒子已刷写 · %1$s</string>
+    <string name="wl_row_flashed_noname">盒子已刷写</string>
+    <string name="fl_no_permission">没有“附近的设备”和“本地网络”权限，无法刷写盒子</string>
+    <string name="fl_t_search">正在查找盒子</string>
+    <string name="fl_t_search_sub">请将盒子接入任意 USB 口供电</string>
+    <string name="fl_st_downloaded">固件已下载 · GitHub</string>
+    <string name="fl_st_join">正在连接盒子的 Wi-Fi</string>
+    <string name="fl_found">已找到盒子 · %1$s</string>
+    <string name="fl_found_noname">已找到盒子</string>
+    <string name="fl_t_confirm">刷写盒子？</string>
+    <string name="fl_confirm_sub">CarPlay 将不可用。随时可以通过恢复出厂固件找回。</string>
+    <string name="fl_btn_flash">刷写</string>
+    <string name="fl_t_confirm_stock">恢复出厂固件？</string>
+    <string name="fl_confirm_stock_sub">盒子将恢复为出厂状态，Headswap 将无法通过它工作。</string>
+    <string name="fl_btn_restore">恢复</string>
+    <string name="fl_t_flashing">正在刷写</string>
+    <string name="fl_flashing_sub">请勿断开盒子的电源</string>
+    <string name="fl_st_upload">正在传输到盒子 %1$d%%</string>
+    <string name="fl_st_install">正在安装</string>
+    <string name="fl_st_reboot">正在重启</string>
+    <string name="fl_t_fail_upload">固件未传送成功</string>
+    <string name="fl_fail_upload_sub">盒子未受影响。请检查供电后重试。</string>
+    <string name="fl_btn_retry">重试</string>
+    <string name="fl_t_fail_net">固件下载失败</string>
+    <string name="fl_fail_net_sub">手机需要联网。盒子未受影响。</string>
+    <string name="fl_t_wrong">盒子不兼容</string>
+    <string name="fl_wrong_sub">该固件仅适用于 Anyka AK3918AN 芯片、Suding 固件的盒子。此盒子不会被改动。</string>
+    <string name="fl_col_need">需要</string>
+    <string name="fl_col_this">此盒子</string>
+    <string name="fl_row_chip">芯片</string>
+    <string name="fl_row_fw">固件</string>
+    <string name="fl_row_ver">版本</string>
+    <string name="fl_row_wifi">Wi-Fi</string>
+    <string name="fl_no_answer">无响应</string>
+    <string name="fl_btn_close">关闭</string>
+    <string name="fl_t_lost">盒子没有回来</string>
+    <string name="fl_lost_sub">固件已写入，但重启后盒子没有出现。请从 USB 拔出后重新插入。</string>
+    <string name="fl_btn_recheck">再次检查</string>
 </resources>

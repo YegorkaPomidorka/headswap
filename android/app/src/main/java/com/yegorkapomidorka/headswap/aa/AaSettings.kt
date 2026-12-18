@@ -31,6 +31,14 @@ class AaPrefs(ctx: Context) {
         get() = MediaChunk.parse(sp.getString("mediaChunk", MediaChunk.DEFAULT.name))
         set(v) = sp.edit().putString("mediaChunk", v.name).apply()
 
+    /**
+     * Задержка видео на время воспроизведения в лаунчере, мс (0 = выкл). ГУ играет звук со своим буфером; 500 подобрано
+     * на Vezel и стоит у всех (ADR 0088). Мост читает на каждый кадр.
+     */
+    var videoDelayMs: Int
+        get() = sp.getInt("videoDelayMs", DEFAULT_VIDEO_DELAY_MS)
+        set(v) = sp.edit().putInt("videoDelayMs", v).apply()
+
     /** Размер пакета речи в CarLife (имя VoiceChunk, по умолчанию Авто; эксперимент, не входит в пресеты авто). Мост читает на каждый пакет. */
     var voiceChunk: VoiceChunk
         get() = VoiceChunk.parse(sp.getString("voiceChunk", VoiceChunk.DEFAULT.name))
@@ -41,7 +49,7 @@ class AaPrefs(ctx: Context) {
         get() = TtsPreroll.parse(sp.getString("ttsPreroll", TtsPreroll.DEFAULT.name))
         set(v) = sp.edit().putString("ttsPreroll", v.name).apply()
 
-    /** Канал подсказок навигации в CarLife (имя NavChannel, по умолчанию VR в сборке h1318; эксперимент, не входит в пресеты авто). Мост читает на каждый пакет речи. */
+    /** «Подсказки навигатора» (имя NavChannel VR/TTS/MIX, по умолчанию TTS, ADR 0071; не входит в пресеты авто). */
     var navChannel: NavChannel
         get() = NavChannel.parse(sp.getString("navChannel", NavChannel.DEFAULT.name))
         set(v) = sp.edit().putString("navChannel", v.name).apply()
@@ -55,6 +63,11 @@ class AaPrefs(ctx: Context) {
     var dupDownFilter: DupDownFilter
         get() = DupDownFilter.parse(sp.getString("dupDownFilter", DupDownFilter.DEFAULT.name))
         set(v) = sp.edit().putString("dupDownFilter", v.name).apply()
+
+    /** Heartbeat на паузе видео (имя PauseHeartbeat, по умолчанию Авто = по списку ГУ). Сессия читает на каждом тике паузы. */
+    var pauseHeartbeat: PauseHeartbeat
+        get() = PauseHeartbeat.parse(sp.getString("pauseHeartbeat", PauseHeartbeat.DEFAULT.name))
+        set(v) = sp.edit().putString("pauseHeartbeat", v.name).apply()
 
     /**
      * Режим моста (ключ BridgeMode, по умолчанию Android Auto): сырое сохранённое значение, на Android ниже 13 оно
@@ -71,6 +84,19 @@ class AaPrefs(ctx: Context) {
     var ownIdr: Boolean
         get() = sp.getBoolean("ownIdr", true)
         set(v) = sp.edit().putBoolean("ownIdr", v).apply()
+
+    /** Лимит кадра 15 КБ (раздел для разработчиков): путь LGE Pivi 21110001 для любого ГУ - перекодирование, кадр > 15000 Б выбрасывается. */
+    var frameLimit15k: Boolean
+        get() = sp.getBoolean("frameLimit15k", false)
+        set(v) = sp.edit().putBoolean("frameLimit15k", v).apply()
+
+    /**
+     * Выбрасывать музыку, простоявшую в очереди дольше 300 мс (PR #343, ADR 0088); раздел для разработчиков, по умолчанию выключено:
+     * на медленном USB (h1737 Hyundai CN7, h1751 Tucson HSAE) дроп режет музыку за каждым большим кадром.
+     */
+    var dropStaleMedia: Boolean
+        get() = sp.getBoolean("dropStaleMedia", false)
+        set(v) = sp.edit().putBoolean("dropStaleMedia", v).apply()
 
     /** Видео моста: passthrough H.264 AA как есть (по умолчанию с 3.0) или перекодирование. */
     var transcode: Boolean
@@ -227,7 +253,7 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("serverWorked", false)
         set(v) = sp.edit().putBoolean("serverWorked", v).apply()
 
-    /** Предупреждение про видео в движении в разделе «Приложения для магнитолы» уже показано (один раз). */
+    /** Предупреждение про видео в движении на экране «Режим» уже показано (один раз). */
     var appsWarningShown: Boolean
         get() = sp.getBoolean("appsWarningShown", false)
         set(v) = sp.edit().putBoolean("appsWarningShown", v).apply()
@@ -255,6 +281,7 @@ class AaPrefs(ctx: Context) {
         }
 
     companion object {
+        const val DEFAULT_VIDEO_DELAY_MS = 500
         const val DEFAULT_CUSTOM_W = 1920
         const val DEFAULT_CUSTOM_H = 720
     }

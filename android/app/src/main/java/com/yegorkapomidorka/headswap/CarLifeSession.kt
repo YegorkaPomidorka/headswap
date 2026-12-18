@@ -10,6 +10,7 @@ import com.yegorkapomidorka.headswap.aa.BitratePolicy
 import com.yegorkapomidorka.headswap.aa.BitrateProfile
 import com.yegorkapomidorka.headswap.aa.DesktopVideoQuality
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
 import com.yegorkapomidorka.headswap.aa.DesktopVideoSelection
 import com.yegorkapomidorka.headswap.aa.DesktopVideoGeometry
 import com.yegorkapomidorka.headswap.aa.CallStateSource
@@ -110,6 +111,7 @@ class CarLifeSession(
     private val metaExec = Executors.newSingleThreadExecutor { r -> Thread(r, "cl-meta").also { it.isDaemon = true } }
     private var lastArtSrc: ByteArray? = null          // только нить cl-meta
     private var lastArtJpeg = ByteArray(0)
+    private var mediaInfoSeq = 0                        // только нить cl-meta: номер последнего MEDIA_INFO для повтора X9
     private val turnIcons = HashMap<Int, ByteArray>()
     @Volatile private var metaMusicOffLogged = false
 
@@ -379,6 +381,8 @@ class CarLifeSession(
                 }
                 huVersion = "${reply.major}.${reply.minor}"
                 CarLifeState.protocol = "ГУ шлёт версию $huVersion"
+                // бокс: TCP до бокса был LINK, ГУ заговорила - сессия идёт
+                if (CarLifeState.wlStage == com.yegorkapomidorka.headswap.link.car.WlStage.LINK) CarLifeState.wlStage = com.yegorkapomidorka.headswap.link.car.WlStage.UP
                 AppLog.i("== ВЕРСИЯ ПРОТОКОЛА ГУ: major=${reply.major} minor=${reply.minor}")
                 WLog.ev(WLog.HS, "HU_PROTOCOL_VERSION", "version" to huVersion)
                 matchSent = true
@@ -779,6 +783,7 @@ class CarLifeSession(
             // Pioneer RM56E8B (h277), Mazda 20622111 (h359): и заглушка на USB не выше потолка ГУ (без setEncoderBitrate: тут держим srcLock)
             val stubBps = when {
                 bridge.huPioneerRm56 -> minOf(mode.bitrate, AaBridgeCore.PIONEER_RM56_CEILING_BPS)
+                bridge.huLgePivi21110001 -> minOf(mode.bitrate, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS)
                 bridge.huMazda20622111 -> minOf(mode.bitrate, AaBridgeCore.MAZDA_20622111_CEILING_BPS)
                 bridge.huBonAuto20362105 -> minOf(mode.bitrate, AaBridgeCore.BONAUTO_20362105_CEILING_BPS)
                 bridge.huHonda20772122 -> minOf(mode.bitrate, AaBridgeCore.HONDA_20772122_CEILING_BPS)
@@ -813,7 +818,7 @@ class CarLifeSession(
     override fun sendVideo(payload: ByteArray): Boolean {
         if (closed.get() || paused) return false
         synchronized(videoLock) {
-            if (videoOverflow()) return false
+            if (videoOverflow() || tooBigForHu(payload)) return false
             lastVideoTx = SystemClock.elapsedRealtime()
             sendVideoData(withFixedSps(payload))
             return true
@@ -825,7 +830,7 @@ class CarLifeSession(
     override fun sendVideoTakeover(payload: ByteArray): Boolean {
         if (closed.get() || paused) return false
         synchronized(videoLock) {
-            if (videoOverflow()) return false
+            if (videoOverflow() || tooBigForHu(payload)) return false
             // под тем же замком, что и onFrame заглушки: после AA-IDR ни один её кадр уже не уйдёт
             acceptEncoder = false
             lastVideoTx = SystemClock.elapsedRealtime()
@@ -839,6 +844,23 @@ class CarLifeSession(
      * по [AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET] байт, каждый отдельным VIDEO_DATA подряд (расчёт на то, что ГУ
      * склеивает поток перед декодером). Остальные ГУ получают кадр одним пакетом, как раньше.
      */
+    /**
+     * LGE Pivi 21110001 (h582/h1721): кадр больше лимита пакета ГУ не режем (куски она декодирует как отдельные кадры - кубики),
+     * а отказываем, как при переполнении очереди: вызывающий выбросит кадр, запросит IDR и до него P не пошлёт.
+     */
+    private fun tooBigForHu(payload: ByteArray): Boolean {
+        if (!bridge.huLgePivi21110001 || payload.size <= AaBridgeCore.MAZDA_20622111_MAX_VIDEO_PACKET) return false
+        oversizeDropped++
+        // h1721test1: на 1 Мбит/с IDR выходили 16-32 КБ подряд, ГУ ~12 с без видео рвёт USB. Режем битрейт, пока IDR не влезет.
+        val old = bitratePolicy.current
+        val cut = bitratePolicy.lowerCeiling(maxOf(AaBridgeCore.LGE_PIVI_21110001_MIN_BPS, (minOf(bitratePolicy.ceilingBps, old) * 0.7).toInt()))
+        if (cut && bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
+        if (cut || oversizeDropped <= 10 || oversizeDropped % 50 == 0L)
+            AppLog.i("видео: LGE Pivi, кадр ${payload.size} Б больше лимита ГУ, выбрасываю и жду IDR (всего $oversizeDropped, потолок ${bitratePolicy.ceilingBps / 1000} кбит/с)")
+        return true
+    }
+    private var oversizeDropped = 0L
+
     /** ГУ, которые режут/вешают USB на пакетах больше ~16 КиБ: Mazda 20622111 (h359), Bon-Auto 20362105 (h1111: IDR > ~18 КБ = каша, потом ГУ перестаёт читать). */
     private val huSmallPackets get() = bridge.huMazda20622111 || bridge.huBonAuto20362105
 
@@ -942,68 +964,41 @@ class CarLifeSession(
         }
     }
 
-    /**
-     * VW ID (h196): ГУ рвёт USB EIO на IDR > ~600 КиБ. Потолок перекодирования 2 Мбит/с под флагом ГУ (флаг мог прийти
-     * после старта энкодера - битрейт снижается на лету). С 4 Мбит/с сессия рвалась в первые 10-15 с, пока страховка
-     * опускала потолок; за поездку он сам сходился к 1,7 Мбит/с. Остальные ГУ не затрагиваются.
-     */
-    private fun applyVwCeiling() {
-        if (!bridge.huVw20082138) return
+    /** Потолок битрейта под флагом ГУ. Флаг мог прийти после старта энкодера, поэтому битрейт снижается и на лету. */
+    private fun lowerHuCeiling(on: Boolean, bps: Int, who: String) {
+        if (!on) return
         val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(VW_20082138_CEILING_BPS)) return
-        AppLog.i("VW ID: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с (лимит размера IDR)")
+        if (!bitratePolicy.lowerCeiling(bps)) return
+        AppLog.i("$who: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
         if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
     }
 
     /**
-     * Pioneer RM56E8B (h277): ГУ рвёт USB EIO за 25-30 с на 4-5 Мбит/с, на ~2 Мбит/с прожила 195 с, стабильно только на 800 кбит/с.
-     * Потолок 1 Мбит/с под флагом ГУ (HU_INFO приходит до INIT, но потолок применяется и на лету). Тепловой потолок
-     * ([BitratePolicy.thermalCapBps]) живёт отдельно и берётся через min в update(), поэтому с ним не конфликтует.
+     * VW ID (h196): ГУ рвёт USB EIO на IDR > ~600 КиБ. Потолок перекодирования 2 Мбит/с. С 4 Мбит/с сессия рвалась
+     * в первые 10-15 с, пока страховка опускала потолок; за поездку он сам сходился к 1,7 Мбит/с.
      */
-    private fun applyPioneerCeiling() {
-        if (!bridge.huPioneerRm56) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.PIONEER_RM56_CEILING_BPS)) return
-        AppLog.i("Pioneer RM56E8B: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
-    }
-
-    /** Mazda 20622111 (h238/h359): потолок 1,5 Мбит/с, чтобы IDR реже вылезали за лимит пакета ГУ. */
-    private fun applyMazda20622111Ceiling() {
-        if (!bridge.huMazda20622111) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.MAZDA_20622111_CEILING_BPS)) return
-        AppLog.i("Mazda 20622111: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
-    }
-
-    /** Bon-Auto 20362105 (h1111): потолок 1 Мбит/с, чтобы кадры (особенно IDR) были поменьше. */
-    private fun applyBonAuto20362105Ceiling() {
-        if (!bridge.huBonAuto20362105) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.BONAUTO_20362105_CEILING_BPS)) return
-        AppLog.i("Bon-Auto 20362105: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
-    }
-
-    private fun applyHuCeilings() {
-        applyVwCeiling()
-        applyPioneerCeiling()
-        applyMazda20622111Ceiling()
-        applyBonAuto20362105Ceiling()
-        applyHonda20772122Ceiling()
-    }
+    private fun applyVwCeiling() = lowerHuCeiling(bridge.huVw20082138, VW_20082138_CEILING_BPS, "VW ID")
 
     /**
      * Honda XR-V 2022 (channel 20772122, h1235): ГУ сбрасывает USB (EIO, VBUS пропадает) в 4 с после IDR ≥ ~605 КиБ,
      * IDR ≤ 597 КиБ живут. Навигатор на весь экран при 8 Мбит/с VBR даёт 600-700 КиБ, на 6 Мбит/с ~440. Стартуем с 6.
      */
-    private fun applyHonda20772122Ceiling() {
-        if (!bridge.huHonda20772122) return
-        val old = bitratePolicy.current
-        if (!bitratePolicy.lowerCeiling(AaBridgeCore.HONDA_20772122_CEILING_BPS)) return
-        AppLog.i("Honda 20772122: потолок битрейта ${bitratePolicy.ceilingBps / 1000} кбит/с (лимит размера IDR)")
-        if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
+    private fun applyHonda20772122Ceiling() = lowerHuCeiling(bridge.huHonda20772122,
+        minOf(AaBridgeCore.HONDA_20772122_CEILING_BPS, AaBridgeCore.hondaLearnedCeilingBps), "Honda 20772122")
+
+    /** Потолки по флагам ГУ; остальные ГУ не затрагиваются. */
+    private fun applyHuCeilings() {
+        applyVwCeiling()
+        // Pioneer RM56E8B (h277): ГУ рвёт USB EIO за 25-30 с на 4-5 Мбит/с, на ~2 Мбит/с прожила 195 с, стабильно только
+        // на 800 кбит/с. Тепловой потолок (BitratePolicy.thermalCapBps) живёт отдельно и берётся через min в update().
+        lowerHuCeiling(bridge.huPioneerRm56, AaBridgeCore.PIONEER_RM56_CEILING_BPS, "Pioneer RM56E8B")
+        // Mazda 20622111 (h238/h359): 1,5 Мбит/с, чтобы IDR реже вылезали за лимит пакета ГУ.
+        if (bridge.huLgePivi21110001) bitratePolicy.lowerFloor(AaBridgeCore.LGE_PIVI_21110001_MIN_BPS)
+        lowerHuCeiling(bridge.huLgePivi21110001, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS, "LGE Pivi 21110001")
+        lowerHuCeiling(bridge.huMazda20622111, AaBridgeCore.MAZDA_20622111_CEILING_BPS, "Mazda 20622111")
+        // Bon-Auto 20362105 (h1111): 1 Мбит/с, чтобы кадры (особенно IDR) были поменьше.
+        lowerHuCeiling(bridge.huBonAuto20362105, AaBridgeCore.BONAUTO_20362105_CEILING_BPS, "Bon-Auto 20362105")
+        applyHonda20772122Ceiling()
     }
 
     /** Honda 20772122: IDR > 450 КБ - потолок = min(потолок, текущий) ×0,75 (не ниже 3 Мбит/с), не чаще раза в секунду. */
@@ -1015,6 +1010,7 @@ class CarLifeSession(
         val old = bitratePolicy.current
         val target = maxOf(AaBridgeCore.HONDA_20772122_MIN_BPS, (minOf(bitratePolicy.ceilingBps, old) * 0.75).toInt())
         if (!bitratePolicy.lowerCeiling(target)) return
+        AaBridgeCore.hondaLearnedCeilingBps = bitratePolicy.ceilingBps
         hondaIdrCutMs = now
         AppLog.i("Honda 20772122: IDR $size Б > ${AaBridgeCore.HONDA_20772122_IDR_LIMIT}, потолок битрейта -> ${bitratePolicy.ceilingBps}")
         if (bitratePolicy.current != old) bridge.setEncoderBitrate(bitratePolicy.current)
@@ -1071,9 +1067,18 @@ class CarLifeSession(
     }
 
     /** Аудио моста: канал MEDIA/TTS, заголовок 12 байт; time = millis & 0xFFFFFFFF в DATA, 0 в INIT/STOP (как Baidu). */
+    private var audioQueueDrops = 0L
+
     override fun sendAudio(channel: Int, type: Int, payload: ByteArray): Boolean {
         if (closed.get()) return false
-        if (payload.isNotEmpty() && transport.queueSize(channel) > MAX_AUDIO_QUEUE) return false   // звук не должен душить видео в очереди
+        // Музыку по возрасту режет сам транспорт (300 мс), счётный лимит ей мешает на мелких пакетах: остаётся только защита памяти.
+        val cap = if (type == CarlifeAudio.MEDIA_DATA && transport.dropsStaleMedia) MEDIA_QUEUE_GUARD else MAX_AUDIO_QUEUE
+        if (payload.isNotEmpty() && transport.queueSize(channel) > cap) {   // звук не должен душить видео в очереди
+            if (++audioQueueDrops == 1L || audioQueueDrops % 100 == 0L) {
+                AppLog.i("звук: очередь ${transport.queueSize(channel)} > $cap, отброшено пакетов $audioQueueDrops (${Ch.name(channel)})")
+            }
+            return false
+        }
         val isData = type == CarlifeAudio.MEDIA_DATA || type == CarlifeAudio.TTS_DATA || type == CarlifeAudio.VR_DATA
         val time = if (isData) (System.currentTimeMillis() and 0xFFFFFFFFL).toInt() else 0
         send(channel, Wire.dataInner(type, time, payload))
@@ -1158,7 +1163,7 @@ class CarLifeSession(
                     val t = SystemClock.elapsedRealtime()
                     // Mazda 20622111 (h359): пакет > ~16 КиБ вешает USB, обложка 24 КБ убила сессию через 3 с после картинки;
                     // Bon-Auto 20362105 (h1063) под тем же лимитом
-                    val limit = MetaImages.artLimit(cfg.metaArt16k, huSmallPackets)
+                    val limit = MetaImages.artLimit(cfg.metaArt16k || bridge.huSemidriveX9, huSmallPackets)
                     val j = MetaImages.albumJpeg(art, limit) ?: ByteArray(0)
                     AppLog.i("метаданные: обложка ${PbText.blob(art)} -> ${PbText.blob(j)} за ${SystemClock.elapsedRealtime() - t} мс", ui = false)
                     lastArtSrc = art
@@ -1166,7 +1171,17 @@ class CarLifeSession(
                     j
                 }
             }
-            sendCmd(Msg.MEDIA_INFO, Msgs.mediaInfo(info, jpeg))
+            val pb = Msgs.mediaInfo(info, jpeg)
+            sendCmd(Msg.MEDIA_INFO, pb)
+            val seq = ++mediaInfoSeq
+            // SEMIDRIVE X9 (CR-V 6, ADR 0067): иконку на приборке обновляет только второй MEDIA_INFO; повтор через cl-meta
+            // и только если новее ничего не ушло - иначе копия старого трека легла бы поверх нового
+            if (bridge.huSemidriveX9) try {
+                sched.schedule({
+                    metaSubmit("MEDIA_INFO повтор") { if (seq == mediaInfoSeq) sendCmd(Msg.MEDIA_INFO, pb) }
+                }, MEDIA_INFO_REPEAT_MS, TimeUnit.MILLISECONDS)
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+            }
         }
     }
 
@@ -1234,6 +1249,8 @@ class CarLifeSession(
             srcWidth = if (directSurface) mode.outW else mode.aaW,
             srcHeight = if (directSurface) mode.outH else mode.aaH,
             crop = if (directSurface) com.yegorkapomidorka.headswap.aa.VideoCrop.NONE else mode.cropFor(bridge.marginsAtBottom),
+            tuning = if (bridge.huHonda20772122) "iqpmin=${AaBridgeCore.HONDA_20772122_I_QP_MIN}"
+                else if (bridge.huLgePivi21110001) "iqpmin=${AaBridgeCore.LGE_PIVI_21110001_I_QP_MIN}" else "",   // флаг ГУ ставится по STATISTIC_INFO до создания энкодера
             baidu = mobis, directSurface = directSurface,
             capabilityFps = if (mobis) AaBridgeCore.MOBIS_FPS else targetFps,
             limitedRange = bridge.videoLimitedRange,
@@ -1416,7 +1433,7 @@ class CarLifeSession(
             vDropped++
             return // до первого IDR ничего не шлём (первый пакет обязан начинаться с SPS)
         }
-        if (videoOverflow()) {
+        if (videoOverflow() || tooBigForHu(data)) {
             // кадр потерян: P после него слать нельзя, снова ждём IDR (csdPending), запрос IDR не чаще раза в 1.5 с
             vDropped++
             csdPending = true
@@ -1461,7 +1478,10 @@ class CarLifeSession(
      * и Desay G6S по воздуху (h211).
      */
     private val pauseHeartbeatHu: Boolean
-        get() = bridge.huVw20082120 || (air && (bridge.huVwBt1420 || bridge.huDesayG6S))
+        get() = PauseHeartbeat.on(
+            bridge.pauseHeartbeat(),
+            bridge.huVw20082120 || (air && (bridge.huVwBt1420 || bridge.huDesayG6S)),
+        )
 
     private fun pauseHeartbeat() {
         if (closed.get()) return
@@ -1643,7 +1663,10 @@ class CarLifeSession(
         private val TOUCH_TO_AA = setOf(0, 1, 2, 5, 6)
         private const val TTS_TX_LOGGED = 8           // TTS_DATA после INIT с временем записи в транспорт (h222)
         private const val MAX_AUDIO_QUEUE = 180       // звук не принимается, если в общей очереди больше пакетов
+        private const val MEDIA_QUEUE_GUARD = 4000    // музыка при транспорте с дропом по возрасту: только чтобы очередь не росла без конца, если писатель встал
         private const val BITRATE_POLL_MS = 100L
+        /** Вторая копия MEDIA_INFO: ГУ обновляет иконку на приборке только при перечитывании медиасессии. */
+        private const val MEDIA_INFO_REPEAT_MS = 700L
         private const val VW_20082138_CEILING_BPS = 2_000_000
         private const val VW_20082138_MIN_BPS = 1_500_000
         private const val VW_20082138_IDR_LIMIT = 450_000
