@@ -280,13 +280,13 @@ class DexUserService private constructor(private val context: Context,
         }
     }
 
-    override fun launchChildApp(childToken: IBinder, packageName: String, className: String) {
+    override fun launchChildApp(childToken: IBinder, packageName: String, className: String, carUi: Boolean) {
         enforceClient()
         serialized(START_TIMEOUT_MS) {
             val (parent, child) = requireChild(childToken)
             // The runtime validates the explicit component and that it is a launcher activity.
             checkNotNull(runtime).launchChild(checkNotNull(parent.display).display.displayId,
-                checkNotNull(child.display).display.displayId, packageName, className)
+                checkNotNull(child.display).display.displayId, packageName, className, carUi)
             ensureChildActive(parent, child)
             child.launchedPackage = packageName
             child.taskStateAt = 0L

@@ -18,7 +18,8 @@ interface IDexUserService {
     void showDesktop() = 7;
     /** Protocol 4: child operations require a live parent desktop of this app; tokens never name arbitrary displays. */
     int createChildDisplay(in Surface surface, IBinder childToken, int width, int height, int density) = 8;
-    void launchChildApp(IBinder childToken, String packageName, String className) = 9;
+    /** carUi: launch Amap's built-in car UI (UcarMapActivity) when present; otherwise the phone one. */
+    void launchChildApp(IBinder childToken, String packageName, String className, boolean carUi) = 9;
     void resizeChildDisplay(IBinder childToken, int width, int height, int density) = 10;
     void injectChildTouch(IBinder childToken, int action, float x, float y) = 11;
     void injectChildBack(IBinder childToken) = 12;
