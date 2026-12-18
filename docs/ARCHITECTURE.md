@@ -52,7 +52,7 @@
 | `pc-headunit/` | Python. `hu.py` — AA-ГУ для ПК (эталоны `golden.txt` для тестов). `carlife_hu.py` — эмулятор ГУ CarLife для проверки моста. `stand.ps1` — стенд одной командой (smoke на телефоне + окно ГУ; `-PrepareOnly` — только подготовка телефона). `autotest/` — автотесты UI без LLM: `Stand` (тапы, кнопки ГУ, OCR Windows, сравнение с эталонами `refs/<hu>-<W>x<H>/<язык>/`), `strings.py` (строки по ключам из `res/values*`), сценарии pytest в `autotest/scenarios`. |
 | `tools/` | `logdiag.py` + `logdiag_rules.json` (причина обрыва по логу), `logdigest.py` (сводка лога). |
 
-Три файла-ядра большие: `AaBridge.kt` (~2800 строк), `CarLifeSession.kt` (~1500), `BridgeService.kt` (~1100).
+Три файла-ядра большие: `AaBridge.kt` (~3700 строк), `CarLifeSession.kt` (~1500), `BridgeService.kt` (~1100).
 Читать по нужной функции, не целиком.
 
 ## Поток данных
@@ -66,7 +66,7 @@
 `WifiNetworkSpecifier` (без `bindProcessToNetwork`), спрашивает `getversion` (нужны `custom`=suding и `platform` из `BoxFlashProto.CHIPS`: AK3918AN или AX1800M; прошивки качаются под оба чипа, нужная выбирается по ответу, ADR 0094), по подтверждению льёт куски в `downfile.cgi`,
 зовёт `submition.cgi` и `reboot.cgi`, ждёт возврата бокса. Флаг `WlModePrefs.boxFlashed` (+ `boxFlashedName`) задаёт ряд экрана: А (не прошит) / Б (прошит, не выбран) / В (выбран);
 «Забыть» и смена режима его не сбрасывают, запомненный в режиме BOX бокс считается прошитым. Панель бокса - http, разрешено в `network_security_config.xml` только для 192.168.1.101.
-Кабель побеждает воздух. После обрыва кабеля при машине рядом по BT — переход на воздух через 3 с.
+Кабель побеждает воздух. После обрыва кабеля при машине рядом по BT — переход на воздух через 3 с. Хотспот телефона мост сам не поднимает.
 
 **2. Транспорт воздуха.** Телефон слушает 6 портов (CMD 7240, VIDEO 8240, MEDIA 9240, TTS 9241, VR 9242, TOUCH 9340),
 ГУ подключается клиентом. Как телефон и ГУ оказываются в одной сети:
@@ -190,6 +190,8 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   и `update` пропускаются (h1806).
 - **Разбор лога начинать с `tools/logdiag.py`**, потом `logdigest.py`. Правила общие с приложением (`tools/logdiag_rules.json`
   → assets через `copyLogdiagRules`). **Формат строк лога — контракт:** поменял строку — поправь маркеры в JSON (ADR 0016).
+  Новая причина = правило в JSON + кейс в `tools/logdiag_cases/` из реального лога; Python и Kotlin дают одинаковый
+  результат (`tools/test_logdiag.py`, `diag/LogDiagTest.kt`).
 
 ## Инварианты (не ломать)
 
@@ -225,7 +227,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   Против смахивания — «Скрыть Headswap из Недавних» (ADR 0072). «Восстанавливать активацию»: `PhoneActivation.maybeAutoReactivate`
   из `MainActivity.onResume`, без кода, не чаще раза в 5 минут; после активации с телефона `VdmHostRestart.pinAfterActivation`
   закрепляет 5555 на любом бренде (ADR 0073).
-- Пароли, SSID, ключи в лог не пишутся.
+- Пароли, SSID, ключи в лог не пишутся. Логи пользователей в репо не класть: репо публичный.
 - **Входящие кадры от ГУ ≤ `Wire.MAX_RX_LEN` (1 МиБ):** длина из заголовка аллоцируется сразу, больше — разрыв.
 - **Отладочные команды `cmd` в `MainActivity` работают только в debug/smoke**, в release — allowlist `MainActivity.RELEASE_CMDS`
   (команды, которые приложение шлёт само себе). ADR 0064.
