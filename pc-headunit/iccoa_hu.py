@@ -340,6 +340,7 @@ class IccoaHu:
 
     def send_touch(self, action: int, x: int, y: int):
         """Касание в пикселях экрана машины (action как у carlife_view: 0 down, 1 up, 2 move)."""
+        # shortcut: XA60 шлёт x/y в пикселях потока (h1876), а тут экран; при потоке меньше экрана тач стенда смещён — пересчитать по размеру из SPS.
         self._uibc_send(W.uibc_touch(action, x, y, *self.o.screen))
         if action != 2:
             self.log(f"UIBC -> touch action={action} x={x} y={y}")

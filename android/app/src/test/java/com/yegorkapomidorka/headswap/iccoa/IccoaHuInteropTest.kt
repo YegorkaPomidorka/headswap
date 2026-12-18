@@ -117,7 +117,8 @@ class IccoaHuInteropTest {
         command("touch 1 1211 636")
         command("key 4")
         command("wheel 87")
-        await("тач") { peer.touches.firstOrNull() == Triple(0, 1211 * mode.outW / 2422, 636 * mode.outH / 1272) }
+        // координаты UIBC — пиксели потока (h1876); через экран и обратно теряется до пикселя
+        await("тач") { peer.touches.firstOrNull()?.let { it.first == 0 && it.second in 1210..1211 && it.third in 635..636 } == true }
         await("кнопка UIBC") { 4 in peer.keys }
         await("кнопка руля") { 87 in peer.keys }
         // ядро без видео AA запрос только пишет в лог, до peer он не доходит

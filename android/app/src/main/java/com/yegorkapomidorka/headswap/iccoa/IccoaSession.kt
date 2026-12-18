@@ -659,8 +659,8 @@ class IccoaSession(
         val screen = video ?: return null
         val frame = mode ?: return null
         val core = bridge ?: return null
-        // touch() приводит координаты к экрану машины (width/height события), отсюда — в кадр ГУ.
-        // Без width/height координаты в размере нашего потока, а не экрана: поток меньше экрана, машина его растягивает (h1876).
+        // touch() приводит координаты к экрану машины, отсюда — в кадр ГУ. Машина шлёт их в пикселях нашего потока,
+        // даже когда width/height события = экран: поток меньше экрана, машина его растягивает (h1876).
         val touch = IccoaInputEvent.touch(event, screen, frame.outW, frame.outH) ?: return null
         fun x(v: Int) = if (v < 0) 0 else (v.toLong() * frame.outW / screen.width).toInt()
         fun y(v: Int) = if (v < 0) 0 else (v.toLong() * frame.outH / screen.height).toInt()

@@ -243,12 +243,12 @@ class IccoaSessionTest {
         await("IDR с SPS/PPS в TS") { car.received(sps + pps + idr) }
         await("P-кадр в TS") { car.received(p1) }
 
-        // Тач в пикселях экрана из события (960×540) масштабируется в кадр ГУ 1920×1080.
+        // Тач в пикселях потока: width/height события (960×540) не масштабируют (h1876).
         car.input(phone.cfg.uibcPort,
             """{"type":1,"action":0,"count":1,"x0":480,"y0":270,"trackID0":0,"width":960,"height":540}""",
             """{"type":1,"action":1,"count":1,"x0":480,"y0":270,"trackID0":0,"width":960,"height":540}""",
             """{"type":2,"action":0,"keycode":4}""", """{"type":2,"action":1,"keycode":4}""")
-        await("тач") { peer.touches.firstOrNull() == Triple(0, 960, 540) }
+        await("тач") { peer.touches.firstOrNull() == Triple(0, 480, 270) }
         await("кнопка UIBC") { 4 in peer.keys }
         // m12 приходит парой: в ядро идёт только нажатие.
         car.send(IccoaControl.KEY_EVENT, PbWriter().int32(1, 0).int32(2, 87).toByteArray())
