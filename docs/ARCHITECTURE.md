@@ -238,7 +238,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 |---|---|
 | EIO через секунды после PAUSE | heartbeat на PAUSE: `CarLifeSession.pauseHeartbeat`, флаг `huVw20082120`, настройка `PauseHeartbeat`; ADR 0007, 0085 |
 | «Подключено», картинка замерла, помогает только передёрнуть кабель | ГУ перестала читать USB: `StreamTransport.checkWriteStall` закрывает сессию через 15 с, в логе `запись в ГУ висит`; ADR 0085 |
-| EIO сразу после крупного IDR | `IdrBitrateCeiling`, потолки по каналу; ADR 0008 |
+| EIO или EOF сразу после крупного IDR | `IdrBitrateCeiling`, потолки по каналу; ADR 0008. Для ГУ без своего флага — настройка `IdrCap` («Для разработчиков» › «Лимит веса ключевого кадра»): `IdrSizeGuard` + `CarLifeSession.idrCapKeyFrame`, в логе `IDR cap:`; ADR 0086 |
 | Рабочий стол: кнопка голоса молчит / Алиса не в панели | `AaBridgeCore.phoneAssistant` → `DesktopKeys.voice` → `LauncherActions.toggleAssistant`, слот `EmbedHost.alice`; запасной `dex/PhoneAssistant`; в логе `ASSIST`, `EMBED alice`; ADR 0026 |
 | Маршрут от Алисы не в плитке / висит на телефоне | `LauncherActions.assistantOpened`, `carapp/RouteIntent`, `CarAppSession.newIntent` (повторный getTemplate), `PhoneAssistant.closePhoneTasks`; в логе `ASSIST маршрут`, `CARAPP onNewIntent`; ADR 0026 |
 | Машинный вид навигатора: микрофон / руль не ищут, плашка «Голосовой поиск недоступен» | `LauncherActions.toggleAssistant` (`carNavVisible`), `launcher/VoiceSearch` (SpeechRecognizer → `CarAppHost.newIntent` NAVIGATE `geo:0,0?q=`), `VoiceSearchPill` в `AliceVoiceUi`; в логе `VOICE поиск`, `CARAPP onNewIntent`; ADR 0090 |
