@@ -129,9 +129,11 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_access_ended) }
                 core.tick()
                 core.desktopVideoError?.let { fail(it) }
+                // h1867: JLR шлёт PAUSE через 0,1 с после START - на паузе кадров нет, отсчёт 30 с заново после START
+                if (generationStartedAt != 0L && !firstFrame && core.videoPaused) generationStartedAt = System.nanoTime()
                 if (generationStartedAt != 0L && !firstFrame &&
                     System.nanoTime() - generationStartedAt > TimeUnit.SECONDS.toNanos(30)) {
-                    fail(text(R.string.desk_err_no_first_frame))
+                    fail(text(R.string.desk_err_no_first_frame), DesktopFailure.NO_FIRST_FRAME)
                 }
             } catch (e: Exception) { fail(e.message ?: text(R.string.desk_err_generic)) }
         }, 500, 500, TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) {

@@ -539,7 +539,10 @@ class AaBridgeCore(
     fun pauseHeartbeat() = pauseHeartbeatProvider()
     private val mediaReleaseTimer = AudioTimer()
     private val voiceExitTimer = AudioTimer()
-    private var carlifePaused = false          // VIDEO_ENCODER_PAUSE после последнего START
+    @Volatile private var carlifePaused = false          // VIDEO_ENCODER_PAUSE после последнего START
+
+    /** ГУ на паузе видео (PAUSE после START): кадров не будет до следующего START. */
+    val videoPaused: Boolean get() = carlifePaused
     private var exitPending = false            // «Выйти» в AA: GO_TO_DESKTOP ушёл, ждём PAUSE от ГУ, чтобы отдать AA NATIVE
     private var huPausedAa = false             // плеер AA поставили на паузу, когда ГУ ушло на свой источник; MEDIA не пересылаем до play
     private var callPausedAa = false           // huPausedAa поставил звонок (muteMediaOnCall), а не уход ГУ на радио: по концу звонка снимаем сами

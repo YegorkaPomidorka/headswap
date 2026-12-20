@@ -1451,7 +1451,7 @@ class BridgeService : Service() {
      * поэтому без проверок экрана, блокировки и аксессуара - иначе на vivo по Wi-Fi стол не вернётся никогда.
      */
     private fun canRecoverDesktop(current: CarLifeSession, reason: DesktopFailure): Boolean = when (reason) {
-        DesktopFailure.HELPER_UNAVAILABLE -> canRecoverDesktop(current)
+        DesktopFailure.HELPER_UNAVAILABLE, DesktopFailure.NO_FIRST_FRAME -> canRecoverDesktop(current)
         DesktopFailure.VDM_HOST_RESTARTING -> runCatching {
             alive && !stopRequested && session === current && DelegatedDesktopAccess.isReady(this)
         }.getOrDefault(false)
