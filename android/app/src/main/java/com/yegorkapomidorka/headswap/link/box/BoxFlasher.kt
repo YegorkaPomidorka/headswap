@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
 import android.os.PatternMatcher
@@ -296,17 +297,31 @@ object BoxFlasher {
     private fun join(my: Int, onNone: Step): Link {
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val l = request(cm, 60_000)
-        link?.close()
-        link = l
-        while (l.net == null) {
-            alive(my)
-            if (l.unavailable) {
-                WLog.ev(WLog.LINK, "box-flash-join-unavailable")
-                finish(my, onNone)
-                throw Cancelled()
+        // бокс в скане - только его сеть; нет - все по очереди (скан бывает пустым или старым, h1867)
+        val seen = pickAp()
+        val aps = seen?.let { listOf(it) } ?: APS
+        val timeoutMs = if (aps.size == 1) 60_000 else 20_000
+        var found: Link? = null
+        for (a in aps) {
+            ap = a
+            WLog.ev(WLog.LINK, "box-flash-ap", "prefix" to a.first, "scan" to (seen != null))
+            val t0 = System.currentTimeMillis()
+            val cur = request(cm, timeoutMs)
+            link?.close()
+            link = cur
+            while (cur.net == null && !cur.unavailable) {
+                alive(my)
+                Thread.sleep(100)
             }
-            Thread.sleep(100)
+            if (cur.net != null) { found = cur; break }
+            // раньше срока onUnavailable приходит только от «Отмена» в системном диалоге - дальше не перебираем
+            val cancelled = System.currentTimeMillis() - t0 < timeoutMs - 2_000
+            WLog.ev(WLog.LINK, "box-flash-join-unavailable", "prefix" to a.first, "cancelled" to cancelled)
+            if (cancelled) break
+        }
+        val l = found ?: run {
+            finish(my, onNone)
+            throw Cancelled()
         }
         await(my, 1_500) { l.ssid != null }      // SSID приходит отдельным колбэком после onAvailable
         boxName = l.ssid ?: boxName
@@ -314,10 +329,23 @@ object BoxFlasher {
         return l
     }
 
+    /** Сети боксов: префикс SSID и заводской пароль. Один запрос - один пароль, поэтому выбираем по скану. */
+    private val APS = listOf("Wireless" to "12345678", "smartBox" to "88888888")      // smartBox: AX1800M, h1867
+
+    @Volatile private var ap = APS[0]
+
+    /** Сеть бокса из кэша последнего скана; null - не видно (или нет разрешения). */
+    private fun pickAp(): Pair<String, String>? {
+        val wm = app.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        @Suppress("DEPRECATION")
+        val seen = try { wm.scanResults.map { it.SSID.orEmpty() } } catch (_: SecurityException) { emptyList() }
+        return APS.firstOrNull { (p, _) -> seen.any { it.startsWith(p, true) } }
+    }
+
     private fun request(cm: ConnectivityManager, timeoutMs: Int): Link {
         val spec = WifiNetworkSpecifier.Builder()
-            .setSsidPattern(PatternMatcher("Wireless", PatternMatcher.PATTERN_PREFIX))
-            .setWpa2Passphrase("12345678").build()
+            .setSsidPattern(PatternMatcher(ap.first, PatternMatcher.PATTERN_PREFIX))
+            .setWpa2Passphrase(ap.second).build()
         val req = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)      // AP бокса без интернета
