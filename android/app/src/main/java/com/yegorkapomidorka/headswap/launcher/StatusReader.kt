@@ -24,7 +24,10 @@ data class StatusInfo(
     val bluetooth: Boolean = false, val wifi: Boolean = false, val volume: Int = 0,
     /** Заряд самого телефона 0..100; -1 - неизвестен (значок не рисуем). */
     val battery: Int = -1, val charging: Boolean = false,
-)
+) {
+    /** «PM» / «AM» плитки «Часы» при 12 ч; при 24 ч пусто. */
+    fun amPm(twelveHour: Boolean): String = if (!twelveHour) "" else if (pm) "PM" else "AM"
+}
 
 internal object StatusReader {
     // цифры всегда латинские (и при арабском языке): Locale.ROOT, названия дней - в языке приложения

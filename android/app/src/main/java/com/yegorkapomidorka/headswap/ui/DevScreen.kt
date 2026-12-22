@@ -35,6 +35,7 @@ import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
 import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
+import com.yegorkapomidorka.headswap.aa.IdrCap
 import com.yegorkapomidorka.headswap.aa.MediaChunk
 import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
@@ -62,6 +63,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
     private var customCalc: View? = null
     private val customVals = arrayOfNulls<TextView>(4)
     private var customUpdating = false
+    private val idrCapRows = LinkedHashMap<IdrCap, RadioRow>()
 
     /** AVC-энкодеры телефона (null = список получить не удалось, тогда размер не проверяем). Список не меняется, считаем один раз. */
     private val avcEncoders: List<MediaCodecInfo.VideoCapabilities>? by lazy {
@@ -160,6 +162,19 @@ class DevScreen(host: MainActivity) : Screen(host) {
 
         body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
         body.addView(certCard())
+
+        body.addView(c.sectionTitle(c.getString(R.string.dev_section_idr_cap)))
+        for (m in IdrCap.values()) {
+            val title = if (m == IdrCap.OFF) c.getString(R.string.idr_cap_off) else c.getString(R.string.idr_cap_kb, m.kb)
+            val row = RadioRow(c, title, "") { setIdrCap(m) }
+            idrCapRows[m] = row
+            body.addView(row.view, lp(MATCH, WRAP))
+        }
+        body.addView(
+            c.text(c.getString(R.string.dev_idr_cap_note), 13f, 400, c.clr(R.color.on2)),
+            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
+        )
+        refreshIdrCap()
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_desktop)))
         val desktopRows = mutableListOf(
@@ -288,6 +303,15 @@ class DevScreen(host: MainActivity) : Screen(host) {
         }
         body.addView(c.text(c.getString(note), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 2, 8, 0))
         refresh()
+    }
+
+    private fun setIdrCap(m: IdrCap) {
+        aa.idrCap = m
+        refreshIdrCap()
+    }
+
+    private fun refreshIdrCap() {
+        for ((m, row) in idrCapRows) row.setSelected(aa.idrCap == m)
     }
 
     private fun row(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) =
