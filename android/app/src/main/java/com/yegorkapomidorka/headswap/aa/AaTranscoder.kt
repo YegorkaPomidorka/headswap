@@ -219,7 +219,7 @@ class AaTranscoder(
         log("транскодер: энкодер $encoderName ${width}x$height (вход ${if (directSurface) "Surface DeX, одно кодирование" else "AA"} ${srcWidth}x$srcHeight${if (crop.isNone) "" else ", кроп $crop"}) ${fps}fps ${bitrate / 1000}kbps ($encoderNote, $modeNote)")
     }
 
-    /** Для калибровки Honda 20772122: принял ли энкодер QP I-кадра и какие QP-параметры он вообще знает. */
+    /** Для калибровки лимита веса IDR ([IdrCap], Honda 20772122): принял ли энкодер QP I-кадра и какие QP-параметры он вообще знает. */
     private fun logQpSupport(c: MediaCodec) {
         if (Build.VERSION.SDK_INT < 31) {
             log("транскодер: QP I-кадра (iqpmin=$iQpMin) нужен API 31+, на этом устройстве не задан")
@@ -312,7 +312,7 @@ class AaTranscoder(
         // как у Baidu (Recorder.java:1364, MediaFormatUtils.java:48): на статичном экране кадр повторяется раз в 100 мс
         val repeat = Regex("""repeat=(\d+)""").find(tuning)?.groupValues?.get(1)?.toLong() ?: REPEAT_AFTER_US
         f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, repeat)
-        // Honda 20772122: минимальный QP I-кадра, чтобы IDR не раздувался (битрейт его размер не держит); только с первой попытки,
+        // Лимит веса IDR ([IdrCap], Honda 20772122): минимальный QP I-кадра, чтобы IDR не раздувался (битрейт его размер не держит); только с первой попытки,
         // отказ вендорного ключа не должен валить лесенку уровней
         if (withQp && Build.VERSION.SDK_INT >= 31) iQpMin?.let { f.setInteger(MediaFormat.KEY_VIDEO_QP_I_MIN, it) }
         if (level == BAIDU_WITH_LEVEL || level == BAIDU_NO_LEVEL) {

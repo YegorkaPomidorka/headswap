@@ -138,22 +138,6 @@ public final class ManualAccessPolicy {
         return MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), given.getBytes(StandardCharsets.US_ASCII));
     }
 
-    /**
-     * The command typed on the computer after `adb -d shell`. The APK path is embedded literally so no
-     * `$(pm path ...)` has to survive the computer's own shell; it is revalidated against shell metacharacters.
-     */
-    public static String shellCommand(String apkPath, Options options) {
-        requireApkPath(apkPath);
-        requirePackage(options.packageName);
-        requireToken(options.token);
-        return "CLASSPATH=" + apkPath + " app_process / " + ENTRY + " --package " + options.packageName
-            + " --token " + options.token + (options.audio ? " --audio" : "") + (options.vdm ? " --vdm" : "");
-    }
-
-    public static String adbCommand(String apkPath, Options options) {
-        return "adb -d shell " + shellCommand(apkPath, options);
-    }
-
     public static void requireApkPath(String apkPath) {
         if (apkPath == null || !APK_PATH.matcher(apkPath).matches()) throw new IllegalArgumentException("Некорректный путь к APK");
     }

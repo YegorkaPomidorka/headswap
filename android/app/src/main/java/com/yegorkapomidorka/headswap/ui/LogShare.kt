@@ -74,7 +74,7 @@ class LogProvider : ContentProvider() {
 object LogShare {
     // в манифесте authority = ${applicationId}.logs: у варианта smoke свой id, иначе две установки конфликтуют
     const val AUTHORITY = BuildConfig.APPLICATION_ID + ".logs"
-    private const val MAX_FILE_BYTES = 4L * 1024 * 1024
+    private const val MAX_FILE_BYTES = AppLog.MAX_FILE_BYTES
     private const val MAX_LOGS = 5
     private const val WL_MARK = " WL "
 
@@ -165,7 +165,9 @@ object LogShare {
             z.putNextEntry(ZipEntry("device.txt"))
             z.write(deviceInfo(ctx).toByteArray(Charsets.UTF_8))
             z.closeEntry()
-            val files = logFiles(ctx).take(MAX_LOGS)
+            val all = logFiles(ctx)
+            // обычный режим: все свежие логи в пределах бюджета (файл ≠ поездка, бывают крохотные от перезапусков)
+            val files = all.take(if (AppLog.verbose) MAX_LOGS else AppLog.keepNewest(all.map { it.length() }, AppLog.KEEP_BYTES))
             for (f in files) {
                 z.putNextEntry(ZipEntry("logs/${f.name}"))
                 copyTail(f, z)
@@ -240,6 +242,9 @@ object LogShare {
             appendLine("  тишина перед подсказкой: ${aa.ttsPreroll.name}")
             appendLine("  прореживание тача: ${aa.touchDecimation.name}")
             appendLine("  двойное касание: ${aa.dupDownFilter.name}")
+            appendLine("  heartbeat на паузе: ${aa.pauseHeartbeat.name}")
+            appendLine("  лимит кадра 15 КБ: ${aa.frameLimit15k}")
+            appendLine("  дроп опоздавшей музыки: ${aa.dropStaleMedia}")
             appendLine("  мой автомобиль: ${aa.carPreset?.let { p -> "${p.name}${if (aa.carSettings.copy(desktopFps = p.settings.desktopFps) == p.settings) "" else ", настройки изменены вручную"}" } ?: "не выбрана"}")
             appendLine("  сертификат: ${aa.certSet}")
             appendLine("  микрофон: ${aa.micMode.label}, MODULE_STATUS VR: ${aa.micVrStatus}")

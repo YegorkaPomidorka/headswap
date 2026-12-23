@@ -143,6 +143,33 @@ class AaBridgeCoreTest {
     }
 
     @Test
+    fun lgePiviChannelForcesTranscodeAndResetsOnAttach() {
+        // h582/h1721: Range Rover Evoque, VIDEO_DATA > ~16 КиБ вешает чтение USB
+        core.onHuStatistic("20622111")
+        assertFalse(core.huLgePivi21110001)
+        core.transcodeEnabled = false
+        core.onHuStatistic("21110001")
+        assertTrue(core.huLgePivi21110001)
+        assertTrue(core.huMazda20622111)
+        assertTrue(core.transcodeEnabled)
+        core.attach(link)
+        assertFalse(core.huLgePivi21110001)
+    }
+
+    @Test
+    fun frameLimit15kPrefActsLikeLgePiviOnAnyChannel() {
+        core.transcodeEnabled = false
+        core.onHuStatistic("20832125")
+        assertFalse(core.huLgePivi21110001)
+        core.frameLimit15kProvider = { true }
+        core.onHuStatistic("20832125")
+        assertTrue(core.huLgePivi21110001)
+        assertTrue(core.transcodeEnabled)
+        core.attach(link)
+        assertFalse(core.huLgePivi21110001)
+    }
+
+    @Test
     fun mobisFlagFromHuInfoOrChannelForcesTranscode() {
         // h242: Tucson (Mobis CCNC) опознаётся по HU_INFO, запасной признак - канал 20022188
         assertFalse(core.huMobisNx4c)
@@ -1565,6 +1592,52 @@ class AaBridgeAudioTest {
         core.onAudioStop(SPEECH)
         timers.advance(1500)
         assertEquals(listOf("M2=1", "A4:0x40001", "A4:0x40003", "A4:0x40002"), link.events.toList())
+    }
+
+    @Test
+    fun elantraNavWithoutMusicGoesToMediaAloneThenPause() {
+        core.onHuStatistic("20022191")                                   // Hyundai Elantra (плата IX35): TTS не играет (ADR 0093)
+        core.onCarlifeStart()
+        core.onAudioStart(SPEECH)
+        core.onAudioData(SPEECH, pcm(640), 1)
+        assertTrue(link.audio.none { it.chan == 4 })                     // ни TTS INIT, ни данных TTS
+        assertTrue(link.modules.none { it.first == 2 })                  // NAVI=1 под подсказку не поднимаем
+        val media = link.audio.filter { it.type == CarlifeAudio.dataType(CarlifeAudio.CH_MEDIA) }
+        assertEquals(0x30001, link.audio[0].type)                        // MEDIA INIT
+        assertEquals((400 * 32 + 640) / 2 * 3 * 4, media.sumOf { it.payload.size })   // 400 мс тишины + речь, 16 кГц моно -> 48 кГц стерео
+        core.onAudioStop(SPEECH)
+        timers.advance(1499)
+        assertEquals(0, link.audio.count { it.type == 0x30003 })
+        timers.advance(1)
+        assertEquals(1, link.audio.count { it.type == 0x30003 })         // MEDIA открывали только ради подсказки: PAUSE
+        assertEquals("M3=0", link.events.last())
+    }
+
+    @Test
+    fun elantraNavIsMixedIntoPlayingMusic() {
+        core.onHuStatistic("20022191")
+        core.onCarlifeStart()
+        core.onAudioData(MEDIA, ByteArray(8192), 1)
+        val before = link.audio.size
+        core.onAudioData(SPEECH, ByteArray(640) { if (it % 2 == 0) 0 else 0x10 }, 2)   // сэмплы 0x1000
+        assertEquals(before, link.audio.size)                            // речь ждёт пакета музыки
+        core.onAudioData(MEDIA, ByteArray(8192), 3)
+        val p = link.audio.last().payload
+        assertEquals(1, link.audio.count { it.type == 0x30001 })         // второй INIT не нужен
+        assertEquals(0x1000, (p[3839].toInt() shl 8) or (p[3838].toInt() and 0xFF))   // последний из 960 кадров речи (R)
+        assertEquals(0, p[3840].toInt() or p[3841].toInt())              // дальше музыка как была
+        assertTrue(link.audio.none { it.chan == 4 })
+    }
+
+    @Test
+    fun elantraNavGoesToTtsWhileHuOnItsOwnSource() {
+        core.onHuStatistic("20022191")
+        core.onCarlifeStart()
+        core.onAudioData(MEDIA, pcm(100), 1)
+        core.onCarlifeMusicControl(0)                                    // ГУ ушла на радио: MEDIA она не играет
+        link.audio.clear()
+        core.onAudioData(SPEECH, pcm(640), 2)
+        assertEquals(0x40001, link.audio.first { it.chan == 4 }.type)
     }
 
     @Test

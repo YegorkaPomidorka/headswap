@@ -38,7 +38,7 @@ internal object EmbeddedSessionRegistry {
 
     fun activate(owner: Any, remote: IDexUserService, displayId: Int, calls: ExecutorService) = synchronized(lock) {
         require(displayId > 0)
-        check(parent == null || parent?.owner === owner) { "Предыдущий рабочий стол ещё активен" }
+        check(parent == null || parent?.owner === owner) { "Предыдущий сеанс Headswap ещё активен" }
         parent = Parent(owner, remote, displayId, calls)
     }
 
@@ -109,10 +109,6 @@ internal object EmbeddedSessionRegistry {
         activeCall(lease) { it.launchChildApp(lease.token, packageName, className) }
         lease.packageName = packageName
     }
-    fun touch(uid: Int, handle: Int, action: Int, x: Float, y: Float) {
-        val lease = active(uid, handle)
-        activeCall(lease) { it.injectChildTouch(lease.token, action, x, y) }
-    }
     fun touchPoints(uid: Int, handle: Int, action: Int, actionIndex: Int, pointerIds: IntArray,
         xs: FloatArray, ys: FloatArray) {
         DesktopTouchState.validate(action, actionIndex, pointerIds, xs, ys)
@@ -126,10 +122,6 @@ internal object EmbeddedSessionRegistry {
     fun key(uid: Int, handle: Int, keycode: Int) {
         val lease = active(uid, handle)
         activeCall(lease) { it.injectChildKey(lease.token, keycode) }
-    }
-    fun producerLifetime(uid: Int, handle: Int): IBinder {
-        val lease = active(uid, handle)
-        return activeCall(lease) { it.childProducerLifetime(lease.token) }
     }
     fun taskState(uid: Int, handle: Int, packageName: String): Int {
         val lease = active(uid, handle)

@@ -152,6 +152,7 @@ fun LauncherRoot(connected: Boolean) {
                                 Garland(spec) // гирлянда на нижнем краю строки статуса: над окнами плиток, под язычком и шторкой
                                 NotificationsOverlay() // язычок и шторка уведомлений телефона из-под строки статуса; касания берёт только сам
                                 AliceVoicePill() // скрытая Алиса: слушаю / думаю / говорю / маршрут - снизу по центру
+                                VoiceSearchPill() // голосовой поиск в машинном виде навигатора - там же
                                 // входящий звонок поверх чужого приложения или экрана без карточки «Телефон»
                                 if (PhoneController.callState == CallState.RINGING && (model.area != Area.Home || spec.strip || model.layout.two)) {
                                     val r = metrics.dp(spec.radius)

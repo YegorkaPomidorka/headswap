@@ -366,6 +366,7 @@ fun HomeTileButtons() {
 /**
  * Вид «Часы»: крупные часы и дата; в малой плашке мельче. Размер ещё и по плитке: в ленте 1280x480 2T не влезало
  * по ширине - «13:…» (Егор 09.11). Моно-цифра ~0,62 кегля, время с запасом 15% по ширине и не выше 45% высоты.
+ * Вид выбирают в «Вид › Часы» ([ClockFaceId]): сцены рисует [SceneClock], ниже - «Простые».
  * Сезонно ([NewYearMode], ADR 0063): 31.12 с 23:00 - отсчёт до Нового года, 01-05.01 - поздравление над часами.
  */
 @Composable
@@ -382,6 +383,12 @@ private fun ClockFace(small: Boolean) {
         }
     }
     val mode = NewYearMode.at(now)
+    val face = LauncherModel.clockFace
+    if (face != ClockFaceId.PLAIN) {
+        SceneClock(face, mode, now, st.time, st.date, st.amPm(LauncherModel.clock12h), s.f2, (s.f1 * 1.2f).roundToInt())
+        if (mode is NewYearMode.Greeting) SparksLayer(LocalAccent.current)
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val base = if (small) s.t else s.t * 2
         val chars = maxOf(5, st.time.length)
@@ -416,8 +423,11 @@ private fun ClockFace(small: Boolean) {
                             }
                         }, color = accent, weight = FontWeight.Bold, align = TextAlign.Center, maxLines = 2, ellipsis = false, minSizePx = s.f2)
                     }
+                    // при 12 ч под временем AM/PM, дата - над ним, как в сценах
+                    val h12 = LauncherModel.clock12h
+                    if (h12) Txt(st.date, label, color = Pal.SEC2)
                     Txt(st.time, timeFs, weight = FontWeight.Bold, mono = true)
-                    Txt(st.date, if (small) s.f2 else s.f1, color = Pal.SEC2)
+                    Txt(if (h12) st.amPm(true) else st.date, label, color = Pal.SEC2)
                 }
             }
         }

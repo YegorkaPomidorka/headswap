@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -222,5 +223,67 @@ private fun NavArrow(size: androidx.compose.ui.unit.Dp) {
             lineTo(w * 11 / 24, w * 13 / 24); close()
         }
         drawPath(path, Color(0xFF141413))
+    }
+}
+
+/**
+ * Плашка голосового поиска в машинном виде навигатора ([VoiceSearch], макет «Голосовой поиск в машинном виде», 07.12):
+ * там же и того же вида, что у Алисы, но золотая. Слушаю + черновик фразы / Ищу адрес + фраза / ошибки. Тап убирает.
+ */
+@Composable
+fun VoiceSearchPill() {
+    val model = LauncherModel
+    val phase = VoiceSearch.phase
+    if (phase == VoiceSearchPhase.HIDDEN) return
+    val r = model.areaRect ?: return
+    val m = LocalMetrics.current
+    val k = if (m.spec.portrait) m.spec.t / 96f else m.spec.h / 720f
+    fun px(v: Int) = (v * k).roundToInt()
+    val left = if (model.area == Area.Navigator) AliceVoice.navLeftPx.coerceIn(0, (r.width / 2).roundToInt()) else 0
+    val centerX = r.left + left + (r.width - left) / 2f
+    var pillW by remember { mutableIntStateOf(0) }
+    val h = px(88)
+    val error = phase == VoiceSearchPhase.NO_SPEECH || phase == VoiceSearchPhase.UNAVAILABLE || phase == VoiceSearchPhase.NO_MIC
+    val title = when (phase) {
+        VoiceSearchPhase.LISTENING -> stringResource(R.string.l_vs_listening)
+        VoiceSearchPhase.SEARCHING -> stringResource(R.string.l_vs_searching)
+        VoiceSearchPhase.NO_SPEECH -> stringResource(R.string.l_vs_no_speech)
+        else -> stringResource(R.string.l_vs_unavailable)
+    }
+    val sub = when (phase) {
+        VoiceSearchPhase.LISTENING -> VoiceSearch.text
+        VoiceSearchPhase.SEARCHING -> "«${VoiceSearch.text}»"
+        VoiceSearchPhase.NO_SPEECH -> stringResource(R.string.l_vs_no_speech_hint)
+        VoiceSearchPhase.NO_MIC -> stringResource(R.string.l_vs_no_mic_hint)
+        else -> stringResource(R.string.l_vs_unavailable_hint)
+    }
+    Box(
+        Modifier
+            .absoluteOffset { IntOffset((centerX - pillW / 2f).roundToInt(), (r.bottom - px(28) - h).roundToInt()) }
+            .onSizeChanged { pillW = it.width }
+            .height(m.dp(h))
+            .clip(RoundedCornerShape(50))
+            .background(PILL_BG)
+            .border(m.dp(1), PILL_EDGE, RoundedCornerShape(50)),
+    ) {
+        Pressable(Modifier.height(m.dp(h)), description = stringResource(R.string.l_vs_close), onTap = { VoiceSearch.close() }) {
+            Row(Modifier.height(m.dp(h)).padding(start = m.dp(px(16)), end = m.dp(px(28))), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(m.dp(px(16)))) {
+                Box(Modifier.size(m.dp(px(56))).clip(CircleShape).background(if (error) Color(0xFF3A3F48) else GOLD),
+                    contentAlignment = Alignment.Center) {
+                    SvgIcon(if (phase == VoiceSearchPhase.UNAVAILABLE || phase == VoiceSearchPhase.NO_MIC) Ico.MIC_OFF else Ico.MIC,
+                        px(26), if (error) Color.White else Color(0xFF141413), stroke = 2.4f)
+                }
+                Column(Modifier.widthIn(max = m.dp(px(520))), verticalArrangement = Arrangement.spacedBy(m.dp(px(2)))) {
+                    Txt(title, px(24), color = Color.White, weight = FontWeight.SemiBold)
+                    if (sub.isNotBlank()) Txt(sub, px(17), color = SUB, maxLines = 1)
+                }
+                when (phase) {
+                    VoiceSearchPhase.LISTENING -> ListenBars(::px, GOLD)
+                    VoiceSearchPhase.SEARCHING -> ThinkDots(::px, GOLD)
+                    else -> Unit
+                }
+            }
+        }
     }
 }

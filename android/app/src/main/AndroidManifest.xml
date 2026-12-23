@@ -39,8 +39,8 @@
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
-    <!-- Android 12: запрос одной FINE без COARSE система молча отклоняет -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="32" />
+    <!-- Android 12: запрос одной FINE без COARSE система молча отклоняет; на 13+ COARSE - центр голосового поиска навигатора (VoiceSearch) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- привязка машины через CompanionDeviceManager: исключения на запуск foreground-сервиса и работу в фоне; обычные разрешения -->
     <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND" />
@@ -73,6 +73,10 @@
         <!-- свой хост Car App Library: навигаторы рабочего стола (carapp/CarAppCatalog.kt) -->
         <intent>
             <action android:name="androidx.car.app.CarAppService" />
+        </intent>
+        <!-- голосовой поиск в машинном виде навигатора: системное распознавание речи (launcher/VoiceSearch.kt) -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
         <!-- «Режим» › Android Auto, блок «Приложения для просмотра видео»: статус установки и запуск каталога (Fermata Auto, ParkedTube, AABrowser) -->
         <package android:name="me.aap.fermata.auto.dear.google.why" />

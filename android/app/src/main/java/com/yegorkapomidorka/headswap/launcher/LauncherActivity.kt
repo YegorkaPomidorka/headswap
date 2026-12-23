@@ -80,7 +80,6 @@ class LauncherActivity : ComponentActivity() {
         ForeignActions.reload(this, currentDisplayId(), goHome = false) // сразу в чужой лаунчер, если он выбран
         // дочерние окна живут с плотностью дисплея ГУ
         val dpi = resources.displayMetrics.densityDpi.coerceIn(96, 1280)
-        LauncherModel.densityDpi = dpi
         EmbedHost.densityDpi = dpi
         EmbedHost.appContext = applicationContext
         window.setDecorFitsSystemWindows(false)

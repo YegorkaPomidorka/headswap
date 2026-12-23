@@ -21,8 +21,10 @@ class HomeLogicTest {
         worked: Boolean = false,
         refusedFresh: Boolean = false,
         checking: Boolean = false,
+        videoRes: String = "1280×720",
+        huRes: String? = null,
     ) = Inputs(
-        running, status, protocol, serverRunning, ended, graceLeft, 8, usbAudio, setupError, wireless = wireless,
+        running, status, protocol, serverRunning, ended, graceLeft, 8, usbAudio, setupError, videoRes = videoRes, huRes = huRes, wireless = wireless,
         refusedForMs = refusedMs, versionHangs = hangs, serverWorked = worked, refusedFresh = refusedFresh, serverChecking = checking,
     )
 
@@ -136,6 +138,20 @@ class HomeLogicTest {
         // проба сказала «запущен»: свежесть отказа не важна
         val running = HomeLogic.compute(inp(running = true, status = status, protocol = true, worked = true, serverRunning = true, refusedFresh = true))
         assertEquals(Phase.WAITING, running.phase)
+    }
+
+    @Test
+    fun videoWarnOnlyWhenHuAsksOtherSize() {
+        val on = "мост: AA -> CarLife (перекодирование)"
+        fun at(hu: String?) = HomeLogic.compute(inp(running = true, status = on, videoRes = "1920×720", huRes = hu))
+        val bad = at("1280×720")
+        assertEquals(StageState.WARN, bad.stages[3].second.first)
+        assertEquals(UiText.res(R.string.home_res_mismatch, "⁦1280×720⁩"), bad.videoWarn)
+        val ok = at("1920×720")
+        assertEquals(StageState.DONE, ok.stages[3].second.first)
+        assertNull(ok.videoWarn)
+        // ГУ ещё не подключалась: сравнивать не с чем
+        assertNull(at(null).videoWarn)
     }
 
     @Test

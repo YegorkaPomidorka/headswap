@@ -57,8 +57,16 @@ internal object DesktopMediaMeta {
         main.post(tick)
     }
 
+    /**
+     * В слоте приложения на экране ГУ открыт пакет, и его медиасессия играет: мост на это время придерживает видео
+     * (VideoHold). Обновляется тиком раз в секунду, читается на каждый кадр энкодера.
+     */
+    @Volatile var videoPlaying = false
+        private set
+
     fun stop() = onMain {
         main.removeCallbacks(tick)
+        videoPlaying = false
         core = null
         context = null
         lastMetaKey = null
@@ -77,6 +85,12 @@ internal object DesktopMediaMeta {
         try {
             val manager = ctx.getSystemService(MediaSessionManager::class.java)
             val sessions = manager.getActiveSessions(null).filter { it.packageName != ctx.packageName }
+            val fg = com.yegorkapomidorka.headswap.launcher.EmbedHost.app.takeIf { it.interactive }?.pkg
+            val fgPlaying = fg != null && sessions.any { it.packageName == fg && it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            if (fgPlaying != videoPlaying) {
+                videoPlaying = fgPlaying
+                AppLog.i("DESKTOP META: приложение на экране ${if (fgPlaying) "играет ($fg)" else "не играет"}", false)
+            }
             val preferred = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) manager.mediaKeyEventSessionPackageName else null
             val c = MusicLogic.pickSession(sessions, { it.packageName }, { it.playbackState?.state == PlaybackState.STATE_PLAYING }, preferred)
             if (c?.packageName != lastPkg) {

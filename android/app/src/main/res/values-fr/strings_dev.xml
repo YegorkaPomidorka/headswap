@@ -21,6 +21,8 @@
 
     <string name="dev_section_music_chunk">Taille des paquets musique (expérimental)</string>
     <string name="dev_music_chunk_note">Plus petite, elle réduit le tampon de l\'autoradio mais augmente le nombre de paquets sur l\'USB. Si le son saccade, revenez à « Comme l\'envoie Android Auto »</string>
+    <string name="dev_drop_stale_title">Abandonner le son en retard</string>
+    <string name="dev_drop_stale_sub">Activez si le son est en retard sur l\'image. La musique peut saccader sur les autoradios lents</string>
     <string name="dev_section_voice_chunk">Taille des paquets voix (expérimental)</string>
     <string name="dev_voice_chunk_note">Réponses de l\'assistant et consignes de navigation. Auto : 1024 o sur VW CNS2 Delphi, sinon comme l\'envoie AA</string>
     <string name="dev_section_tts_preroll">Silence avant la consigne (expérimental)</string>
@@ -31,6 +33,12 @@
     <string name="dev_touch_decimation_note">Ignorer un MOVE sur deux : l\'autoradio envoie jusqu\'à ~70 événements par seconde, la vidéo tourne à 30 ips au maximum. Le dernier point avant que le doigt se lève n\'est jamais perdu.</string>
     <string name="dev_section_dup_down">Double appui sur l\'autoradio</string>
     <string name="dev_dup_down_note">Certains autoradios (Honda) envoient chaque appui deux fois : les boutons du lanceur se déclenchent deux fois, les Réglages s\'ouvrent et se ferment aussitôt. Le filtre ignore le second DOWN au même point sans UP.</string>
+    <string name="dev_section_pause_heartbeat">Heartbeat en pause vidéo</string>
+    <string name="dev_pause_heartbeat_note">Quand vous quittez l\'écran Headswap pour un autre écran de l\'autoradio, la vidéo est mise en pause. Certains autoradios (VW, Skoda CNS3) coupent l\'USB après 5–9 s sans heartbeat fréquent. Auto l\'active pour les autoradios connus. S\'applique à la prochaine pause.</string>
+    <string name="dev_section_idr_cap">Taille max. des images clés</string>
+    <string name="dev_idr_cap_note">Pour les autoradios qui se figent ou coupent l\'USB après des images clés lourdes (carte de navigation plein écran). Les images clés plus lourdes ne sont pas envoyées, le débit baisse, l\'encodeur compresse davantage les images clés. Desktop et transcodage uniquement, pas le passthrough direct. S\'applique à la reconnexion.</string>
+    <string name="idr_cap_off">Désactivé</string>
+    <string name="idr_cap_kb">%1$d Ko</string>
 
 
     <string name="dev_section_video">Vidéo (appliqué à la reconnexion)</string>
@@ -38,6 +46,8 @@
     <string name="dev_own_idr_sub">Toutes les 2 s, le téléphone envoie à l\'autoradio sa propre image clé : l\'image revient après la caméra de recul et le menu de la voiture. Désactivez si l\'autoradio récupère seul (p. ex. VW) : moins de trafic et de charge sur le téléphone</string>
     <string name="dev_video_time_ms_title">Horodatage vidéo en ms</string>
     <string name="dev_video_time_ms_sub">Expérience : champ time de VIDEO_DATA en millisecondes (comme la musique) au lieu de secondes. Activez si la vidéo de l\'autoradio saccade ou se fige ; désactivez si c\'est pire</string>
+    <string name="dev_frame_limit_title">Limite de trame 15 Ko</string>
+    <string name="dev_frame_limit_sub">Pour les autoradios qui coupent l\'USB ~12 s après une grosse trame. Force le transcodage, image plus douce</string>
     <string name="dev_custom_res_title">Résolution personnalisée</string>
     <string name="dev_custom_res_sub">À la place du mode des réglages vidéo</string>
     <string name="dev_section_desktop">Bureau de l\'autoradio</string>
@@ -90,6 +100,8 @@
     <string name="dev_log_share">Partager le journal</string>
     <string name="dev_log_save_zip">Enregistrer en .zip</string>
     <string name="dev_log_clear">Effacer</string>
+    <string name="dev_verbose_log_title">Journalisation étendue</string>
+    <string name="dev_verbose_log_sub">Hexdumps des messages et du flux brut, les anciens journaux sont conservés. Sinon, seuls les 20 Mo de journaux les plus récents sont gardés</string>
     <string name="dev_log_archive_note">L\'archive contient : le journal, le modèle du téléphone et la version d\'Android, les réglages du pont, les données de l\'autoradio. Ni contacts ni position.</string>
 
     <string name="dev_section_notes">Remarques</string>

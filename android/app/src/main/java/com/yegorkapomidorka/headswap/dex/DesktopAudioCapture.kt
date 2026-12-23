@@ -49,6 +49,12 @@ class DesktopAudioCapture(context: Context) {
     private val audioManager = this.context.getSystemService(AudioManager::class.java)
     /** Множитель PCM из STREAM_MUSIC (DesktopVolumeGain); 1 - без изменений. Пишет главный поток в reconcile. */
     @Volatile private var gain = 1f
+    /**
+     * h1796: захват этой связи шёл и снят по истёкшей аренде записи. CarLifeSession.close() закрывает аренду раньше,
+     * чем BridgeService дойдёт до паузы, и тик reconcile успевает сбросить running: без флага музыка уходит в динамик.
+     */
+    var outputLost = false
+        private set
     private class Capture(val core: AaBridgeCore, val generation: Long) {
         val cancelled = AtomicBoolean()
     }
@@ -70,6 +76,7 @@ class DesktopAudioCapture(context: Context) {
         usb = isUsb
         canCaptureOutput = canCapture
         failed = false
+        outputLost = false
         main.removeCallbacks(tick)
         tick.run()
     }
@@ -103,6 +110,7 @@ class DesktopAudioCapture(context: Context) {
         val permitted = outputFresh && DesktopAudioPolicy.mayCapture(enabled, delegated, ready, permission,
             usb, current.isCarlifeStarted && current.hasCarlifeLink, current.audioViaUsb)
         if (!permitted) {
+            if (!outputFresh && DesktopAudioState.running) outputLost = true
             if (!outputFresh && worker?.cancelled?.compareAndSet(false, true) == true)
                 AppLog.i("DESKTOP AUDIO: USB write lease expired; releasing playback capture", false)
             worker?.cancelled?.set(true)
@@ -190,7 +198,8 @@ class DesktopAudioCapture(context: Context) {
                     loopback = DesktopAudioLoopback.open(context, DesktopAudioPolicy.SAMPLE_RATE, withNav = separateNav)
                     record = loopback.record
                     navRecord = loopback.navRecord
-                    if (navRecord != null && !startNav(navRecord)) {
+                    val pro = loopback.proRecord
+                    if (navRecord != null && (!startNav(navRecord) || (pro != null && !startNav(pro)))) {
                         // навигационный микс без читателя глушил бы подсказки: возвращаем старую схему, голос в MEDIA
                         AppLog.i("DESKTOP h1318: микс навигации не стартовал, голос в MEDIA", false)
                         val broken = loopback
@@ -222,12 +231,15 @@ class DesktopAudioCapture(context: Context) {
             }
             main.post { if (worker === capture && !capture.cancelled.get()) {
                 DesktopAudioState.running = true
+                outputLost = false
                 DesktopAudioState.status = "Звук передаётся по USB"
             } }
             AppLog.i("DESKTOP AUDIO: ${if (loopback != null) "AudioMix loopback (media/game/unknown)" else "REMOTE_SUBMIX"} PCM 48000 Hz stereo16 started (memory only)")
             navRecord?.let { nav ->
                 // отдельная нить: подпор CarLife на MEDIA не должен задерживать подсказки, а подсказки - музыку
-                navThread = Thread({ runNav(capture, nav, navStop, navFailure) }, "headswap-nav-audio").also { it.start() }
+                val pro = loopback?.proRecord
+                val proMix = pro?.let { NavProMix(loopback!!.proGain) }
+                navThread = Thread({ runNav(capture, nav, pro, proMix, navStop, navFailure) }, "headswap-nav-audio").also { it.start() }
             }
             val input = ByteArray(DesktopAudioPolicy.READ_BYTES)
             val frames = DesktopPcmFrames()
@@ -274,6 +286,7 @@ class DesktopAudioCapture(context: Context) {
             navStop.set(true)
             runCatching { navThread?.join(NAV_JOIN_MS) }   // нить сама шлёт SPEECH STOP, если поток был открыт; запись закрываем после неё
             runCatching { navRecord?.stop() }
+            runCatching { loopback?.proRecord?.stop() }
             if (started) runCatching { record?.stop() }
             if (loopback != null) loopback.release() else runCatching { record?.release() }
             if (started) runCatching { sessions.runIfCurrent(capture.generation) {
@@ -305,24 +318,34 @@ class DesktopAudioCapture(context: Context) {
      * без громкости STREAM_MUSIC (подсказки крутит ГУ) и без DesktopAudioState.level. Гейт тишины с коротким удержанием:
      * пауза между фразами закрывает поток, первая слышимая порция открывает его сразу и не теряется.
      */
-    private fun runNav(capture: Capture, nav: AudioRecord, stop: AtomicBoolean, failure: AtomicReference<Throwable?>) {
+    private fun runNav(capture: Capture, nav: AudioRecord, pro: AudioRecord?, proMix: NavProMix?,
+                       stop: AtomicBoolean, failure: AtomicReference<Throwable?>) {
         val input = ByteArray(DesktopAudioPolicy.READ_BYTES)
+        val proInput = ByteArray(DesktopAudioPolicy.READ_BYTES)
         val frames = DesktopPcmFrames()
+        val proFrames = DesktopPcmFrames()
         val downmix = NavPcmDownmix()
         val gate = DesktopSilenceGate(NAV_HOLD_MS)
         var open = false
+        var burstPeak = 0f
         try {
             while (!capture.cancelled.get() && !stop.get()) {
                 val count = nav.read(input, 0, input.size, AudioRecord.READ_NON_BLOCKING)
                 check(count >= 0) { "Ошибка чтения звука навигации Android: $count" }
-                if (count == 0) { Thread.sleep(5); continue }
-                val stereo = frames.append(input, count)
+                val proCount = pro?.read(proInput, 0, proInput.size, AudioRecord.READ_NON_BLOCKING) ?: 0
+                check(proCount >= 0) { "Ошибка чтения звука Яндекс Про Android: $proCount" }
+                if (count == 0 && proCount == 0) { Thread.sleep(5); continue }
+                val navStereo = if (count > 0) frames.append(input, count) else null
+                val stereo = if (proMix == null) navStereo ?: continue
+                    else proMix.push(navStereo, if (proCount > 0) proFrames.append(proInput, proCount) else null)
                 if (stereo.isEmpty() || capture.cancelled.get()) continue
                 val step = gate.step(DesktopSilenceGate.audible(stereo), SystemClock.elapsedRealtime())
                 if (step == DesktopSilenceGate.Step.DROP) continue
                 val mono = downmix.process(stereo)
-                if (step == DesktopSilenceGate.Step.START) AppLog.i("DESKTOP h1318: голос навигатора пошёл, SPEECH START", false)
-                if (step == DesktopSilenceGate.Step.STOP) AppLog.i("DESKTOP h1318: голос навигатора затих ${NAV_HOLD_MS} мс, SPEECH STOP", false)
+                if (step == DesktopSilenceGate.Step.START) { burstPeak = 0f; proMix?.takeProPeak(); AppLog.i("DESKTOP h1318: голос навигатора пошёл, SPEECH START", false) }
+                burstPeak = maxOf(burstPeak, peak(stereo))
+                if (step == DesktopSilenceGate.Step.STOP) AppLog.i("DESKTOP h1318: голос навигатора затих ${NAV_HOLD_MS} мс, SPEECH STOP, пик ${"%.2f".format(burstPeak)}" +
+                    (proMix?.let { ", Про до усиления ${"%.2f".format(it.takeProPeak())}" } ?: ""), false)
                 sessions.runIfCurrent(capture.generation) {
                     if (capture.cancelled.get()) return@runIfCurrent
                     when (step) {

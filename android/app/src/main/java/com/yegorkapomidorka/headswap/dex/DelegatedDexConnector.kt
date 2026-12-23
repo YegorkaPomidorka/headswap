@@ -118,7 +118,9 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_activate) }
                 val intent = Intent(context, DelegatedDesktopService::class.java).setAction(bindAction)
                     .putExtras(Bundle().apply { putBinder(DelegatedInputGateway.EXTRA_BINDER, inputGateway) })
-                bindRequested = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+                // без важности HyperOS держит :delegated в cached (adj 705) и убивает при нехватке памяти посреди сессии
+                bindRequested = context.bindService(intent, connection,
+                    Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT or Context.BIND_ABOVE_CLIENT)
                 check(bindRequested) { text(R.string.desk_err_bind) }
             } catch (e: Exception) { connected.countDown(); fail(e.message ?: text(R.string.desk_err_access)) }
         }
@@ -149,7 +151,6 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
             val prefs = DexPrefs(context)
             val density = input.density
             desktopMode = prefs.desktopMode
-            check(desktopMode != DesktopModePolicy.SAMSUNG_DEX) { text(R.string.desk_err_need_android_desktop) }
             check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_activate) }
             val lifetime = Binder()
             synchronized(stateLock) {
@@ -157,7 +158,6 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 inputGateway.beginGeneration(generation, lifetime)
             }
             val id = bounded(25) {
-                check(remote.protocolVersion() == 5) { text(R.string.desk_err_version) }
                 remote.startDesktopSized(input.surface, lifetime, input.width, input.height, density, desktopMode)
             }
             check(id > 0) { text(R.string.desk_err_display) }
@@ -323,7 +323,8 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
     private fun failureKind(error: Throwable): DesktopFailure = when {
         error is DeadObjectException || error.cause is DeadObjectException -> DesktopFailure.HELPER_UNAVAILABLE
         // h1598: хост VirtualDevice умер вместе с adbd; тип исключения через Binder не доходит, ищем текст
-        VdmHostRestart.isVivo(android.os.Build.MANUFACTURER) &&
+        // h1525: часть Samsung A17 тоже перезапускает adbd на гашении экрана
+        VdmHostRestart.restartsAdbdOnUsb(android.os.Build.MANUFACTURER) &&
             (error.message?.contains(VdmHostLink.HOST_RESTARTING) == true ||
                 error.cause?.message?.contains(VdmHostLink.HOST_RESTARTING) == true) -> {
             AppLog.i("DESKTOP: VDM-хост перезапускается, восстанавливаю стол", false)
@@ -334,8 +335,10 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
 
     private fun fail(message: String, reason: DesktopFailure = DesktopFailure.OTHER) {
         if (stopping.get() || !failureSignalled.compareAndSet(false, true)) return
-        failure = message
-        DexState.error = message
+        // h1525: стол пересоздадут на перезапущенном хосте - на ГУ и в UI это восстановление, а не ошибка
+        val shown = if (reason == DesktopFailure.VDM_HOST_RESTARTING) text(R.string.desk_ph_recovering) else message
+        failure = shown
+        DexState.error = shown
         AppLog.i("DESKTOP delegated: $message")
         // The host must retire this one-shot connector even if the USB transport stays alive.
         runCatching { onFailed(reason) }.onFailure { AppLog.i("DEX failure callback: ${it.javaClass.simpleName}", false) }
@@ -361,7 +364,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 unbind()
                 binderCalls.shutdownNow()
                 if (core.peer === this) core.peer = null
-                core.onAaEnded(established)
+                core.onAaEnded(established, failure)
                 DexState.running = false
                 DexState.displayId = -1
                 DexState.error = failure

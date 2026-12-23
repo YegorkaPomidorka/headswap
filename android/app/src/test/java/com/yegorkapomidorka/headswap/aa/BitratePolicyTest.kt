@@ -196,6 +196,17 @@ class BitratePolicyTest {
     }
 
     @Test
+    fun lowerFloorLetsCeilingGoBelowDefaultFloor() {
+        val p = BitratePolicy(3_000_000)
+        p.lowerFloor(150_000)
+        p.lowerFloor(400_000)                                 // пол только вниз
+        assertTrue(p.lowerCeiling(350_000))
+        assertEquals(350_000, p.current)
+        assertTrue(p.lowerCeiling(100_000))
+        assertEquals(150_000, p.current)
+    }
+
+    @Test
     fun lowerCeilingBelowCurrentLeavesLowerCurrent() {
         val p = BitratePolicy(6_000_000, profile = BitrateProfile.WIFI)   // старт 4.5 Мбит/с
         assertEquals(4_500_000, p.current)

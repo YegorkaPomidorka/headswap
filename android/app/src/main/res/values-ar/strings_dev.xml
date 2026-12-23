@@ -21,6 +21,8 @@
 
     <string name="dev_section_music_chunk">حجم حزمة الموسيقى (تجريبي)</string>
     <string name="dev_music_chunk_note">كلما صغر الحجم صغرت الذاكرة المؤقتة في شاشة السيارة وزادت الحزم عبر USB. إذا تقطّع الصوت، فارجع إلى «كما يرسله Android Auto»</string>
+    <string name="dev_drop_stale_title">تجاهل الصوت المتأخر</string>
+    <string name="dev_drop_stale_sub">فعّله إذا تأخر الصوت عن الفيديو. قد تتقطّع الموسيقى على الشاشات البطيئة</string>
     <string name="dev_section_voice_chunk">حجم حزمة الصوت (تجريبي)</string>
     <string name="dev_voice_chunk_note">ردود المساعد وتنبيهات الملاحة. تلقائي: 1024 B على VW CNS2 Delphi، وفي غيره كما يرسله AA</string>
     <string name="dev_section_tts_preroll">صمت قبل التنبيه (تجريبي)</string>
@@ -34,6 +36,8 @@
     <string name="dev_own_idr_sub">كل 2 ث يرسل الهاتف إلى شاشة السيارة إطارًا رئيسيًا خاصًا به: تعود الصورة بعد كاميرا الرجوع وقائمة السيارة. أوقفه إذا كانت شاشة السيارة تتعافى وحدها (مثل VW): حركة بيانات وحمل أقل على الهاتف</string>
     <string name="dev_video_time_ms_title">توقيت حزمة الفيديو بالمللي ثانية</string>
     <string name="dev_video_time_ms_sub">تجربة: حقل time في VIDEO_DATA بالمللي ثانية (مثل الموسيقى) بدل الثواني. فعّله إذا كان الفيديو على شاشة السيارة يتقطع أو يتجمد؛ أوقفه إذا ساء الوضع</string>
+    <string name="dev_frame_limit_title">حد حجم الإطار 15 كيلوبايت</string>
+    <string name="dev_frame_limit_sub">لشاشات السيارة التي تقطع USB بعد نحو 12 ثانية من إطار كبير. يفرض إعادة الترميز، والصورة أنعم</string>
     <string name="dev_custom_res_title">دقة خاصة</string>
     <string name="dev_custom_res_sub">بدلًا من الوضع في إعدادات الفيديو</string>
     <string name="dev_section_desktop">سطح المكتب على شاشة السيارة</string>
@@ -89,6 +93,8 @@
     <string name="dev_log_share">مشاركة السجل</string>
     <string name="dev_log_save_zip">حفظ .zip</string>
     <string name="dev_log_clear">مسح</string>
+    <string name="dev_verbose_log_title">سجل موسّع</string>
+    <string name="dev_verbose_log_sub">تفريغ سداسي للرسائل والتدفق الخام، ولا تُحذف السجلات القديمة. عادةً تُحفظ أحدث سجلات بحجم 20 ميغابايت فقط</string>
     <string name="dev_log_archive_note">يحتوي الأرشيف على: السجل، طراز الهاتف وإصدار Android، إعدادات الجسر، بيانات شاشة السيارة. بلا جهات اتصال أو موقع.</string>
 
     <string name="dev_section_notes">ملاحظات</string>
@@ -112,4 +118,10 @@
     <string name="dev_volume_swipe_sub">سطح المكتب: إصبعان عند الحافة اليمنى، للأعلى رفع الصوت وللأسفل خفضه. مفعّل دائمًا في Honda Vezel.</string>
     <string name="dev_section_dup_down">لمسة مزدوجة من شاشة السيارة</string>
     <string name="dev_dup_down_note">بعض شاشات السيارات (Honda) ترسل كل لمسة مرتين: تعمل أزرار المشغّل مرتين، وتُفتح «الإعدادات» ثم تُغلق فورًا. يتجاهل المرشّح أمر DOWN الثاني في النقطة نفسها دون UP.</string>
+    <string name="dev_section_pause_heartbeat">Heartbeat عند إيقاف الفيديو مؤقتًا</string>
+    <string name="dev_pause_heartbeat_note">عند الانتقال من شاشة Headswap إلى شاشة أخرى في السيارة، يُوقَف الفيديو مؤقتًا. بعض شاشات السيارات (VW وSkoda CNS3) تقطع USB بعد 5–9 ثوانٍ دون heartbeat متكرر. يفعّله الوضع التلقائي للشاشات المعروفة. يسري عند الإيقاف المؤقت التالي.</string>
+    <string name="dev_section_idr_cap">حدّ حجم الإطار الرئيسي</string>
+    <string name="dev_idr_cap_note">لشاشات السيارات التي تتجمّد أو تقطع USB بعد إطارات رئيسية كبيرة (خريطة الملاحة بملء الشاشة). لا تُرسَل الإطارات الأكبر من الحد، ويُخفَّض معدل البت، ويضغط المرمّز الإطارات الرئيسية أكثر. لوضع سطح المكتب وإعادة الترميز فقط، لا للتمرير المباشر. يسري عند إعادة الاتصال.</string>
+    <string name="idr_cap_off">إيقاف</string>
+    <string name="idr_cap_kb">%1$d كيلوبايت</string>
 </resources>

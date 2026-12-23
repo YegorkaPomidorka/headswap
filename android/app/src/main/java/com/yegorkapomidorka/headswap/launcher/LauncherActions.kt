@@ -136,7 +136,7 @@ object LauncherActions {
     fun openPlayers() { model.go(Area.Players) }
 
     /** «Яндекс — с Алисой», потом «Яндекс Старт» (старое имя пакета): тот же порядок, что в [com.yegorkapomidorka.headswap.dex.PhoneAssistant]. */
-    private val ALICE_PACKAGES = listOf("com.yandex.searchapp", "ru.yandex.searchplugin")
+    internal val ALICE_PACKAGES = listOf("com.yandex.searchapp", "ru.yandex.searchplugin")
     private const val ALICE_CLASS = "ru.yandex.searchplugin.AssistantActivityAlias"
 
     private fun installed(pkg: String) = runCatching { model.context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
@@ -157,9 +157,19 @@ object LauncherActions {
 
     /** Кнопка голоса: панель Алисы слева за рейкой; повторное нажатие закрывает. Главный поток. */
     fun toggleAssistant() {
+        // машинный вид навигатора: голосовой поиск в навигатор вместо Алисы (ADR 0090)
+        if (carNavVisible()) {
+            if (model.assistantOpen) closeAssistant("голосовой поиск в навигаторе")
+            VoiceSearch.toggle(model.context)
+            return
+        }
         if (VOICE_ONLY) { voiceOnly(); return }
         if (model.assistantOpen) closeAssistant("повторная кнопка голоса") else openAssistant()
     }
+
+    /** На экране навигатор на весь экран через свой хост Car App - то же условие, что у [NavHostOverlay]. */
+    private fun carNavVisible() = model.area == Area.Navigator && EmbedHost.nav.carHost &&
+        EmbedHost.nav.status == EmbedStatus.READY && com.yegorkapomidorka.headswap.carapp.CarAppHost.pkg != null
 
     /** «Алиса только голосом» (ADR 0034): скрытый дисплей и плашка вместо панели слева. Gemini - всегда голосом. */
     private val VOICE_ONLY get() = model.aliceVoiceOnly || gemini()
@@ -173,6 +183,23 @@ object LauncherActions {
      * посреди перехода MIUI оставлял на телефоне призрак окна, глотавший жесты (стенд 07.11).
      */
     private fun voiceOnly() {
+        // Honda 20772104 со звуком по BT и realme RMX3921 (h1292); остальным - как раньше
+        val short = com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceShortHold?.invoke() == true
+        // Алиса на этом телефоне стартует 5-12 с, водитель жмёт снова, и перезапуск сбивает ей старт (h1292)
+        if (short && model.assistantOpen && model.assistantHidden && VoiceHold.ignoreRepeat(android.os.SystemClock.uptimeMillis() - voiceHold.since,
+                voiceHold.active || AliceVoice.phase != AliceVoice.Phase.HIDDEN)) {
+            AppLog.i("ASSIST скрытая Алиса: повторное нажатие до старта — игнор", false)
+            return
+        }
+        // запомнить, играла ли музыка, до VR=1 из openAssistant
+        if (short) MusicGuard.begin(model.context, GUARD_SKIP)
+        voiceHold.short = short
+        // разговор по фокусу Алисы из дампа звука (h1292 test4)
+        AliceAudio.begin(System.currentTimeMillis())
+        // звук мимо Headswap: плашка по 10 с микрофона пряталась посреди фразы, и мост возвращал музыку (h1702)
+        val track = short || com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceFocusTrack?.invoke() == true
+        voiceHold.talk = if (track) AliceTalk(System.currentTimeMillis()) { AppLog.i(it, false) } else null
+        voiceHold.lastSnap = null
         if (model.assistantOpen) {
             AppLog.i("ASSIST скрытая Алиса: повторное нажатие, панель заново", false)
             // closeAssistant чистит дисплей в потоке, потом видит, что панель снова открыта, и перезапускает слот
@@ -199,9 +226,77 @@ object LauncherActions {
         val main = hiddenHandler
         main.removeCallbacks(hiddenClose)
         main.postDelayed(hiddenClose, HIDDEN_MS)
-        // значок голоса на ГУ - на время вопроса, не на всё время жизни дисплея
-        main.postDelayed({ if (model.assistantHidden) com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceStatus?.invoke(false) }, 10_000L)
+        // значок голоса на ГУ - на время разговора с Алисой, не на всё время жизни дисплея (VoiceHold, h1292)
+        main.removeCallbacks(voiceHold)
+        voiceHold.since = android.os.SystemClock.uptimeMillis()
+        voiceHold.active = false
+        voiceHold.quietSince = 0L
+        voiceHold.vrOff = false
+        main.postDelayed(voiceHold, VOICE_HOLD_TICK_MS)
     }
+
+    private const val VOICE_HOLD_TICK_MS = 250L
+
+    /** Сессии, которых страж музыки не трогает: сама Алиса (и Gemini). */
+    private val GUARD_SKIP get() = (ALICE_PACKAGES + com.yegorkapomidorka.headswap.dex.EmbeddedDisplayPolicy.GEMINI_PACKAGE).toSet()
+
+    /**
+     * Снимает VR=1 с ГУ, когда Алиса затихла ([VoiceHold]); закрытие панели снимает его само. [short] (Honda 20772104
+     * со звуком по BT) - VR=0 уже на старте Алисы, до конца разговора музыку держит [MusicGuard].
+     */
+    private val voiceHold = object : Runnable {
+        var since = 0L
+        var active = false
+        var quietSince = 0L
+        var short = false
+        var vrOff = false
+        var vrOffAt = 0L
+        /** Разговор по дампу звука ([AliceTalk]); null - звук через Headswap. Нет права DUMP - по-старому, по фазам плашки. */
+        var talk: AliceTalk? = null
+        var lastSnap: AliceAudio.Snapshot? = null
+        override fun run() {
+            val ctx = model.context
+            if (!model.assistantHidden) { if (short) MusicGuard.end(ctx); AliceAudio.focus = null; return }
+            val now = android.os.SystemClock.uptimeMillis()
+            // дамп не ответил за NO_START_MS - считаем недоступным, не держим музыку на паузе до потолка
+            val t = talk?.takeIf { !AliceAudio.unavailable && (lastSnap != null || now - since < VoiceHold.NO_START_MS) }
+            if (t != null) {
+                AliceAudio.poll(ctx)
+                AliceAudio.latest?.takeIf { it !== lastSnap }?.let { lastSnap = it; t.update(it); AliceAudio.focus = t.focusState }
+                if (t.micStarted) active = true
+            }
+            if (AliceVoice.phase != AliceVoice.Phase.HIDDEN) { active = true; quietSince = 0L }
+            else if (quietSince == 0L) quietSince = now
+            val quiet = if (quietSince == 0L) 0L else now - quietSince
+            if (!vrOff && VoiceHold.releaseVr(now - since, active, quiet, short)) {
+                vrOff = true
+                vrOffAt = now
+                AppLog.i("ASSIST значок голоса ГУ снят через ${now - since} мс (${if (short) (if (active) "Алиса начала" else "Алиса не начала") else "по таймеру"})", false)
+                com.yegorkapomidorka.headswap.dex.DesktopKeys.voiceStatus?.invoke(false)
+            }
+            if (short) {
+                MusicGuard.tick(ctx, GUARD_SKIP)
+                val end = if (t != null) t.ended != null else VoiceHold.release(now - since, active, quiet)
+                if (end) {
+                    MusicGuard.end(ctx)
+                    // плашка успеет спрятаться по focus=false, потом снова обычные правила (новый вопрос голосом)
+                    hiddenHandler.postDelayed({ if (AliceAudio.focus == false) AliceAudio.focus = null }, 2_000L)
+                    return
+                }
+            } else if (vrOff && (t == null || t.ended != null)) {
+                // не short: VR снят по таймеру, фокус Алисы нужен только плашке - тикаем, пока разговор идёт (h1702)
+                if (t == null) { if (AliceAudio.focus == true) AliceAudio.focus = null }
+                else hiddenHandler.postDelayed({ if (AliceAudio.focus == false) AliceAudio.focus = null }, 2_000L)
+                return
+            }
+            // ГУ даёт AVRCP play через 1-4 с после VR=0, Яндекс Музыка встаёт на паузу ещё ~1,5 с: страж тикает чаще
+            val fast = short && vrOff && now - vrOffAt < GUARD_FAST_MS
+            hiddenHandler.postDelayed(this, if (fast) GUARD_FAST_TICK_MS else VOICE_HOLD_TICK_MS)
+        }
+    }
+
+    private const val GUARD_FAST_MS = 8_000L // VR=0 теперь через 0,5 с, Алиса у Ольги стартует до 12 с
+    private const val GUARD_FAST_TICK_MS = 100L
 
     /** Скрытая Алиса держит дисплей столько после последнего нажатия, потом отпускает. */
     private const val HIDDEN_MS = 120_000L

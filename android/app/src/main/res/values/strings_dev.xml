@@ -22,6 +22,12 @@
 
     <string name="dev_section_music_chunk">Music packet size (experimental)</string>
     <string name="dev_music_chunk_note">Smaller means a smaller buffer on the head unit but more packets over USB. If the sound stutters, switch back to “As Android Auto sends it”</string>
+    <string name="dev_drop_stale_title">Drop late audio</string>
+    <string name="dev_drop_stale_sub">Turn on if audio lags behind video. Music may stutter on slow head units</string>
+    <string name="dev_section_video_hold">Video delay while a video plays (experimental)</string>
+    <string name="dev_video_hold_note">The head unit plays sound about a second late. While an app on the screen is playing, the picture is held back by this much. Touch the screen and it jumps back to live</string>
+    <string name="dev_video_hold_off">Off</string>
+    <string name="dev_video_hold_ms">%1$d ms</string>
     <string name="dev_section_voice_chunk">Voice packet size (experimental)</string>
     <string name="dev_voice_chunk_note">Assistant replies and navigation prompts. Auto: 1024 B on VW CNS2 Delphi, otherwise as AA sends it</string>
     <string name="dev_section_tts_preroll">Silence before prompt (experimental)</string>
@@ -32,6 +38,12 @@
     <string name="dev_touch_decimation_note">Skip every second MOVE: the head unit sends up to ~70 events per second, video runs at up to 30 fps. The last point before the finger lifts is never lost.</string>
     <string name="dev_section_dup_down">Double touch from head unit</string>
     <string name="dev_dup_down_note">Some head units (Honda) send every touch twice: launcher buttons fire twice, Settings opens and closes at once. The filter drops the second DOWN at the same point without an UP.</string>
+    <string name="dev_section_pause_heartbeat">Heartbeat on video pause</string>
+    <string name="dev_pause_heartbeat_note">When you leave the Headswap screen for another head unit screen, it pauses the video. Some head units (VW, Skoda CNS3) drop USB after 5–9 s without a frequent heartbeat. Auto enables it for known head units. Applies at the next pause.</string>
+    <string name="dev_section_idr_cap">Key frame size limit</string>
+    <string name="dev_idr_cap_note">For head units that freeze or drop USB after heavy key frames (navigation map full screen). Larger key frames are not sent, the bitrate goes down, the encoder compresses key frames harder. Desktop and transcoding only, not direct passthrough. Applies on reconnect.</string>
+    <string name="idr_cap_off">Off</string>
+    <string name="idr_cap_kb">%1$d KB</string>
 
 
     <string name="dev_section_video">Video (applies on reconnect)</string>
@@ -39,6 +51,8 @@
     <string name="dev_own_idr_sub">Every 2 s the phone sends the head unit its own keyframe: the picture comes back after the reverse camera and the car menu. Turn off if the head unit recovers on its own (e.g. VW): less traffic and phone load</string>
     <string name="dev_video_time_ms_title">Video packet time in ms</string>
     <string name="dev_video_time_ms_sub">Experiment: the time field of VIDEO_DATA in milliseconds (like music) instead of seconds. Turn on if the video on the head unit stutters or freezes; turn off if it got worse</string>
+    <string name="dev_frame_limit_title">Frame size limit 15 KB</string>
+    <string name="dev_frame_limit_sub">For head units that drop USB ~12 s after a large frame. Forces transcoding, softer picture</string>
     <string name="dev_custom_res_title">Custom resolution</string>
     <string name="dev_custom_res_sub">Instead of the mode from video settings</string>
     <string name="dev_section_desktop">Head unit desktop</string>
@@ -94,6 +108,8 @@
     <string name="dev_log_share">Share log</string>
     <string name="dev_log_save_zip">Save .zip</string>
     <string name="dev_log_clear">Clear</string>
+    <string name="dev_verbose_log_title">Extended logging</string>
+    <string name="dev_verbose_log_sub">Message hexdumps and raw stream, old logs are kept. Normally the app keeps only the latest 20 MB of logs</string>
     <string name="dev_log_archive_note">The archive has: log, phone model and Android version, bridge settings, head unit data. No contacts or location.</string>
 
     <string name="dev_section_notes">Notes</string>
