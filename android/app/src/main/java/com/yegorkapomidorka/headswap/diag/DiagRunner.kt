@@ -6,7 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.CAR_MAKES
 import com.yegorkapomidorka.headswap.ui.LogShare
 import java.io.File
 import java.io.RandomAccessFile
@@ -40,13 +39,34 @@ object DiagRunner {
         null
     }
 
-    /** Факты связки для known: телефон и последняя запомненная ГУ (AaPrefs.lastHu*). */
+    fun knownCar(aa: AaPrefs): KnownIssues.Car = KnownIssues.car(aa.carPreset, aa.carMake, aa.lastHuName, aa.lastHuChannel)
+
+    /** Факты связки для known: телефон и машина (выбранная или последняя ГУ, AaPrefs.lastHu*). */
     fun knownFacts(ctx: Context): Map<String, Any?> {
-        val aa = AaPrefs(ctx)
+        val car = knownCar(AaPrefs(ctx))
         return KnownIssues.facts(
             Build.MANUFACTURER, Build.BRAND, Build.MODEL, Build.VERSION.SDK_INT,
-            aa.carMake ?: KnownIssues.makeFromPreset(aa.carPreset?.name, CAR_MAKES), aa.lastHuName, aa.lastHuChannel,
+            car.make, car.hu, car.channel,
         )
+    }
+
+    /** ГУ подключалась до того, как приложение научилось её запоминать: один раз берём последнюю из логов. [onFound] на главном потоке. */
+    fun backfillHu(ctx: Context, onFound: () -> Unit) {
+        val app = ctx.applicationContext
+        val aa = AaPrefs(app)
+        if (aa.huLogsScanned || aa.lastHuChannel != null) return
+        Thread({
+            runCatching {
+                for (f in LogShare.logFiles(app)) {
+                    val (name, channel) = f.useLines { KnownIssues.lastHuInLog(it) } ?: continue
+                    if (aa.lastHuChannel == null) aa.saveHuId(name, channel, f.lastModified())      // живая сессия могла успеть раньше
+                    AppLog.i("известное для ГУ: из лога ${f.name} взята ГУ ${name ?: "без имени"}, channel $channel")
+                    Handler(Looper.getMainLooper()).post(onFound)
+                    break
+                }
+                aa.huLogsScanned = true
+            }.onFailure { AppLog.e("известное для ГУ: логи не прочитаны", it) }
+        }, "hu-backfill").start()
     }
 
     /** Совпадения known для этой связки; пусто, если правила не прочитались. */

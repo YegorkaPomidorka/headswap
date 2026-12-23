@@ -56,7 +56,8 @@ object LogDiag {
         val fixedIn: String?,
     )
 
-    class Faq(val q: String, val qEn: String?, val a: String, val aEn: String?)
+    /** [section]: general, launcher или box - раздел на экране «Частые вопросы». */
+    class Faq(val section: String, val q: String, val qEn: String?, val a: String, val aEn: String?)
 
     class Rules(
         val latest: String,
@@ -150,7 +151,7 @@ object LogDiag {
         } ?: emptyList()
         val faq = o.optJSONArray("faq")?.let { a ->
             (0 until a.length()).map { i ->
-                a.getJSONObject(i).let { f -> Faq(f.getString("q"), f.optStr("q_en"), f.getString("a"), f.optStr("a_en")) }
+                a.getJSONObject(i).let { f -> Faq(f.optStr("section") ?: "general", f.getString("q"), f.optStr("q_en"), f.getString("a"), f.optStr("a_en")) }
             }
         } ?: emptyList()
         return Rules(o.getString("latest"), markers, rules, known, faq)

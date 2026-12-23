@@ -55,6 +55,11 @@
     <string name="help_known">您的车机已知问题</string>
     <string name="help_diag">分析行程日志</string>
     <string name="help_faq">常见问题</string>
+    <string name="known_sec_any">通用设置</string>
+    <string name="known_sec_phone">手机特性</string>
+    <string name="known_sec_car">车机特性</string>
+    <string name="faq_sec_general">常规</string>
+    <string name="faq_sec_box">盒子</string>
     <string name="known_title">您的车机已知问题</string>
     <string name="known_android">Android %s</string>
     <string name="known_connected">连接于 %s</string>
@@ -65,10 +70,6 @@
     <string name="known_matched_car">匹配您的手机与车机：%d</string>
     <string name="known_matched_phone">匹配您的手机：%d</string>
     <string name="known_solved">· 已解决 %d</string>
-    <string name="known_cat_phone">手机特性</string>
-    <string name="known_cat_hu">车机特性</string>
-    <string name="known_cat_setup">设置</string>
-    <string name="known_cat_note">说明</string>
     <string name="known_cat_fixed">自 %s 起已修复</string>
     <string name="known_helped_q">有帮助吗？</string>
     <string name="known_yes">有</string>

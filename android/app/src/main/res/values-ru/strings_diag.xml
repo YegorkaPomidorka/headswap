@@ -58,6 +58,11 @@
     <string name="help_known">Известное для вашей ГУ</string>
     <string name="help_diag">Разобрать лог поездки</string>
     <string name="help_faq">Частые вопросы</string>
+    <string name="known_sec_any">Общие настройки</string>
+    <string name="known_sec_phone">Особенности телефона</string>
+    <string name="known_sec_car">Особенности ГУ</string>
+    <string name="faq_sec_general">Общие</string>
+    <string name="faq_sec_box">Бокс</string>
     <string name="known_title">Известное для вашей ГУ</string>
     <string name="known_android">Android %s</string>
     <string name="known_connected">подключались %s</string>
@@ -68,10 +73,6 @@
     <string name="known_matched_car">Совпало для вашей связки: %d</string>
     <string name="known_matched_phone">Совпало для телефона: %d</string>
     <string name="known_solved">· решено %d</string>
-    <string name="known_cat_phone">Особенность телефона</string>
-    <string name="known_cat_hu">Особенность магнитолы</string>
-    <string name="known_cat_setup">Настройка</string>
-    <string name="known_cat_note">Справка</string>
     <string name="known_cat_fixed">Учтено с %s</string>
     <string name="known_helped_q">Помогло?</string>
     <string name="known_yes">Да</string>

@@ -1,11 +1,13 @@
 package com.yegorkapomidorka.headswap.ui
 
+import android.app.AlertDialog
 import android.os.Build
 import android.view.View
 import android.widget.LinearLayout
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
+import com.yegorkapomidorka.headswap.aa.CarPreset
 import com.yegorkapomidorka.headswap.diag.DiagFeedback
 import com.yegorkapomidorka.headswap.diag.DiagRunner
 import com.yegorkapomidorka.headswap.diag.KnownIssues
@@ -15,7 +17,7 @@ import java.util.Date
 
 /**
  * «Известное для вашей ГУ»: записи known из правил, подходящие под телефон и последнюю запомненную магнитолу.
- * Карточка связки сверху, под ней совпавшие записи с шагами и «Помогло?»; отмеченные «Помогло» уезжают вниз свёрнутой строкой.
+ * Карточка связки сверху, под ней совпавшие записи с шагами и «Помогло?»; отмеченные «Помогло» уезжают в конец своего раздела свёрнутой строкой.
  */
 class KnownScreen(host: MainActivity) : Screen(host) {
     override val view: View
@@ -62,9 +64,13 @@ class KnownScreen(host: MainActivity) : Screen(host) {
         if (matches.isEmpty()) {
             content.addView(c.text(c.getString(R.string.known_empty), 16f, 400, c.clr(R.color.on2)).apply { pad(c, 4, 8, 4, 8) }, lp(MATCH, WRAP))
         }
-        val (done, open) = matches.partition { key(it) in helped }
-        for (m in open) content.addView(card(m), lp(MATCH, WRAP))
-        for (m in done) content.addView(helpedRow(m), lp(MATCH, WRAP))
+        for ((scope, titleRes) in SECTIONS) {
+            val (done, open) = matches.filter { it.rule.scope == scope }.partition { key(it) in helped }
+            if (done.isEmpty() && open.isEmpty()) continue
+            content.addView(c.sectionTitle(c.getString(titleRes)))
+            for (m in open) content.addView(card(m), lp(MATCH, WRAP))
+            for (m in done) content.addView(helpedRow(m), lp(MATCH, WRAP))
+        }
         content.addView(notFoundRow(), lp(MATCH, WRAP))
     }
 
@@ -73,13 +79,16 @@ class KnownScreen(host: MainActivity) : Screen(host) {
     private fun linkCard(aa: AaPrefs, carKnown: Boolean): View {
         val c = ctx
         val phone = Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL
-        val carName = aa.lastHuName ?: aa.carPreset?.let { c.getString(it.titleRes) } ?: aa.carMake
+        // выбор человека главнее; дальше то, что известно от самой ГУ (у части ГУ имя в HU_INFO пустое, есть только channel)
+        val carName = (aa.carPreset ?: CarPreset.byChannel(aa.lastHuChannel))?.let { c.getString(it.titleRes) }
+            ?: aa.lastHuName ?: aa.carMake ?: KnownIssues.makeFromChannel(aa.lastHuChannel)
+            ?: aa.lastHuChannel?.let { c.getString(R.string.l_s_hu_channel, it) }
         return c.card().apply {
             pad(c, 16, 12, 16, 12)
             addView(infoRow(R.drawable.ic_phone, phone, c.getString(R.string.known_android, Build.VERSION.RELEASE), null), lp(MATCH, WRAP))
             addView(c.divider(), LinearLayout.LayoutParams(MATCH, c.dp(1)).margins(c, 0, 10, 0, 10))
             if (carKnown && carName != null) {
-                val sub = aa.lastHuAt.takeIf { aa.lastHuName != null && it > 0 }
+                val sub = aa.lastHuAt.takeIf { it > 0 && DiagRunner.knownCar(aa).connected }
                     ?.let { c.getString(R.string.known_connected, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it))) }
                 addView(infoRow(R.drawable.ic_car, carName, sub, c.getString(R.string.known_change)), lp(MATCH, WRAP))
             } else {
@@ -91,7 +100,7 @@ class KnownScreen(host: MainActivity) : Screen(host) {
         }
     }
 
-    /** Значок, название, необязательная подпись и необязательная кнопка «Изменить» / «Выбрать марку» (экран «Мой автомобиль» в онбординге). */
+    /** Значок, название, необязательная подпись и необязательная кнопка «Изменить» / «Выбрать марку» (список машин). */
     private fun infoRow(iconRes: Int, title: String, sub: String?, action: String?): View {
         val c = ctx
         return c.hbox(12).apply {
@@ -102,38 +111,42 @@ class KnownScreen(host: MainActivity) : Screen(host) {
             }, lp(0, WRAP, 1f))
             action?.let {
                 addView(
-                    c.linkButton(it, heightDp = 40, sp = 14f).apply { setOnClickListener { host.showOnboarding(rerun = true, startAt = StepId.CAR) } },
+                    c.linkButton(it, heightDp = 40, sp = 14f).apply { setOnClickListener { pickCar() } },
                     LinearLayout.LayoutParams(WRAP, c.dp(40)),
                 )
             }
         }
     }
 
-    // ------------------------------------------------------------ записи
-
-    private fun chipFor(m: KnownIssues.Match): View {
-        val c = ctx
-        val k = m.rule
-        // «our_bug_fixed»: наш баг уже исправлен в fixedIn; у тех, кто на этой версии (reference), это справка, у остальных - совет обновиться
-        if (m.reference || (k.category == "our_bug_fixed" && k.fixedIn != null)) return c.chip(c.getString(R.string.known_cat_fixed, k.fixedIn ?: ""), c.clr(R.color.okc), c.clr(R.color.ok))
-        val (label, fill, fg) = when (k.category) {
-            "phone_limit" -> Triple(R.string.known_cat_phone, R.color.warnc, R.color.warn)
-            "hu_limit" -> Triple(R.string.known_cat_hu, R.color.warnc, R.color.warn)
-            "user_setup" -> Triple(R.string.known_cat_setup, R.color.pric, R.color.onpric)
-            else -> Triple(R.string.known_cat_note, R.color.surf2, R.color.on2)
-        }
-        return c.chip(c.getString(label), c.clr(fill), c.clr(fg))
+    /** Список машин прямо здесь: запоминаем только машину, настройки видео и звука не трогаем (их пишет applyCar в онбординге). */
+    private fun pickCar() {
+        val aa = AaPrefs(ctx)
+        val cars = listOf<CarPreset?>(null) + CarPreset.values()
+        AlertDialog.Builder(ctx, R.style.Theme_Headswap_Dialog)
+            .setTitle(R.string.car_pick_hint)
+            .setSingleChoiceItems(cars.map { ctx.getString(it?.titleRes ?: R.string.car_other_title) }.toTypedArray(), cars.indexOf(aa.carPreset)) { d, i ->
+                aa.carPreset = cars[i]
+                d.dismiss()
+                load()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
-    /** Метка, заголовок, «что случилось» и шаги; у справочных записей шагов нет. */
-    private fun details(box: LinearLayout, m: KnownIssues.Match, withChip: Boolean = true) {
+    // ------------------------------------------------------------ записи
+
+    /** «Учтено с X»: наш баг, исправленный в fixedIn. У остальных записей метки нет, тип понятен по разделу. */
+    private fun fixedChip(m: KnownIssues.Match): View? {
         val c = ctx
         val k = m.rule
-        if (withChip) box.addView(chipFor(m), lp(WRAP, WRAP))
-        box.addView(c.text(title(k), 19f, 600).apply {
-            lineHeight = c.dp(25)
-            layoutParams = LinearLayout.LayoutParams(MATCH, WRAP).margins(c, 0, if (withChip) 10 else 0, 0, 0)
-        })
+        if (!m.reference && (k.category != "our_bug_fixed" || k.fixedIn == null)) return null
+        return c.chip(c.getString(R.string.known_cat_fixed, k.fixedIn ?: ""), c.clr(R.color.okc), c.clr(R.color.ok))
+    }
+
+    /** «Что случилось» и шаги; у справочных записей шагов нет. Заголовок остаётся в свёрнутой строке. */
+    private fun details(box: LinearLayout, m: KnownIssues.Match) {
+        val c = ctx
+        val k = m.rule
         ((if (en) k.whatEn else null) ?: k.what)?.let { what ->
             box.addView(c.text(what, 16f, 400, c.clr(R.color.on2)).apply {
                 lineHeight = c.dp(22)
@@ -148,11 +161,38 @@ class KnownScreen(host: MainActivity) : Screen(host) {
         box.addView(steps, LinearLayout.LayoutParams(MATCH, WRAP).margins(c, 0, 14, 0, 0))
     }
 
+    /** Свёрнуто: заголовок (у исправленных ещё метка); по нажатию раскрываются описание, шаги и «Помогло?» (как в «Частых вопросах»). */
     private fun card(m: KnownIssues.Match): View {
         val c = ctx
         val id = key(m)
+        val body = body(m).apply { visibility = if (id in expanded) View.VISIBLE else View.GONE }
+        val chevron = c.icon(R.drawable.ic_chevron, 20, c.clr(R.color.on2)).apply { rotation = c.chevronRotation(id in expanded) }
         return c.card().apply {
-            pad(c, 18, 16, 18, 16)
+            pad(c, 18, 14, 18, 14)
+            background = c.rippleBg(c.shape(c.clr(R.color.surf), 20), 20)
+            isClickable = true
+            isFocusable = true
+            addView(c.hbox(12).apply {
+                addView(c.vbox(8).apply {
+                    fixedChip(m)?.let { addView(it, lp(WRAP, WRAP)) }
+                    addView(c.text(title(m.rule), 16f, 600).apply { lineHeight = c.dp(22) }, lp(MATCH, WRAP))
+                }, lp(0, WRAP, 1f))
+                addView(chevron)
+            }, lp(MATCH, WRAP))
+            addView(body, lp(MATCH, WRAP))
+            setOnClickListener {
+                val open = expanded.add(id)
+                if (!open) expanded.remove(id)
+                body.visibility = if (open) View.VISIBLE else View.GONE
+                chevron.rotation = c.chevronRotation(open)
+            }
+        }
+    }
+
+    private fun body(m: KnownIssues.Match): LinearLayout {
+        val c = ctx
+        val id = key(m)
+        return c.vbox().apply {
             details(this, m)
             if (m.reference || m.rule.steps.isEmpty()) return@apply
             if (id in notHelped) {
@@ -176,6 +216,7 @@ class KnownScreen(host: MainActivity) : Screen(host) {
                     setOnClickListener {
                         DiagFeedback.record(c, id, true)
                         helped.add(id)
+                        expanded.remove(id)
                         render()
                     }
                 },
@@ -207,8 +248,8 @@ class KnownScreen(host: MainActivity) : Screen(host) {
             setOnClickListener { if (!expanded.remove(id)) expanded.add(id); render() }
             addView(c.text(c.getString(R.string.known_helped_row, title(m.rule)), 15f, 600, c.clr(R.color.ok)).apply { lineHeight = c.dp(21) })
             if (open) {
-                val body = c.vbox().apply { pad(c, 0, 12, 0, 0) }
-                details(body, m, withChip = false)
+                val body = c.vbox()
+                details(body, m)
                 addView(body, lp(MATCH, WRAP))
             }
         }
@@ -225,5 +266,14 @@ class KnownScreen(host: MainActivity) : Screen(host) {
             addView(c.text(c.getString(R.string.known_not_found), 14f, 400, c.clr(R.color.on2)))
             addView(c.text(c.getString(R.string.known_not_found_link), 16f, 600, c.clr(R.color.acc)))
         }
+    }
+
+    companion object {
+        /** Разделы по порядку: scope записи и заголовок. */
+        val SECTIONS = listOf(
+            "any" to R.string.known_sec_any,
+            "phone" to R.string.known_sec_phone,
+            "car" to R.string.known_sec_car,
+        )
     }
 }

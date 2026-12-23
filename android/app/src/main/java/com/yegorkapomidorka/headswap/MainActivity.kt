@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.Toast
+import com.yegorkapomidorka.headswap.diag.DiagRunner
 import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
@@ -98,6 +99,7 @@ class MainActivity : Activity() {
         AppLog.i("MainActivity.onCreate action=${intent?.action} SDK=${Build.VERSION.SDK_INT} ${Build.MANUFACTURER} ${Build.MODEL}")
 
         restoreScreens(savedInstanceState)
+        DiagRunner.backfillHu(this) { if (resumed) current()?.onShow() }
         val hadCmd = intent?.getStringExtra(EXTRA_CMD) != null
         val fromUsb = intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED
         if (savedInstanceState == null && !hadCmd && !fromUsb) {

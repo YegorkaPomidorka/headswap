@@ -18,7 +18,7 @@ class CarPresetTest {
 
     @Test
     fun verifiedValues() {
-        assertEquals(VideoMode.WIDE_MID, CarPreset.MAZDA_CX5_2025.settings.videoMode)
+        assertEquals(VideoMode.WIDE, CarPreset.MAZDA_CX5_2025.settings.videoMode)
         assertEquals(VideoMode.WIDE, CarPreset.MAZDA_3_CN_2025.settings.videoMode)
         assertEquals(VideoMode.WIDE_976, CarPreset.VW_TIGUAN_L_PRO.settings.videoMode)
         assertEquals(CarSettings(transcode = true, videoMode = VideoMode.WIDE_HD,

@@ -1,5 +1,6 @@
 package com.yegorkapomidorka.headswap.diag
 
+import com.yegorkapomidorka.headswap.aa.CarPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -123,6 +124,77 @@ class KnownIssuesTest {
         assertTrue("open_url без https: $noUrl", noUrl.isEmpty())
         assertEquals("id должны быть уникальны", real.known.size, real.known.map { it.id }.toSet().size)
         assertTrue(real.faq.all { it.q.isNotBlank() && it.a.isNotBlank() })
+        val sections = com.yegorkapomidorka.headswap.ui.FaqScreen.SECTIONS.map { it.first }
+        assertEquals("вопрос из неизвестного раздела не покажется", emptyList<String>(), real.faq.filter { it.section !in sections }.map { it.q })
+        val scopes = com.yegorkapomidorka.headswap.ui.KnownScreen.SECTIONS.map { it.first }
+        assertEquals("запись с неизвестным scope не покажется", emptyList<String>(), real.known.filter { it.scope !in scopes }.map { it.id })
+        val raw = real.faq.flatMap { listOfNotNull(it.a, it.aEn) }.map { FaqLinks.parse(it).first }.filter { "http" in it || "](" in it }
+        assertTrue("адрес текстом вместо [подпись](https://...): $raw", raw.isEmpty())
+    }
+
+    @Test
+    fun lastHuFromLogTakesLastSessionAndEmptyName() {
+        val log = """
+            09:00:00.000 == HU_INFO: {os="Linux" manufacturer="Desay" model="G6S" product=""}
+            09:00:00.001 == STATISTIC_INFO: {cuid="1" channel="20622116" connectCount=0}
+            10:22:11.207 == HU_INFO: {os="Linux" manufacturer="" model="" product=""}
+            10:22:11.209 == STATISTIC_INFO: {cuid="29032724" versionName="1.1.0" channel="20832125" connectCount=0}
+        """.trimIndent().lines()
+        assertEquals(null to "20832125", KnownIssues.lastHuInLog(log.asSequence()))
+        assertEquals("Desay G6S" to "20622116", KnownIssues.lastHuInLog(log.take(2).asSequence()))
+        assertEquals(null, KnownIssues.lastHuInLog(sequenceOf("MainActivity.onCreate")))
+    }
+
+    @Test
+    fun faqLinksHideUrl() {
+        val (text, links) = FaqLinks.parse("Код на [GitHub](https://github.com/x), справка [тут](https://a.b/c).")
+        assertEquals("Код на GitHub, справка тут.", text)
+        assertEquals(listOf("GitHub" to "https://github.com/x", "тут" to "https://a.b/c"), links.map { text.substring(it.start, it.end) to it.url })
+    }
+
+    @Test
+    fun chosenCarBeatsLastHeadUnit() {
+        // выбрали Citroen, а последней подключалась Honda Vezel: от Honda ничего не остаётся
+        val c = KnownIssues.car(CarPreset.CITROEN_C5_X, "Honda", "HU", "20832125")
+        assertEquals(listOf(null, null, "20582118"), listOf(c.make, c.hu, c.channel))
+        assertFalse(c.connected)
+        // та же машина: данные ГУ остаются
+        val v = KnownIssues.car(CarPreset.HONDA_VEZEL_2022, null, null, "20832125")
+        assertEquals(listOf("Honda", "20832125"), listOf(v.make, v.channel))
+        assertTrue(v.connected)
+        assertEquals("Honda", KnownIssues.car(null, null, null, "20832125").make)
+        assertEquals("20082124", KnownIssues.car(CarPreset.JETTA_VS, null, null, "20082124").channel)
+        assertEquals("20082122", KnownIssues.car(CarPreset.SKODA_OCTAVIA_PRO, null, null, "20082122").channel)
+        assertEquals(null, KnownIssues.car(CarPreset.PEUGEOT_5008_2024, null, null, "20832125").channel)
+    }
+
+    @Test
+    fun realRulesForCitroenHaveNoHonda() {
+        var d: File? = File(System.getProperty("user.dir")!!).absoluteFile
+        while (d != null && !File(d, "tools/logdiag_rules.json").isFile) d = d.parentFile
+        val real = LogDiag.parseRules(File(requireNotNull(d), "tools/logdiag_rules.json").readText(Charsets.UTF_8))
+        val c = KnownIssues.car(CarPreset.CITROEN_C5_X, null, null, "20832125")
+        val got = KnownIssues.match(real, facts(carMake = c.make, hu = c.hu, channel = c.channel), "4.5.0").filter { it.rule.scope == "car" }.map { it.rule.id }
+        assertEquals(listOf("c5x_wide_3_1_borders"), got)
+        // выбран вертикальный Tucson: карточка про окно 16:9 и прошивку ГУ на месте
+        val t = KnownIssues.car(CarPreset.HYUNDAI_TUCSON_NX4C, null, null, "20832125")
+        val tucson = KnownIssues.match(real, facts(carMake = t.make, hu = t.hu, channel = t.channel), "4.5.0").map { it.rule.id }
+        assertTrue("$tucson", "hyundai_fixed_16x9_window" in tucson)
+        assertEquals(null, CarPreset.byChannel("20022188"))
+        // Mazda выбрана в списке и ни разу не подключалась: карточки её ГУ видны
+        fun ids(p: CarPreset) = KnownIssues.car(p, null, null, "20832125").let { m ->
+            KnownIssues.match(real, facts(carMake = m.make, hu = m.hu, channel = m.channel), "4.5.0").filter { it.rule.scope == "car" }.map { it.rule.id }
+        }
+        assertEquals(6, ids(CarPreset.MAZDA_CX5_2025).count { it.startsWith("mazda_") })
+        assertEquals(listOf("mazda_resolution"), ids(CarPreset.MAZDA_CX50).filter { it.startsWith("mazda_") })
+        assertEquals("any_resolution_mismatch", KnownIssues.match(real, facts(carMake = "Mazda", hu = null, channel = null), "4.5.0").first { it.rule.scope == "any" }.rule.id)
+    }
+
+    @Test
+    fun makeFromHuChannel() {
+        assertEquals("Honda", KnownIssues.makeFromChannel("20832125"))
+        assertEquals(null, KnownIssues.makeFromChannel("21290002"))
+        assertEquals(null, KnownIssues.makeFromChannel(null))
     }
 
     @Test

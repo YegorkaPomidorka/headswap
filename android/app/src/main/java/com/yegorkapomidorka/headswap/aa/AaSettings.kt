@@ -183,12 +183,19 @@ class AaPrefs(ctx: Context) {
         set(v) = sp.edit().putLong("lastHuAt", v).apply()
 
     /** Запомнить ГУ: пишем только то, что пришло (имя и channel приходят разными сообщениями). */
-    fun saveHuId(name: String?, channel: String?) {
+    fun saveHuId(name: String?, channel: String?) = saveHuId(name, channel, System.currentTimeMillis())
+
+    /** ГУ уже искали в старых логах (DiagRunner.backfillHu): второй раз не ищем. */
+    var huLogsScanned: Boolean
+        get() = sp.getBoolean("huLogsScanned", false)
+        set(v) = sp.edit().putBoolean("huLogsScanned", v).apply()
+
+    fun saveHuId(name: String?, channel: String?, at: Long) {
         if (name == null && channel == null) return
         sp.edit().apply {
             name?.let { putString("lastHuName", it) }
             channel?.let { putString("lastHuChannel", it) }
-            putLong("lastHuAt", System.currentTimeMillis())
+            putLong("lastHuAt", at)
         }.apply()
     }
 

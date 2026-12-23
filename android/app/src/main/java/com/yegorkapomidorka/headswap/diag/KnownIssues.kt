@@ -1,5 +1,8 @@
 package com.yegorkapomidorka.headswap.diag
 
+import com.yegorkapomidorka.headswap.aa.CAR_MAKES
+import com.yegorkapomidorka.headswap.aa.CarPreset
+
 /**
  * «Известное для вашей ГУ»: записи known из tools/logdiag_rules.json, подходящие под связку телефон + машина.
  * Чистая логика без Android; факты собирает DiagRunner.knownFacts.
@@ -34,6 +37,52 @@ object KnownIssues {
         val head = preset?.substringBefore('_') ?: return null
         if (head == "VW") return "Volkswagen"
         return makes.firstOrNull { it.equals(head, ignoreCase = true) }
+    }
+
+    /** Марка по channel ГУ, когда машину не выбирали. 2129xxxx стоит и у Skoda, и у VW: не гадаем. */
+    fun makeFromChannel(channel: String?): String? = when (channel?.take(4)) {
+        "2077", "2083", "2158" -> "Honda"
+        "2008" -> "Volkswagen"
+        "2002" -> "Hyundai"
+        "2003" -> "Kia"
+        "2062" -> "Mazda"
+        "2105", "2107" -> "Toyota"
+        "2036" -> "Mitsubishi"
+        else -> null
+    }
+
+    /** Машина для подбора записей; [connected] - это та ГУ, что подключалась последней. */
+    class Car(val make: String?, val hu: String?, val channel: String?, val connected: Boolean)
+
+    /**
+     * Выбор человека главнее последней ГУ: выбрал Citroen после поездок на Honda - данные Honda отбрасываем целиком.
+     * [carMake] - «Марка автомобиля» из настроек, нужна, только когда машину не выбирали.
+     */
+    fun car(preset: CarPreset?, carMake: String?, hu: String?, channel: String?): Car {
+        val connected = hu != null || channel != null
+        if (preset == null) return Car(carMake ?: makeFromChannel(channel), hu, channel, connected)
+        val make = makeFromPreset(preset.name, CAR_MAKES)
+        val exact = CarPreset.byChannel(channel)
+        val huMake = makeFromChannel(channel)
+        // Jetta и Skoda ездят с ГУ Volkswagen
+        val vwGroup = huMake == "Volkswagen" && (make == "Skoda" || preset.name.startsWith("JETTA"))
+        val other = if (exact != null) exact != preset else huMake != null && huMake != make && !vwGroup
+        if (other || !connected) return Car(make, null, CarPreset.channelOf(preset), false)
+        return Car(make ?: huMake, hu, channel ?: CarPreset.channelOf(preset), true)
+    }
+
+    private val LOG_NAME = Regex("""== HU_INFO: .*?manufacturer="([^"]*)".*?model="([^"]*)"""")
+    private val LOG_CHANNEL = Regex("""== STATISTIC_INFO: .*?channel="(\d+)"""")
+
+    /** Последняя ГУ в логе: имя (null, если ГУ прислала пустой HU_INFO) и channel; null - подключений в логе нет. */
+    fun lastHuInLog(lines: Sequence<String>): Pair<String?, String>? {
+        var name: String? = null
+        var last: Pair<String?, String>? = null
+        for (l in lines) {
+            LOG_NAME.find(l)?.let { m -> name = "${m.groupValues[1]} ${m.groupValues[2]}".trim().ifEmpty { null } }
+            LOG_CHANNEL.find(l)?.let { m -> last = name to m.groupValues[1] }
+        }
+        return last
     }
 
     fun match(rules: LogDiag.Rules, facts: Map<String, Any?>, appVersion: String?): List<Match> {

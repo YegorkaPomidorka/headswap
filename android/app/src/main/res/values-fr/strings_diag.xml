@@ -57,6 +57,11 @@
     <string name="help_known">Connu pour votre autoradio</string>
     <string name="help_diag">Analyser le journal du trajet</string>
     <string name="help_faq">Questions fréquentes</string>
+    <string name="known_sec_any">Réglages généraux</string>
+    <string name="known_sec_phone">Particularités du téléphone</string>
+    <string name="known_sec_car">Particularités de l\'autoradio</string>
+    <string name="faq_sec_general">Général</string>
+    <string name="faq_sec_box">Boîtier</string>
     <string name="known_title">Connu pour votre autoradio</string>
     <string name="known_android">Android %s</string>
     <string name="known_connected">connecté le %s</string>
@@ -67,10 +72,6 @@
     <string name="known_matched_car">Correspondances pour votre combinaison : %d</string>
     <string name="known_matched_phone">Correspondances pour le téléphone : %d</string>
     <string name="known_solved">· résolus %d</string>
-    <string name="known_cat_phone">Particularité du téléphone</string>
-    <string name="known_cat_hu">Particularité de l\'autoradio</string>
-    <string name="known_cat_setup">Réglage</string>
-    <string name="known_cat_note">Info</string>
     <string name="known_cat_fixed">Corrigé depuis %s</string>
     <string name="known_helped_q">Ça a aidé ?</string>
     <string name="known_yes">Oui</string>

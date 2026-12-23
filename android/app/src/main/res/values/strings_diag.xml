@@ -56,6 +56,11 @@
     <string name="help_known">Known for your head unit</string>
     <string name="help_diag">Analyze trip log</string>
     <string name="help_faq">FAQ</string>
+    <string name="known_sec_any">General settings</string>
+    <string name="known_sec_phone">Phone specifics</string>
+    <string name="known_sec_car">Head unit specifics</string>
+    <string name="faq_sec_general">General</string>
+    <string name="faq_sec_box">Box</string>
     <string name="known_title">Known for your head unit</string>
     <string name="known_android">Android %s</string>
     <string name="known_connected">connected %s</string>
@@ -66,10 +71,6 @@
     <string name="known_matched_car">Matched for your setup: %d</string>
     <string name="known_matched_phone">Matched for your phone: %d</string>
     <string name="known_solved">· solved %d</string>
-    <string name="known_cat_phone">Phone quirk</string>
-    <string name="known_cat_hu">Head unit quirk</string>
-    <string name="known_cat_setup">Setup</string>
-    <string name="known_cat_note">Note</string>
     <string name="known_cat_fixed">Fixed in %s</string>
     <string name="known_helped_q">Did it help?</string>
     <string name="known_yes">Yes</string>

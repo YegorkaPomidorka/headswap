@@ -60,6 +60,11 @@
     <string name="help_known">المعروف لشاشة سيارتك</string>
     <string name="help_diag">تحليل سجل الرحلة</string>
     <string name="help_faq">الأسئلة الشائعة</string>
+    <string name="known_sec_any">الإعدادات العامة</string>
+    <string name="known_sec_phone">خصائص الهاتف</string>
+    <string name="known_sec_car">خصائص شاشة السيارة</string>
+    <string name="faq_sec_general">عام</string>
+    <string name="faq_sec_box">الصندوق</string>
     <string name="known_title">المعروف لشاشة سيارتك</string>
     <string name="known_android">Android %s</string>
     <string name="known_connected">تم الاتصال %s</string>
@@ -70,10 +75,6 @@
     <string name="known_matched_car">تطابق لهاتفك وسيارتك: %d</string>
     <string name="known_matched_phone">تطابق لهاتفك: %d</string>
     <string name="known_solved">· تم الحل %d</string>
-    <string name="known_cat_phone">خاصية في الهاتف</string>
-    <string name="known_cat_hu">خاصية في الشاشة</string>
-    <string name="known_cat_setup">إعداد</string>
-    <string name="known_cat_note">ملاحظة</string>
     <string name="known_cat_fixed">تم الإصلاح منذ %s</string>
     <string name="known_helped_q">هل ساعد ذلك؟</string>
     <string name="known_yes">نعم</string>
