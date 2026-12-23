@@ -339,6 +339,8 @@ class MainActivity : Activity() {
                     SettingsSection.byKey(intent.getStringExtra("section"))?.let { showSettingsSection(it) }
                 }
                 "screen_dev" -> { toHome(); showDev() }
+                "screen_known" -> { toHome(); showKnown() }
+                "screen_faq" -> { toHome(); showFaq() }
                 "onboarding" -> {
                     toHome()
                     // --es step mode|devmode|activate|autostart|notif|... открывает онбординг сразу с нужного шага

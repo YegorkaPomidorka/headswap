@@ -100,7 +100,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             isFocusable = true
             contentDescription = c.getString(R.string.help_btn_desc)
             addView(c.icon(R.drawable.ic_help, 28, c.clr(R.color.onpri)), FrameLayout.LayoutParams(c.dp(28), c.dp(28), Gravity.CENTER))
-            addView(helpBadge, FrameLayout.LayoutParams(c.dp(14), c.dp(14), Gravity.TOP or Gravity.END).apply { setMargins(0, c.dp(-3), c.dp(-3), 0) })
+            addView(helpBadge, FrameLayout.LayoutParams(c.dp(14), c.dp(14), Gravity.TOP or Gravity.END).apply { setMargins(0, c.dp(6), c.dp(6), 0) })
             setOnClickListener { HelpMenu.show(host, this, knownCount) }
         }
         // отдельной строкой между прокруткой и футером: ничего не перекрывает
