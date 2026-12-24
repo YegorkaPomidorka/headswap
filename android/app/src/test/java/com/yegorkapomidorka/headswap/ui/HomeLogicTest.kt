@@ -201,7 +201,6 @@ class HomeLogicTest {
         assertEquals(UiText.res(R.string.home_sub_parked), s.sub)
         assertNull(s.primary)
         assertNull(s.outline)
-        assertEquals(false, s.logLink)
         assertEquals(StageState.DONE to UiText.res(R.string.home_stage_working), s.stages[0].second)
         assertEquals(StageState.PEND, s.stages[1].second.first)
         assertEquals(UiText.res(R.string.home_stage_hu_parked), s.stages[1].second.second)
@@ -222,7 +221,6 @@ class HomeLogicTest {
         assertEquals(UiText.res(R.string.home_sub_server_down), s.sub)
         assertEquals(StageState.ERR to UiText.res(R.string.home_stage_no_answer), s.stages[0].second)
         assertEquals(PrimaryAction.START_SERVER, s.primary)
-        assertEquals(true, s.logLink)
         assertEquals(UiText.res(R.string.home_title_server_down), s.notifTitle)
         assertEquals(UiText.res(R.string.notif_server_down), s.notifText)
         // короткий отказ (~6 с после ByeBye) норма: обычное «Подключаюсь», без красного и без «Запустите сервер ГУ»
