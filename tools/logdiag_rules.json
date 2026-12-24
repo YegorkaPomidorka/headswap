@@ -996,6 +996,13 @@
     },
     {
       "section": "launcher",
+      "q": "Гашу экран телефона, и ГУ тоже гаснет. Что делать?",
+      "q_en": "The head unit goes dark when I turn the phone screen off. What do I do?",
+      "a": "Так бывает в «Своём лаунчере» на Android 16 и 17.\n1. В настройках разработчика Android включите «Отладку по USB».\n2. На Android 16 ещё включите в Headswap: «Для разработчиков» → «Хост VirtualDevice на Android 16».\n3. Дома, на Wi-Fi, активируйте Headswap заново.\nОтладка уже включена, а ГУ всё равно гаснет? Она часто зависает в самой системе:\n1. Перезагрузите телефон.\n2. Выключите и снова включите «Отладку по USB».\n3. Активируйте Headswap заново.\nШаги под ваш телефон могут быть в разделе «Известное для вашей ГУ».",
+      "a_en": "This happens in Own launcher on Android 16 and 17.\n1. Turn on \"USB debugging\" in Android developer options.\n2. On Android 16 also turn on in Headswap: \"For developers\" → \"VirtualDevice host on Android 16\".\n3. At home on Wi-Fi, activate Headswap again.\nDebugging is already on, but the head unit still goes dark? It often hangs in the system itself:\n1. Restart the phone.\n2. Turn \"USB debugging\" off and on again.\n3. Activate Headswap again.\nSteps for your phone may be under \"Known for your head unit\"."
+    },
+    {
+      "section": "launcher",
       "q": "Можно ли смотреть YouTube на весь экран?",
       "q_en": "Can I watch YouTube full screen?",
       "a": "Да, в режиме «Свой лаунчер». В Android Auto набор приложений, разделение экрана и показ видео на ходу определяет Google, Headswap на это не влияет.",
