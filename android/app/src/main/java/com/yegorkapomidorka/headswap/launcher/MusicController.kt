@@ -127,7 +127,23 @@ internal object MusicController {
         runCatching { controller?.transportControls?.sendCustomAction(l.action.id, null) }
     }
 
-    /** Медиаприложения: сервисы MediaBrowserService и пакеты с активной сессией, без самого Headswap. */
+    /**
+     * Медиаприложения: сервисы MediaBrowserService и пакеты с активной сессией, без самого Headswap.
+     *
+     * 国内播放器大多不注册 MediaBrowserService，没播放时也没有活跃会话（没有 MEDIA_CONTENT_CONTROL 时更是一个都看不到），
+     * 结果「已选播放器」列表是空的。这里补一张已知包名表，只取实际已安装的，命中就进列表。只收中国大陆的播放器。
+     */
+    private val KNOWN_PLAYERS = listOf(
+        "com.tencent.qqmusic", "com.netease.cloudmusic",
+        "com.kugou.android", "com.kugou.android.lite", "com.kugou.viper",
+        "cn.kuwo.player", "com.luna.music", "com.hihonor.cloudmusic", "com.huawei.music",
+        "com.miui.player", "com.oppo.music", "com.bbk.iqoo.music", "com.coloros.music",
+        "com.ximalaya.ting.android", "com.ting.mp3.android", "com.qingting.music",
+        "com.ss.android.ugc.aweme", "com.ss.android.ugc.aweme.lite",
+        "com.tencent.tmgp.qishui", "com.bytedance.music",
+        "com.migu.music", "cn.migu.music", "com.duowan.music",
+    )
+
     fun players(ctx: Context): List<String> {
         val pm = ctx.packageManager
         val fromServices = runCatching {
@@ -137,7 +153,11 @@ internal object MusicController {
             if (ctx.checkSelfPermission(Manifest.permission.MEDIA_CONTENT_CONTROL) != PackageManager.PERMISSION_GRANTED) emptyList()
             else ctx.getSystemService(MediaSessionManager::class.java).getActiveSessions(null).map { it.packageName }
         }.getOrDefault(emptyList())
-        return (fromSessions + fromServices).filter { it != ctx.packageName }.distinct()
+        // 已知国内播放器：装了就进列表，不管它有没有 browser-service 和活跃会话
+        val installedKnown = KNOWN_PLAYERS.filter { pkg ->
+            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+        }
+        return (fromSessions + fromServices + installedKnown).filter { it != ctx.packageName }.distinct()
     }
 
     private fun sessionsOf(ctx: Context, pkg: String): List<MediaController> = runCatching {
