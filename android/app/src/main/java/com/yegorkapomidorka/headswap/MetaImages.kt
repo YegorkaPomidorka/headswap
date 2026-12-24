@@ -25,6 +25,7 @@ object MetaImages {
     private const val ART_SIDE = 256
     private const val ART_SMALL = 160
     private const val ICON = 128
+    private val ICON_SIDES = intArrayOf(ICON, 96, 80, 64, 48)
 
     /** Лимит обложки для MEDIA_INFO: Mazda 20622111 строже всех, дальше переключатель 16 КБ, иначе [MAX_BYTES]. */
     fun artLimit(art16k: Boolean, mazda20622111: Boolean): Int = when {
@@ -70,8 +71,21 @@ object MetaImages {
         }
     }
 
-    /** Стрелка манёвра nextTurn (коды CarLife): белая с тёмной обводкой на прозрачном фоне, PNG 128x128. */
-    fun turnIcon(nextTurn: Int): ByteArray {
+    /** Первый результат [encode] по сторонам [sides] не больше [maxBytes]; не влез ни один - самый маленький. */
+    internal inline fun fitSide(maxBytes: Int, sides: IntArray, encode: (Int) -> ByteArray): ByteArray {
+        var out = encode(sides[0])
+        for (i in 1 until sides.size) {
+            if (out.size <= maxBytes) break
+            out = encode(sides[i])
+        }
+        return out
+    }
+
+    /**
+     * Стрелка манёвра nextTurn (коды CarLife): белая с тёмной обводкой на прозрачном фоне, PNG 128x128.
+     * [maxBytes] > 0 - лимит веса ([com.yegorkapomidorka.headswap.aa.NaviIconCap]): тяжёлую уменьшаем по [ICON_SIDES].
+     */
+    fun turnIcon(nextTurn: Int, maxBytes: Int = 0): ByteArray {
         val bmp = Bitmap.createBitmap(ICON, ICON, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val g = AaMeta.glyph(nextTurn)
@@ -162,7 +176,11 @@ object MetaImages {
                 c.drawCircle(cx, 112f, 10f, fill)
             }
         }
-        val png = compress(bmp, Bitmap.CompressFormat.PNG, 100)
+        // shortcut: вес сбиваем только размером картинки; не влезла и 48x48 - уходит она, тогда нужна палитра или упрощённый рисунок
+        val png = fitSide(if (maxBytes > 0) maxBytes else Int.MAX_VALUE, ICON_SIDES) { side ->
+            if (side == ICON) compress(bmp, Bitmap.CompressFormat.PNG, 100)
+            else Bitmap.createScaledBitmap(bmp, side, side, true).let { s -> compress(s, Bitmap.CompressFormat.PNG, 100).also { s.recycle() } }
+        }
         bmp.recycle()
         return png
     }

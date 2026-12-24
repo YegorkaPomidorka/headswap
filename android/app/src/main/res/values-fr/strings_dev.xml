@@ -118,4 +118,11 @@
         <item quantity="many">%d anciens fichiers supprimés</item>
         <item quantity="other">%d anciens fichiers supprimés</item>
     </plurals>
+    <string name="dev_section_navi_icon_cap">Taille max. de l\'icône de virage</string>
+    <string name="dev_navi_icon_cap_note">Pour les autoradios qui se figent après une flèche de manœuvre lourde (Toyota Desay : rond-point). Une icône plus lourde est envoyée en plus petit. Appliqué à la prochaine connexion.</string>
+    <string name="navi_icon_cap_auto">Auto (selon l\'autoradio)</string>
+    <string name="navi_icon_cap_off">Désactivé</string>
+    <string name="navi_icon_cap_k4">4 Ko</string>
+    <string name="navi_icon_cap_k3">3 Ko</string>
+    <string name="navi_icon_cap_k2">2 Ko</string>
 </resources>
