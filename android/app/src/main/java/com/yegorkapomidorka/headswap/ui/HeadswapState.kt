@@ -36,7 +36,6 @@ data class HomeState(
     val graceTotalS: Int,
     val primary: PrimaryAction?,
     val outline: OutlineAction?,
-    val logLink: Boolean,
     val showChain: Boolean,
     val notifTitle: UiText,
     val notifText: UiText,
@@ -106,7 +105,6 @@ object HomeLogic {
                     StageState.ERR to UiText.res(R.string.home_stage_no_cert), StageState.PEND to NONE, StageState.PEND to NONE,
                     StageState.PEND to NONE, StageState.PEND to NONE,
                 ),
-                logLink = true,
                 notifTitle = UiText.res(R.string.home_title_no_bridge), notifText = i.setupError,
             )
             reconnecting -> {
@@ -238,19 +236,19 @@ object HomeLogic {
             StageState.ERR to UiText.res(R.string.home_stage_no_answer), StageState.PEND to NONE, StageState.PEND to NONE,
             StageState.PEND to NONE, StageState.PEND to NONE,
         ),
-        primary = PrimaryAction.START_SERVER, logLink = true,
+        primary = PrimaryAction.START_SERVER,
         notifText = UiText.res(R.string.notif_server_down),
     )
 
     private fun state(
         phase: Phase, tone: Tone, icon: HeroIcon, title: UiText, sub: UiText,
         stages: List<Pair<StageState, UiText>>,
-        primary: PrimaryAction? = null, outline: OutlineAction? = null, logLink: Boolean = false,
+        primary: PrimaryAction? = null, outline: OutlineAction? = null,
         showChain: Boolean = false, graceLeft: Int = -1, graceTotal: Int = 0,
         notifTitle: UiText = title, notifText: UiText, videoWarn: UiText? = null,
     ) = HomeState(
         phase, tone, icon, title, sub, LABELS.zip(stages), graceLeft, graceTotal,
-        primary, outline, logLink, showChain, notifTitle, notifText, videoWarn,
+        primary, outline, showChain, notifTitle, notifText, videoWarn,
     )
 
     /** Видео идёт не в том размере, что просила ГУ: строгое сравнение W×H (ADR 0100). */
