@@ -262,6 +262,11 @@ class AaPrefs(ctx: Context) {
 
     val naviField6: NaviField6 get() = NaviField6.of(naviIcon, naviTime)
 
+    /** Лимит веса иконки поворота ([NaviIconCap], по умолчанию Авто = только Toyota Desay). Читается на подключение. */
+    var naviIconCap: NaviIconCap
+        get() = NaviIconCap.parse(sp.getString("naviIconCap", NaviIconCap.DEFAULT.name))
+        set(v) = sp.edit().putString("naviIconCap", v.name).apply()
+
     /** MEDIA_PROGRESS_BAR в секундах вместо мс (если ГУ покажет прогресс в 1000 раз больше). */
     var progressSeconds: Boolean
         get() = sp.getBoolean("progressSeconds", false)

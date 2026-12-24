@@ -34,6 +34,7 @@ import com.yegorkapomidorka.headswap.aa.AaState
 import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.NaviIconCap
 import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
 import com.yegorkapomidorka.headswap.aa.IdrCap
 import com.yegorkapomidorka.headswap.aa.MediaChunk
@@ -104,6 +105,8 @@ class DevScreen(host: MainActivity) : Screen(host) {
                 row(c.getString(R.string.dev_meta_progress_title), c.getString(R.string.dev_meta_progress_sub), aa.progressSeconds) { aa.progressSeconds = it },
             )),
         )
+
+        radioSection(body, R.string.dev_section_navi_icon_cap, R.string.dev_navi_icon_cap_note, NaviIconCap.values(), { it.titleRes }, { aa.naviIconCap }) { aa.naviIconCap = it }
 
         radioSection(body, R.string.dev_section_music_chunk, R.string.dev_music_chunk_note, MediaChunk.values(), { it.titleRes }, { aa.mediaChunk }) { aa.mediaChunk = it }
 

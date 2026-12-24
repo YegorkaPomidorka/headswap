@@ -1,6 +1,7 @@
 package com.yegorkapomidorka.headswap
 
 import com.yegorkapomidorka.headswap.aa.AaBridgeCore
+import com.yegorkapomidorka.headswap.aa.NaviIconCap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,5 +38,29 @@ class MetaImagesLimitTest {
 
     @Test fun nullWhenNothingFits() {
         assertNull(MetaImages.fitQuality(100) { ByteArray(200) })
+    }
+
+    /** Как PNG стрелки кольца (h1824): 128x128 = 5340 Б, вес падает со стороной. */
+    private fun fakePng(side: Int) = ByteArray(5340 * side / 128)
+
+    @Test fun iconWithoutLimitStaysFullSize() {
+        assertEquals(5340, MetaImages.fitSide(Int.MAX_VALUE, intArrayOf(128, 96, 80, 64, 48), ::fakePng).size)
+    }
+
+    @Test fun iconShrinksToFirstSideUnderLimit() {
+        val limit = NaviIconCap.bytes(NaviIconCap.AUTO, toyotaDesay = true)
+        assertEquals(3072, limit)
+        assertEquals(5340 * 64 / 128, MetaImages.fitSide(limit, intArrayOf(128, 96, 80, 64, 48), ::fakePng).size)
+    }
+
+    @Test fun iconSmallestWhenNothingFits() {
+        assertEquals(5340 * 48 / 128, MetaImages.fitSide(100, intArrayOf(128, 96, 80, 64, 48), ::fakePng).size)
+    }
+
+    @Test fun iconCapAutoOnlyToyotaDesay() {
+        assertEquals(0, NaviIconCap.bytes(NaviIconCap.AUTO, toyotaDesay = false))
+        assertEquals(0, NaviIconCap.bytes(NaviIconCap.OFF, toyotaDesay = true))
+        assertEquals(2048, NaviIconCap.bytes(NaviIconCap.K2, toyotaDesay = false))
+        assertEquals(NaviIconCap.AUTO, NaviIconCap.parse("нет такого"))
     }
 }

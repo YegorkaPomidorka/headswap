@@ -114,4 +114,11 @@
     <plurals name="dev_deleted_old_files">
         <item quantity="other">已删除 %d 个旧文件</item>
     </plurals>
+    <string name="dev_section_navi_icon_cap">转向图标大小上限</string>
+    <string name="dev_navi_icon_cap_note">适用于收到较大转向箭头后卡住的车机（Toyota Desay：环岛）。超过上限的图标会缩小后发送。下次连接时生效。</string>
+    <string name="navi_icon_cap_auto">自动（按车机）</string>
+    <string name="navi_icon_cap_off">关闭</string>
+    <string name="navi_icon_cap_k4">4 KB</string>
+    <string name="navi_icon_cap_k3">3 KB</string>
+    <string name="navi_icon_cap_k2">2 KB</string>
 </resources>

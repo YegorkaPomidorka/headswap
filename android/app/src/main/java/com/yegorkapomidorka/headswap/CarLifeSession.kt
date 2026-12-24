@@ -22,6 +22,7 @@ import com.yegorkapomidorka.headswap.aa.IdrThrottle
 import com.yegorkapomidorka.headswap.aa.CarlifeMediaInfo
 import com.yegorkapomidorka.headswap.aa.LinkVideoStats
 import com.yegorkapomidorka.headswap.aa.NaviField6
+import com.yegorkapomidorka.headswap.aa.NaviIconCap
 import com.yegorkapomidorka.headswap.aa.NaviTurnInfo
 import com.yegorkapomidorka.headswap.aa.ThermalLevel
 import com.yegorkapomidorka.headswap.aa.ThermalSource
@@ -55,6 +56,8 @@ class SessionConfig(
     val metaNavi: Boolean = true,
     /** Поле 6 NAVI_NEXT_TURN_INFO: иконка и/или time. */
     val naviField6: NaviField6 = NaviField6.BOTH,
+    /** Лимит веса иконки поворота (Авто = только Toyota Desay). */
+    val naviIconCap: NaviIconCap = NaviIconCap.DEFAULT,
     val desktopVideo: DesktopVideoSelection? = null,
 )
 
@@ -1249,8 +1252,9 @@ class CarLifeSession(
         return metaSubmit("NAVI_NEXT_TURN_INFO") {
             // конец маршрута (action 3) - иконка пустая, как Baidu onNaviStateChange(false)
             val icon = if (!cfg.naviField6.icon || info.action == 3) ByteArray(0) else turnIcons.getOrPut(info.nextTurn) {
-                MetaImages.turnIcon(info.nextTurn).also {
-                    AppLog.i("метаданные: стрелка nextTurn=${info.nextTurn} ${PbText.blob(it)}", ui = false)
+                val cap = NaviIconCap.bytes(cfg.naviIconCap, bridge.huToyotaDesay)
+                MetaImages.turnIcon(info.nextTurn, cap).also {
+                    AppLog.i("метаданные: стрелка nextTurn=${info.nextTurn} ${PbText.blob(it)}${if (cap > 0) ", лимит $cap Б" else ""}", ui = false)
                 }
             }
             sendCmd(Msg.NAVI_NEXT_TURN_INFO, Msgs.naviNextTurn(sent, cfg.naviField6, icon))
