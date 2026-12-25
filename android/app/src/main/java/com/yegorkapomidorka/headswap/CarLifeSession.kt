@@ -21,6 +21,7 @@ import com.yegorkapomidorka.headswap.aa.IdrBitrateCeiling
 import com.yegorkapomidorka.headswap.aa.IdrThrottle
 import com.yegorkapomidorka.headswap.aa.CarlifeMediaInfo
 import com.yegorkapomidorka.headswap.aa.LinkVideoStats
+import com.yegorkapomidorka.headswap.aa.AaMeta
 import com.yegorkapomidorka.headswap.aa.NaviField6
 import com.yegorkapomidorka.headswap.aa.NaviIconCap
 import com.yegorkapomidorka.headswap.aa.NaviTurnInfo
@@ -1248,7 +1249,9 @@ class CarLifeSession(
 
     override fun sendNaviTurn(info: NaviTurnInfo): Boolean {
         if (!cfg.metaNavi) return false
-        val sent = fitRoad(info)
+        val road = fitRoad(info)
+        val sent = if (!bridge.huToyotaDesay) road else
+            NaviTurnInfo(road.action, AaMeta.toyotaDesayTurn(road.nextTurn), road.roadName, road.totalDistance, road.remainDistance, road.timeSeconds)
         return metaSubmit("NAVI_NEXT_TURN_INFO") {
             // конец маршрута (action 3) - иконка пустая, как Baidu onNaviStateChange(false)
             val icon = if (!cfg.naviField6.icon || info.action == 3) ByteArray(0) else turnIcons.getOrPut(info.nextTurn) {

@@ -168,6 +168,9 @@ object AaMeta {
     const val T_DEST = 24
     const val T_IN_FERRY = 29
 
+    /** Toyota Desay (h1824): код кольца вешает ГУ при любом весе иконки. Шлём проверенный «направо», картинка остаётся кольцом. */
+    fun toyotaDesayTurn(nextTurn: Int): Int = if (nextTurn == T_RING || nextTurn == T_RING_OUT) T_RIGHT else nextTurn
+
     /** Конец маршрута, как Baidu onNaviStateChange(false): nextTurn 24, roadName «目的地». */
     const val END_ROAD = "目的地"
 
