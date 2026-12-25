@@ -238,6 +238,7 @@
     <string name="wl_cw_ssid_hint">Как на экране машины</string>
     <string name="wl_cw_pass_hint">Пусто, если сеть открытая</string>
     <string name="wl_cw_save">Сохранить и проверить</string>
+    <string name="wl_cw_auto">Для автоматического подключения выберите машину по Bluetooth</string>
     <string name="wl_cw_need_ssid">Введите имя сети</string>
     <string name="wl_cw_checking">Подключаюсь к Wi-Fi машины… подтвердите системный запрос</string>
     <string name="wl_cw_ok">Подключилась к Wi-Fi машины</string>

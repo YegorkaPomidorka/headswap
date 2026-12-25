@@ -15,7 +15,7 @@ enum class WlStepState { DONE, ACTIVE, WAIT, ERROR }
 enum class WlMain { NONE, PICK_CAR, PICK_BOX, FLASH_BOX, SAVE_NET, WAIT_WIFI, CONNECT_BOX, HOTSPOT_ON, OPEN_WIFI }
 
 /** Обводная кнопка под основной (кроме «Остановить»). */
-enum class WlSecondary { NONE, ALREADY_FLASHED, RESTORE_STOCK }
+enum class WlSecondary { NONE, PICK_CAR, ALREADY_FLASHED, RESTORE_STOCK }
 
 /** Что рисовать. Рисовалка читает только это (плюс имена и тексты, которых здесь нет: устройство, SSID, CarLifeState.wireless). */
 data class WlScreen(
@@ -31,12 +31,14 @@ data class WlScreen(
     /** Бокс прошит, но не выбран: сверху строка «Бокс прошит · имя», шаги короче. */
     val flashedRow: Boolean = false,
     val secondary: WlSecondary = WlSecondary.NONE,
+    /** В «Wi-Fi машины» под сетью показываем и запомненную машину. */
+    val carRow: Boolean = false,
 )
 
 /** Чистая логика экрана «По воздуху», без android.*: проверяется JVM-тестами. */
 object WlScreenLogic {
     /**
-     * [choosing] - человек нажал «Сменить». [deviceSet] - машина (P2P) или бокс (BOX) выбраны, [netSet] - сеть машины задана,
+     * [choosing] - человек нажал «Сменить». [deviceSet] - машина (P2P, CAR_WIFI) или бокс (BOX) выбраны, [netSet] - сеть машины задана,
      * [btNear] - Bluetooth запомненной машины на связи (бокс не смотрим: звуковых профилей у него нет), [hotspotUp] - точка доступа телефона включена,
      * [flashed] - бокс прошит нашей прошивкой (`WlModePrefs.flashed()`); смотрим только в режиме BOX, пока бокс не выбран.
      */
@@ -76,7 +78,10 @@ object WlScreenLogic {
             }
             WlMode.CAR_WIFI -> when {
                 !netSet -> WlScreen(WlKind.SETUP, mode, main = WlMain.SAVE_NET)
-                off -> WlScreen(WlKind.READY, mode, deviceRow = true, main = WlMain.WAIT_WIFI)
+                off -> WlScreen(
+                    WlKind.READY, mode, deviceRow = true, main = WlMain.WAIT_WIFI,
+                    carRow = deviceSet, secondary = if (deviceSet) WlSecondary.NONE else WlSecondary.PICK_CAR,
+                )
                 else -> state(waiting, listOf(WlStep.JOIN_CAR_WIFI to link, WlStep.CAR_LIVE to live))
             }
             WlMode.HOTSPOT -> when {

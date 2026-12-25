@@ -577,6 +577,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val s: WlScreen,
         /** Имя машины, сети (SSID) или бокса для строки «запомнено». */
         val name: String,
+        val carName: String,
         val wireless: String?,
         val warn: String,
         val noPermission: Boolean,
@@ -638,18 +639,20 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val flashed = mode == WlMode.BOX && prefs.flashed()
         val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp, flashed)
         val warn = when {
-            (mode != WlMode.P2P && mode != WlMode.BOX) || s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
+            s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
+            mode != WlMode.P2P && mode != WlMode.BOX && !s.carRow && s.secondary != WlSecondary.PICK_CAR -> ""
             !CarPairing.available(c) -> c.getString(R.string.wl_car_unavailable)
             // без BLUETOOTH_CONNECT (31+) система не доставляет ACL выбранной машины: триггер молчит
             car.isSet && !carBtGranted() -> c.getString(R.string.wl_car_no_permission)
             else -> ""
         }
+        val carName = if (car.isSet) car.btName ?: car.btMac.orEmpty() else ""
         val name = when (mode) {
             WlMode.CAR_WIFI -> cw.ssid.orEmpty()      // SSID на экране показываем, в логи и отчёт он не уходит
-            else -> if (car.isSet) car.btName ?: car.btMac.orEmpty() else ""
+            else -> carName
         }
         val v = WlView(
-            s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
+            s, name, carName, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
             prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
             flashed,
@@ -682,7 +685,17 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(okRow(v.flashedName?.let { c.getString(R.string.wl_row_flashed, it) } ?: c.getString(R.string.wl_row_flashed_noname)), lp(MATCH, WRAP))
         }
         if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode, s.flashedRow), lp(MATCH, WRAP))
-        if (s.deviceRow) root.addView(deviceRow(s.mode, v.name), lp(MATCH, WRAP))
+        if (s.deviceRow) {
+            val label = when (s.mode) {
+                WlMode.CAR_WIFI -> R.string.wl_row_net
+                WlMode.BOX -> R.string.wl_row_box
+                else -> R.string.wl_row_car
+            }
+            root.addView(deviceRow(label, v.name) {
+                if (s.mode == WlMode.CAR_WIFI) onCarWifiForget() else onCarForget()
+            }, lp(MATCH, WRAP))
+        }
+        if (s.carRow) root.addView(deviceRow(R.string.wl_row_car, v.carName, ::onCarForget), lp(MATCH, WRAP))
         if (s.mode == WlMode.CAR_WIFI && (s.kind == WlKind.SETUP || v.result)) {
             root.addView(c.text(wlCwResultText, 13f, 400, c.clr(wlCwResultColor)).apply {
                 visibility = if (wlCwResultText.isEmpty()) View.GONE else View.VISIBLE
@@ -712,8 +725,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         val secondary = when (s.secondary) {
             WlSecondary.NONE -> null
+            WlSecondary.PICK_CAR -> R.string.wl_car_pick
             WlSecondary.ALREADY_FLASHED -> R.string.wl_box_already
             WlSecondary.RESTORE_STOCK -> R.string.wl_box_restore
+        }
+        if (s.secondary == WlSecondary.PICK_CAR) {
+            root.addView(c.text(c.getString(R.string.wl_cw_auto), 14f, 400, c.clr(R.color.on2)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
         }
         if (secondary != null) {
             root.addView(c.outlineButton(c.getString(secondary), heightDp = 60, sp = 17f).apply { setOnClickListener { onWlSecondary(s.secondary) } },
@@ -877,13 +894,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     /** «Машина/Сеть/Бокс запомнены · имя · Забыть». */
-    private fun deviceRow(mode: WlMode, name: String): View {
+    private fun deviceRow(label: Int, name: String, forget: () -> Unit): View {
         val c = ctx
-        val label = when (mode) {
-            WlMode.CAR_WIFI -> R.string.wl_row_net
-            WlMode.BOX -> R.string.wl_row_box
-            else -> R.string.wl_row_car
-        }
         return c.hbox(12).apply {
             background = wlCard()
             minimumHeight = c.dp(68)
@@ -899,7 +911,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             addView(c.text(c.getString(R.string.wl_forget), 14f, 600, c.clr(R.color.acc)).apply {
                 pad(c, 8, 12, 8, 12)
                 isClickable = true
-                setOnClickListener { onWlForget(mode) }
+                setOnClickListener { forget() }
             })
         }
     }
@@ -1031,6 +1043,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun onWlSecondary(m: WlSecondary) {
         when (m) {
+            WlSecondary.PICK_CAR -> onCarPick()
             WlSecondary.ALREADY_FLASHED -> {
                 WlModePrefs(ctx).boxFlashed = true      // через веб прошитость не узнать: верим человеку
                 refreshWireless()
@@ -1058,12 +1071,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshWireless()
     }
 
-    /** «Забыть» в строке: машина и бокс лежат в CarProfile, сеть машины - в CarWifi. */
-    private fun onWlForget(mode: WlMode) {
-        if (mode == WlMode.CAR_WIFI) {
-            onCarWifiForget()
-            return
-        }
+    private fun onCarForget() {
         stopIfRunning()
         CarPairing.forget(ctx)
         wlPickingBox = false

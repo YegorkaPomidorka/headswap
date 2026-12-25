@@ -230,6 +230,7 @@
     <string name="wl_cw_ssid_hint">与车机屏幕上一致</string>
     <string name="wl_cw_pass_hint">开放网络请留空</string>
     <string name="wl_cw_save">保存并检查</string>
+    <string name="wl_cw_auto">如需自动连接，请选择车辆的蓝牙设备</string>
     <string name="wl_cw_need_ssid">请输入网络名称</string>
     <string name="wl_cw_checking">正在连接车机 Wi-Fi…请在系统提示中确认</string>
     <string name="wl_cw_ok">已连接到车机 Wi-Fi</string>

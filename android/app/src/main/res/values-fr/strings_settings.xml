@@ -232,6 +232,7 @@
     <string name="wl_cw_ssid_hint">Nom du réseau (SSID)</string>
     <string name="wl_cw_pass_hint">Mot de passe (vide : réseau ouvert)</string>
     <string name="wl_cw_save">Enregistrer et vérifier</string>
+    <string name="wl_cw_auto">Pour la connexion automatique, sélectionnez le périphérique Bluetooth de votre voiture</string>
     <string name="wl_cw_need_ssid">Saisissez le nom du réseau</string>
     <string name="wl_cw_checking">Connexion au Wi-Fi de la voiture… confirmez la demande du système</string>
     <string name="wl_cw_ok">Connecté au Wi-Fi de la voiture</string>
