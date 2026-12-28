@@ -24,6 +24,9 @@ import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.BridgeMode
+import com.yegorkapomidorka.headswap.diag.DiagFeedback
+import com.yegorkapomidorka.headswap.diag.DiagRunner
+import com.yegorkapomidorka.headswap.diag.KnownIssues
 import com.yegorkapomidorka.headswap.update.Updater
 
 /**
@@ -38,6 +41,8 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private var updKey: String? = null
     private val heroBox = ctx.vbox(14)
     private val stagesBox = ctx.vbox()
+    /** Плашка под этапами: разрешение видео не то, что просит ГУ. */
+    private val warnBox = ctx.vbox()
     private val footer = ctx.vbox(4)
     private var lastState: HomeState? = null
     private var lastDesk: DesktopHomeState? = null
@@ -48,6 +53,12 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         pad(ctx, 8, 3, 8, 3)
         visibility = View.GONE
     }
+    /** Точка-бейдж на (?): есть «действенные» известные проблемы для связки; считается в onShow, не в tick. */
+    private val helpBadge = View(ctx).apply {
+        background = ctx.shape(ctx.clr(R.color.warn), 7, ctx.clr(R.color.pri), 2)
+        visibility = View.GONE
+    }
+    private var knownCount = 0
     private var activation: PhoneActivationBlock? = null
     private var lastWireless: String? = null
     private val rings = ArrayList<ObjectAnimator>()
@@ -79,11 +90,28 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         body.addView(updBox, lp(MATCH, WRAP))
         body.addView(heroBox, lp(MATCH, WRAP))
         body.addView(c.card(24).apply { pad(c, 0, 6, 0, 6); addView(stagesBox, lp(MATCH, WRAP)) }, lp(MATCH, WRAP))
+        body.addView(warnBox, lp(MATCH, WRAP))
         root.addView(ScrollView(c).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body, ViewGroup.LayoutParams(MATCH, WRAP))
         }, lp(MATCH, 0, 1f))
+
+        val help = FrameLayout(c).apply {
+            background = c.rippleBg(c.shape(c.clr(R.color.pri), 18), 18)
+            isClickable = true
+            isFocusable = true
+            contentDescription = c.getString(R.string.help_btn_desc)
+            addView(c.icon(R.drawable.ic_help, 28, c.clr(R.color.onpri)), FrameLayout.LayoutParams(c.dp(28), c.dp(28), Gravity.CENTER))
+            addView(helpBadge, FrameLayout.LayoutParams(c.dp(14), c.dp(14), Gravity.TOP or Gravity.END).apply { setMargins(0, c.dp(6), c.dp(6), 0) })
+            setOnClickListener { HelpMenu.show(host, this, knownCount) }
+        }
+        // отдельной строкой между прокруткой и футером: ничего не перекрывает
+        root.addView(c.hbox().apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            pad(c, 16, 4, 16, 0)
+            addView(help, lp(c.dp(56), c.dp(56)))
+        }, lp(MATCH, WRAP))
 
         footer.pad(c, 16, 16, 16, 24)
         root.addView(footer, lp(MATCH, WRAP))
@@ -94,9 +122,16 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         lastDesk = null
         updKey = null
         syncMode()
+        refreshHelpBadge()
         // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
         if (!desktopMode) AaServerCheck.wantAuto()
         tick()
+    }
+
+    private fun refreshHelpBadge() {
+        val helped = DiagFeedback.helped(ctx)
+        knownCount = KnownIssues.actionableCount(DiagRunner.knownMatches(ctx), helped)
+        helpBadge.visibility = if (knownCount > 0) View.VISIBLE else View.GONE
     }
 
     /** Режим, который реально применяется (на Android ниже 13 «Свой лаунчер» - это Android Auto); плашка в шапке по нему. */
@@ -202,6 +237,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         if (st.phase == Phase.RECONNECTING) heroBox.addView(graceBlock(st), lp(MATCH, WRAP))
 
         renderStages(st.stages)
+        renderWarn(st.videoWarn?.get(c))
 
         footer.removeAllViews()
         // сервер ГУ включает пользователь сам: и первый запуск, и после обрыва кнопка ведёт в настройки Android Auto
@@ -210,10 +246,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         }
         if (st.outline == OutlineAction.OPEN_AA) {
             footer.addView(c.outlineButton(c.getString(R.string.home_btn_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.openAaSettings(c) } })
-        }
-        if (st.logLink) {
-            // «Отправить лог» живёт внутри самодиагностики: на главном одна понятная вторая кнопка
-            footer.addView(c.tonalButton(c.getString(R.string.diag_home_btn)).apply { setOnClickListener { host.showDiag() } })
         }
         // настройки AA нужны не только для сервера ГУ: кнопка внизу в любом состоянии, если её уже нет (основная ведёт туда же)
         if (st.primary == null && st.outline != OutlineAction.OPEN_AA) {
@@ -235,13 +267,13 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         onHide()
         renderHero(st.tone, st.icon, st.title.get(c), st.sub.get(c), null)
         renderStages(st.stages)
+        renderWarn(st.videoWarn?.get(c))
         footer.removeAllViews()
         for (b in st.buttons) {
             footer.addView(
                 when (b) {
                     DesktopButton.ACTIVATE -> c.primaryButton(c.getString(R.string.home_desk_btn_activate), R.drawable.ic_key).apply { setOnClickListener { activate() } }
                     DesktopButton.STOP -> c.outlineButton(c.getString(R.string.home_desk_btn_stop), R.drawable.ic_stop).apply { setOnClickListener { Actions.stopBridge(c) } }
-                    DesktopButton.DIAG -> c.tonalButton(c.getString(R.string.diag_home_btn)).apply { setOnClickListener { host.showDiag() } }
                 },
             )
         }
@@ -299,6 +331,12 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         val c = ctx
         stagesBox.removeAllViews()
         for ((label, sm) in stages) stagesBox.addView(stageRow(label.get(c), sm.first, sm.second.get(c)), c.lpDp(MATCH, 52))
+    }
+
+    private fun renderWarn(text: String?) {
+        warnBox.removeAllViews()
+        warnBox.visibility = if (text == null) View.GONE else View.VISIBLE
+        if (text != null) warnBox.addView(ctx.warnNote(text), lp(MATCH, WRAP))
     }
 
     /** Как запустить сервер ГУ: три пронумерованных пункта на плашке surf (Main.dc.html, isOff). */
@@ -369,7 +407,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         row.addView(c.text(label, 16f, 500, c.clr(if (state == StageState.PEND) R.color.on2 else R.color.on)), lp(0, WRAP, 1f))
         val metaColor = when (state) {
             StageState.ERR -> R.color.err
-            StageState.PAUSE -> R.color.warn
+            StageState.PAUSE, StageState.WARN -> R.color.warn
             StageState.TODO, StageState.ACTIVE -> R.color.acc
             else -> R.color.on2
         }
@@ -395,6 +433,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
                 })
             }
             StageState.PAUSE -> { box.background = c.oval(c.clr(R.color.warnc)); glyph(R.drawable.ic_pause, c.clr(R.color.warn)) }
+            StageState.WARN -> { box.background = c.oval(c.clr(R.color.warnc)); glyph(R.drawable.ic_alert, c.clr(R.color.warn)) }
             StageState.ERR -> { box.background = c.oval(c.clr(R.color.err)); glyph(R.drawable.ic_close, c.clr(R.color.onerr)) }
             StageState.TODO -> {
                 box.background = c.oval(c.clr(R.color.pri))

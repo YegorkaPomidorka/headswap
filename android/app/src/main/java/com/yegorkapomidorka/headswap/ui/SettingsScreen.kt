@@ -44,6 +44,7 @@ import com.yegorkapomidorka.headswap.aa.CAR_MAKES
 import com.yegorkapomidorka.headswap.aa.CallStateSource
 import com.yegorkapomidorka.headswap.aa.CarPreset
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
+import com.yegorkapomidorka.headswap.aa.DesktopGeometryPolicy
 import com.yegorkapomidorka.headswap.aa.EQ_BAND_MAX
 import com.yegorkapomidorka.headswap.aa.EQ_BAND_MIN
 import com.yegorkapomidorka.headswap.aa.EQ_FREQS
@@ -59,6 +60,7 @@ import com.yegorkapomidorka.headswap.aa.VideoMode
 import com.yegorkapomidorka.headswap.desktop.DesktopAppCatalog
 import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioAccess
+import com.yegorkapomidorka.headswap.dex.DesktopAudioLoopback
 import com.yegorkapomidorka.headswap.dex.DesktopPick
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.VdmHostRestart
@@ -66,6 +68,7 @@ import com.yegorkapomidorka.headswap.dex.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
 import com.yegorkapomidorka.headswap.link.box.BoxFlasher
+import com.yegorkapomidorka.headswap.link.box.BoxFlashProto
 import com.yegorkapomidorka.headswap.link.car.CarNetwork
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.car.CarProfile
@@ -433,6 +436,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var resRatio: TextView? = null
     private var resSub: TextView? = null
     private var resChevron: ImageView? = null
+    /** Под полем разрешения: что просит ГУ (галочка) или плашка «не совпадает»; нет данных - скрыто. */
+    private var resHuBox: LinearLayout? = null
     private var resPopup: PopupWindow? = null
     private var fpsSeg: Segmented? = null
     private var desktopFpsSeg: Segmented? = null
@@ -572,6 +577,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val s: WlScreen,
         /** Имя машины, сети (SSID) или бокса для строки «запомнено». */
         val name: String,
+        val carName: String,
         val wireless: String?,
         val warn: String,
         val noPermission: Boolean,
@@ -633,21 +639,23 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val flashed = mode == WlMode.BOX && prefs.flashed()
         val s = WlScreenLogic.screen(mode, wlChoosing, stage, car.isSet, cw.isSet, wlBtNear, wlHotspotUp, flashed)
         val warn = when {
-            (mode != WlMode.P2P && mode != WlMode.BOX) || s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
+            s.kind == WlKind.CHOOSE || s.kind == WlKind.STATE -> ""
+            mode != WlMode.P2P && mode != WlMode.BOX && !s.carRow && s.secondary != WlSecondary.PICK_CAR -> ""
             !CarPairing.available(c) -> c.getString(R.string.wl_car_unavailable)
             // без BLUETOOTH_CONNECT (31+) система не доставляет ACL выбранной машины: триггер молчит
             car.isSet && !carBtGranted() -> c.getString(R.string.wl_car_no_permission)
             else -> ""
         }
+        val carName = if (car.isSet) car.btName ?: car.btMac.orEmpty() else ""
         val name = when (mode) {
             WlMode.CAR_WIFI -> cw.ssid.orEmpty()      // SSID на экране показываем, в логи и отчёт он не уходит
-            else -> if (car.isSet) car.btName ?: car.btMac.orEmpty() else ""
+            else -> carName
         }
         val v = WlView(
-            s, name, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
+            s, name, carName, if (s.kind == WlKind.STATE) CarLifeState.wireless else null, warn, wlNoPermission,
             wlCwResultText.isNotEmpty() && s.kind != WlKind.SETUP,
             prefs.boxFlashedName.takeIf { s.flashedRow }, fl,
-            mode == WlMode.BOX && BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.ANDROID_AUTO,
+            flashed,
         )
         if (v == wlShown) return
         wlShown = v
@@ -677,7 +685,17 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             root.addView(okRow(v.flashedName?.let { c.getString(R.string.wl_row_flashed, it) } ?: c.getString(R.string.wl_row_flashed_noname)), lp(MATCH, WRAP))
         }
         if (s.kind == WlKind.SETUP) root.addView(setupCard(s.mode, s.flashedRow), lp(MATCH, WRAP))
-        if (s.deviceRow) root.addView(deviceRow(s.mode, v.name), lp(MATCH, WRAP))
+        if (s.deviceRow) {
+            val label = when (s.mode) {
+                WlMode.CAR_WIFI -> R.string.wl_row_net
+                WlMode.BOX -> R.string.wl_row_box
+                else -> R.string.wl_row_car
+            }
+            root.addView(deviceRow(label, v.name) {
+                if (s.mode == WlMode.CAR_WIFI) onCarWifiForget() else onCarForget()
+            }, lp(MATCH, WRAP))
+        }
+        if (s.carRow) root.addView(deviceRow(R.string.wl_row_car, v.carName, ::onCarForget), lp(MATCH, WRAP))
         if (s.mode == WlMode.CAR_WIFI && (s.kind == WlKind.SETUP || v.result)) {
             root.addView(c.text(wlCwResultText, 13f, 400, c.clr(wlCwResultColor)).apply {
                 visibility = if (wlCwResultText.isEmpty()) View.GONE else View.VISIBLE
@@ -707,8 +725,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         val secondary = when (s.secondary) {
             WlSecondary.NONE -> null
+            WlSecondary.PICK_CAR -> R.string.wl_car_pick
             WlSecondary.ALREADY_FLASHED -> R.string.wl_box_already
             WlSecondary.RESTORE_STOCK -> R.string.wl_box_restore
+        }
+        if (s.secondary == WlSecondary.PICK_CAR) {
+            root.addView(c.text(c.getString(R.string.wl_cw_auto), 14f, 400, c.clr(R.color.on2)), lp(MATCH, WRAP).margins(c, 8, 0, 8, 0))
         }
         if (secondary != null) {
             root.addView(c.outlineButton(c.getString(secondary), heightDp = 60, sp = 17f).apply { setOnClickListener { onWlSecondary(s.secondary) } },
@@ -726,7 +748,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                 setOnClickListener { stopIfRunning() }
             }, lp(MATCH, c.dp(60)))
         }
-        // без галочки в Android Auto бокс не уходит в режим AA и ГУ через него молчит (лог 30.11)
+        // штатный беспроводной AA сам проходит рукопожатие с боксом и занимает его (h1787, 13.12) - просим выключить
         if (v.aaHint) {
             root.addView(c.text(c.getString(R.string.wl_box_aa_hint), 14f, 500, c.clr(R.color.pri)).apply {
                 setOnClickListener { Actions.openAaSettings(c) }
@@ -872,13 +894,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     /** «Машина/Сеть/Бокс запомнены · имя · Забыть». */
-    private fun deviceRow(mode: WlMode, name: String): View {
+    private fun deviceRow(label: Int, name: String, forget: () -> Unit): View {
         val c = ctx
-        val label = when (mode) {
-            WlMode.CAR_WIFI -> R.string.wl_row_net
-            WlMode.BOX -> R.string.wl_row_box
-            else -> R.string.wl_row_car
-        }
         return c.hbox(12).apply {
             background = wlCard()
             minimumHeight = c.dp(68)
@@ -894,7 +911,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             addView(c.text(c.getString(R.string.wl_forget), 14f, 600, c.clr(R.color.acc)).apply {
                 pad(c, 8, 12, 8, 12)
                 isClickable = true
-                setOnClickListener { onWlForget(mode) }
+                setOnClickListener { forget() }
             })
         }
     }
@@ -1026,6 +1043,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun onWlSecondary(m: WlSecondary) {
         when (m) {
+            WlSecondary.PICK_CAR -> onCarPick()
             WlSecondary.ALREADY_FLASHED -> {
                 WlModePrefs(ctx).boxFlashed = true      // через веб прошитость не узнать: верим человеку
                 refreshWireless()
@@ -1053,12 +1071,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshWireless()
     }
 
-    /** «Забыть» в строке: машина и бокс лежат в CarProfile, сеть машины - в CarWifi. */
-    private fun onWlForget(mode: WlMode) {
-        if (mode == WlMode.CAR_WIFI) {
-            onCarWifiForget()
-            return
-        }
+    private fun onCarForget() {
         stopIfRunning()
         CarPairing.forget(ctx)
         wlPickingBox = false
@@ -1341,7 +1354,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val none = c.getString(R.string.fl_no_answer)
         fun row(label: String, need: String, have: String?, check: Boolean, header: Boolean = false) = c.hbox(8).apply {
             minimumHeight = c.dp(32)
-            val bad = check && !need.equals(have, true)
+            val bad = check && need.split(" / ").none { it.equals(have, true) }
             val col = if (header) R.color.on2 else R.color.on
             addView(c.text(label, 14f, 500, c.clr(R.color.on2)), lp(0, WRAP, 0.8f))
             addView(c.text(need, 14f, if (header) 500 else 600, c.clr(col)), lp(0, WRAP, 1f))
@@ -1349,7 +1362,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         return c.vbox(2).apply {
             addView(row("", c.getString(R.string.fl_col_need), c.getString(R.string.fl_col_this), false, header = true))
-            addView(row(c.getString(R.string.fl_row_chip), "AK3918AN", w["platform"], true))
+            addView(row(c.getString(R.string.fl_row_chip), BoxFlashProto.CHIPS.joinToString(" / ") { it.platform }, w["platform"], true))
             addView(row(c.getString(R.string.fl_row_fw), "Suding", w["custom"], true))
             addView(row(c.getString(R.string.fl_row_ver), "—", w["system_version"], false))
             addView(row(c.getString(R.string.fl_row_wifi), "—", fl.boxName, false))
@@ -1660,6 +1673,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         body.addView(c.sectionTitle(c.getString(R.string.set_resolution)))
         customResNote = note("").apply { visibility = View.GONE }
         body.addView(resolutionField(), lp(MATCH, WRAP))
+        resHuBox = c.vbox().also { body.addView(it, lp(MATCH, WRAP).margins(c, 0, 8, 0, 0)) }
         note(c.getString(R.string.set_apply_next))
 
         // h1453: «Свой лаунчер» берёт dpi рабочего стола сам, масштаб AA там ни на что не влияет
@@ -1921,7 +1935,32 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         resRatio?.text = ratioOf(row)
         resSub?.text = subOf(row)
         resField?.alpha = if (custom != null) 0.6f else 1f
+        refreshHuRes()
         refreshDensity()      // «авто» зависит от режима
+    }
+
+    /** Что просит ГУ против того, что реально уйдёт на неё (своё разрешение и проброс учтены): строгое W×H, ADR 0100. */
+    private fun refreshHuRes() {
+        val box = resHuBox ?: return
+        val c = ctx
+        box.removeAllViews()
+        val hu = aa.lastHuLabel
+        box.visibility = if (hu == null) View.GONE else View.VISIBLE
+        if (hu == null) return
+        val huIso = "⁦$hu⁩"   // LTR-изоляция: в RTL не «720×1280»
+        val out = aa.videoGeometry.effective(aa.transcode)
+        // «Свой лаунчер»: размер вне виртуального дисплея превращается в «как просит ГУ» (DesktopVideoSelection.forAaVideo)
+        val desktopAuto = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP &&
+            !DesktopGeometryPolicy.acceptsNative(out.outW, out.outH)
+        if (desktopAuto || hu == out.outLabel) {
+            box.addView(c.hbox(10).apply {
+                pad(c, 8, 0, 8, 0)
+                addView(c.icon(R.drawable.ic_check, 20, c.clr(R.color.ok)))
+                addView(c.text(c.getString(R.string.set_res_hu_asks, huIso), 15f, 400), lp(0, WRAP, 1f))
+            }, lp(MATCH, WRAP))
+        } else {
+            box.addView(c.warnNote(c.getString(R.string.set_res_hu_mismatch, huIso)), lp(MATCH, WRAP))
+        }
     }
 
     /** «Авто  −  значение  +»: 11 вариантов (авто и 100..280 через 20) не влезают в Segmented, поэтому степпер. */
@@ -2033,6 +2072,25 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     // --- звук и микрофон ---
 
+    /** Яндекс Про: звуки заказов в канал подсказок и их усиление. Раздел виден, только если Про установлен. */
+    private fun buildYandexPro() {
+        val c = ctx
+        body.addView(c.sectionTitle(c.getString(R.string.set_pro)))
+        body.addView(ToggleRow(c, c.getString(R.string.set_pro_to_nav), c.getString(R.string.set_pro_to_nav_sub), aa.proToNav) {
+            aa.proToNav = it }.view, lp(MATCH, WRAP))
+        val rows = LinkedHashMap<Int, RadioRow>()
+        for ((pct, res) in listOf(100 to R.string.set_pro_gain_100, 150 to R.string.set_pro_gain_150,
+                200 to R.string.set_pro_gain_200, 300 to R.string.set_pro_gain_300)) {
+            val row = RadioRow(c, c.getString(res), "") {
+                aa.proGain = pct
+                for ((p, r) in rows) r.setSelected(p == pct)
+            }
+            rows[pct] = row
+            row.setSelected(aa.proGain == pct)
+            body.addView(row.view, lp(MATCH, WRAP))
+        }
+    }
+
     private fun buildSound() {
         val c = ctx
         body.addView(c.sectionTitle(c.getString(R.string.set_sound)))
@@ -2052,6 +2110,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             body.addView(row.view, lp(MATCH, WRAP))
         }
         refreshNavChannel()
+
+        if (runCatching { c.packageManager.getApplicationInfo(DesktopAudioLoopback.YANDEX_PRO, 0) }.isSuccess) buildYandexPro()
 
         body.addView(c.sectionTitle(c.getString(R.string.set_music_rate)))
         body.addView(musicRateField().view, lp(MATCH, WRAP))

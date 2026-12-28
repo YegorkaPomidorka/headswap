@@ -38,6 +38,7 @@
     <string name="home_stage_server">车机服务</string>
     <string name="home_stage_headunit">车机</string>
     <string name="home_stage_video">视频</string>
+    <string name="home_res_mismatch">车机请求 %1$s。可能会崩溃！</string>
     <string name="home_stage_audio">音频</string>
 
     <!-- 主屏幕：阶段详情 -->

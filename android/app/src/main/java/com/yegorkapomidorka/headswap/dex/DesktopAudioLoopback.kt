@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import com.yegorkapomidorka.headswap.AppLog
+import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.launcher.NavigatorPick
 import java.lang.reflect.InvocationTargetException
 
@@ -24,8 +25,11 @@ import java.lang.reflect.InvocationTargetException
  */
 internal class DesktopAudioLoopback private constructor(
     private val audio: AudioManager, private val policy: Any, val record: AudioRecord, val navRecord: AudioRecord?,
+    /** Яндекс Про отдельным миксом: [DesktopAudioCapture] подмешивает его к [navRecord] с усилением [proGain]. */
+    val proRecord: AudioRecord? = null, val proGain: Float = 1f,
 ) {
     fun release() {
+        runCatching { proRecord?.release() }
         runCatching { navRecord?.release() }
         runCatching { record.release() }
         unregister(audio, policy)
@@ -43,10 +47,16 @@ internal class DesktopAudioLoopback private constructor(
             AudioAttributes.USAGE_ASSISTANT)
         /** Навигаторы, чей звук идёт в канал подсказок: всё из выбора навигатора лаунчера. */
         private val NAV_PACKAGES = (NavigatorPick.KNOWN + NavigatorPick.KNOWN_ZH).distinct()
+        /** Яндекс Про играет звуки заказов как USAGE_MEDIA: без своего микса они шли в музыку тише навигатора. */
+        const val YANDEX_PRO = "ru.yandex.taximeter"
 
-        private fun navUids(context: Context): List<Int> = NAV_PACKAGES.mapNotNull { pkg ->
-            runCatching { context.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
-        }.distinct()
+        private fun navUids(context: Context): Map<String, Int> {
+            val prefs = AaPrefs(context)
+            val pkgs = if (prefs.proToNav) NAV_PACKAGES + YANDEX_PRO else NAV_PACKAGES
+            return pkgs.mapNotNull { pkg ->
+                runCatching { pkg to context.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
+            }.toMap()
+        }
 
         /** Канальная маска выходная: createAudioRecordSink сам переводит её во входную. */
         fun open(context: Context, sampleRate: Int, withNav: Boolean = true): DesktopAudioLoopback {
@@ -61,35 +71,50 @@ internal class DesktopAudioLoopback private constructor(
         private fun openWith(context: Context, sampleRate: Int, nav: Boolean): DesktopAudioLoopback {
             val format = AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
-            val uids = if (nav) navUids(context) else emptyList()
+            val byPkg = if (nav) navUids(context) else emptyMap()
+            val uids = byPkg.values.distinct()
             if (nav) check(uids.isNotEmpty()) { "навигаторы не установлены" }
             val mainMix = buildMix(format, MEDIA_USAGES, excludeUids = uids)
-            val navMix = if (nav) buildMix(format, IntArray(0), matchUids = uids) else null
-            if (nav) AppLog.i("DESKTOP h1318: uid навигаторов ${uids.joinToString()}", false)
+            val proGain = AaPrefs(context).proGain / 100f
+            val proUid = byPkg[YANDEX_PRO]?.takeIf { proGain != 1f }
+            val navOnly = uids - listOfNotNull(proUid).toSet()
+            // Про отдельным миксом, только если навигаторам остаётся свой: микс без правил Android не примет
+            val proMix = if (nav && proUid != null && navOnly.isNotEmpty()) buildMix(format, IntArray(0), matchUids = listOf(proUid)) else null
+            val navMix = if (nav) buildMix(format, IntArray(0), matchUids = if (proMix != null) navOnly else uids) else null
+            if (nav) AppLog.i("DESKTOP h1318: uid навигаторов ${byPkg.entries.joinToString { "${it.key}=${it.value}" }}", false)
+            if (proMix != null) AppLog.i("DESKTOP Про: отдельный микс uid $proUid, усиление x$proGain", false)
 
             val policyBuilderClass = Class.forName("android.media.audiopolicy.AudioPolicy\$Builder")
             val policyBuilder = policyBuilderClass.getConstructor(Context::class.java).newInstance(context)
             val addMix = policyBuilderClass.getMethod("addMix", mainMix.javaClass)
             addMix.invoke(policyBuilder, mainMix)
             if (navMix != null) addMix.invoke(policyBuilder, navMix)
+            if (proMix != null) addMix.invoke(policyBuilder, proMix)
             val policy = policyBuilderClass.getMethod("build").invoke(policyBuilder)!!
 
             val audio = context.getSystemService(AudioManager::class.java)
             val result = AudioManager::class.java.getMethod("registerAudioPolicy", policy.javaClass).invoke(audio, policy) as Int
             check(result == 0) { "Android не зарегистрировал AudioPolicy: $result" }
             var record: AudioRecord? = null
+            var navRecord: AudioRecord? = null
             try {
                 val sink = policy.javaClass.getMethod("createAudioRecordSink", mainMix.javaClass)
                 record = sink.invoke(policy, mainMix) as AudioRecord
                 if (record.state != AudioRecord.STATE_INITIALIZED) error("Android не создал запись микса")
-                val navRecord = navMix?.let {
+                navRecord = navMix?.let {
                     (sink.invoke(policy, it) as AudioRecord).also { r ->
                         if (r.state != AudioRecord.STATE_INITIALIZED) { r.release(); error("Android не создал запись навигационного микса") }
                     }
                 }
+                val proRecord = proMix?.let {
+                    (sink.invoke(policy, it) as AudioRecord).also { r ->
+                        if (r.state != AudioRecord.STATE_INITIALIZED) { r.release(); error("Android не создал запись микса Про") }
+                    }
+                }
                 if (navRecord != null) AppLog.i("DESKTOP h1318: голос навигатора отдельным миксом", false)
-                return DesktopAudioLoopback(audio, policy, record, navRecord)
+                return DesktopAudioLoopback(audio, policy, record, navRecord, proRecord, proGain)
             } catch (e: Throwable) {
+                runCatching { navRecord?.release() }
                 runCatching { record?.release() }
                 unregister(audio, policy)
                 throw e

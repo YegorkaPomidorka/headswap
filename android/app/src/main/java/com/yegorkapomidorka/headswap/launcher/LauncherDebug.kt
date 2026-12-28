@@ -46,6 +46,8 @@ internal object LauncherDebug {
                     java.time.Duration.between(java.time.LocalDateTime.now(), java.time.LocalDateTime.parse(n)).toMillis()
                 }.getOrDefault(0L)
             }
+            // вид плитки «Часы» для снимков стенда: --es clock neon|retro|road|aurora|hills|plain
+            intent.getStringExtra("clock")?.let { model.chooseClockFace(ClockFaceId.restore(it.uppercase())) }
             // набор цветов для снимков стенда: --es preset default|tree|new_year (как тап по «Готовым»)
             intent.getStringExtra("preset")?.let { id -> ColorPreset.ALL.firstOrNull { it.id == id }?.let(model::applyPreset) }
             AppLog.i("LAUNCHER debug: экран=${model.area} раздел=${model.settingsPage} тема=${model.theme} карта слева=${model.mapLeft}", false)

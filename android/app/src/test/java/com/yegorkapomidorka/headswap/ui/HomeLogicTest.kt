@@ -21,8 +21,10 @@ class HomeLogicTest {
         worked: Boolean = false,
         refusedFresh: Boolean = false,
         checking: Boolean = false,
+        videoRes: String = "1280×720",
+        huRes: String? = null,
     ) = Inputs(
-        running, status, protocol, serverRunning, ended, graceLeft, 8, usbAudio, setupError, wireless = wireless,
+        running, status, protocol, serverRunning, ended, graceLeft, 8, usbAudio, setupError, videoRes = videoRes, huRes = huRes, wireless = wireless,
         refusedForMs = refusedMs, versionHangs = hangs, serverWorked = worked, refusedFresh = refusedFresh, serverChecking = checking,
     )
 
@@ -139,6 +141,20 @@ class HomeLogicTest {
     }
 
     @Test
+    fun videoWarnOnlyWhenHuAsksOtherSize() {
+        val on = "мост: AA -> CarLife (перекодирование)"
+        fun at(hu: String?) = HomeLogic.compute(inp(running = true, status = on, videoRes = "1920×720", huRes = hu))
+        val bad = at("1280×720")
+        assertEquals(StageState.WARN, bad.stages[3].second.first)
+        assertEquals(UiText.res(R.string.home_res_mismatch, "⁦1280×720⁩"), bad.videoWarn)
+        val ok = at("1920×720")
+        assertEquals(StageState.DONE, ok.stages[3].second.first)
+        assertNull(ok.videoWarn)
+        // ГУ ещё не подключалась: сравнивать не с чем
+        assertNull(at(null).videoWarn)
+    }
+
+    @Test
     fun connectedFromBridgeStatus() {
         val s = HomeLogic.compute(inp(running = true, status = "мост: AA -> CarLife (перекодирование)"))
         assertEquals(Phase.CONNECTED, s.phase)
@@ -185,7 +201,6 @@ class HomeLogicTest {
         assertEquals(UiText.res(R.string.home_sub_parked), s.sub)
         assertNull(s.primary)
         assertNull(s.outline)
-        assertEquals(false, s.logLink)
         assertEquals(StageState.DONE to UiText.res(R.string.home_stage_working), s.stages[0].second)
         assertEquals(StageState.PEND, s.stages[1].second.first)
         assertEquals(UiText.res(R.string.home_stage_hu_parked), s.stages[1].second.second)
@@ -206,7 +221,6 @@ class HomeLogicTest {
         assertEquals(UiText.res(R.string.home_sub_server_down), s.sub)
         assertEquals(StageState.ERR to UiText.res(R.string.home_stage_no_answer), s.stages[0].second)
         assertEquals(PrimaryAction.START_SERVER, s.primary)
-        assertEquals(true, s.logLink)
         assertEquals(UiText.res(R.string.home_title_server_down), s.notifTitle)
         assertEquals(UiText.res(R.string.notif_server_down), s.notifText)
         // короткий отказ (~6 с после ByeBye) норма: обычное «Подключаюсь», без красного и без «Запустите сервер ГУ»

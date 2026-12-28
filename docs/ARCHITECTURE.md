@@ -23,7 +23,7 @@
 есть только CHANGE_MD_THEME), передача и задний ход, скорость и прочие события машины (данные машины CarLife
 мы вслепую не запрашиваем, ADR 0010). Прежде чем обещать функцию AA, проверить, есть ли для неё сообщение в CarLife.
 
-Второй протокол ГУ — ICCOA CarLink (ADR 0095, в работе, бета): `iccoa/IccoaSession` — та же роль,
+Второй протокол ГУ — ICCOA CarLink (ADR 0108, в работе, бета): `iccoa/IccoaSession` — та же роль,
 что у `CarLifeSession` (`CarlifeLink` для ядра, `HuSession` для `BridgeService`). Телефон входит на машину (auth 57209), слушает
 control 57219 / audio 57229 / sensor 57239 / RTSP 7236 / UIBC 4321 и после PLAY шлёт H.264 (+AAC) в MPEG-TS по RTP/TCP.
 Экран машины известен только из RTSP M3, поэтому сессия стартует без ядра: `BridgeService.startIccoa` → `onIccoaScreen`
@@ -57,16 +57,16 @@ control 57219 / audio 57229 / sensor 57239 / RTSP 7236 / UIBC 4321 и после
 | `$P/` (корень) | Сторона CarLife и сервис. `BridgeService` — оркестратор. `CarLifeSession` — одна сессия с ГУ. `Handshake`, `HuAuth` — рукопожатие и HU_AUTHEN. `Protocol.kt` (`Ch`, `Msg`, `Wire`, `FrameParser`), `Proto.kt` (свой protobuf). `VideoSource` — заглушка до прихода AA. `AppLog`, `CrashLog`. |
 | `$P/aa/` | Сторона AA и мозг моста. `AapSession` (TCP+TLS к 5277), `AapMessages` (SDR, каналы), `AaBridge.kt` (`AaBridgeCore` — всё связывание и флаги ГУ; `AaConnector` — переподключение), `BridgeHost` (держит AA между сессиями CarLife). Видео: `AaTranscoder`, `GlRelay`, `FeedQueue`, `IdrSplice`/`IdrIntra`/`RefDecoder`, `SpsCrop`, `VideoMode`, `CarPreset`, `BitratePolicy`, `IdrBitrateCeiling`, `ThermalThrottle`. Звук: `AaAudio`, `MusicResampler`, `Equalizer`, `TtsPreroll`, `NavChannel` (h1318: настройка «Подсказки навигатора» в «Звук и микрофон», три режима VR/TTS/MIX, по умолчанию TTS — ADR 0066, 0071; VR шлёт подсказки в CarLife-канал VR, MIX на рабочем столе оставляет голос в MEDIA; флаг `navVr` в `AaBridgeCore`). Микрофон: `AaMic`, `PhoneMicCapture`. Мета: `AaMeta` (`MetaRelay`). Тач: `TouchPacer`, `TouchDecimator`. Настройки: `AaSettings` (`AaPrefs`). Диагностика: `AaServerCheck`, `AaProbe`. |
 | `$P/link/` | Транспорт к ГУ. `CarTransport` + `TransportCaps`, `StreamTransport` (USB и debug-TCP, один поток), `MultiSocketTransport` (воздух, 6 сокетов). `link/bt` — RFCOMM `carlife`, вход в Wi-Fi Direct (`CarlifeBtProbe`, `P2pJoin`). `link/car` — выбранная машина, автостарт по ACL, «Wi-Fi машины» (`CarProfile`, `CarAclReceiver`, `CarNetwork`, `CarLogic`); выбранный способ воздуха `WlMode`/`WlModePrefs`, этап для экрана `CarLifeState.wlStage` (`WlStage`), логика экрана «По воздуху» `WlScreenLogic`. `link/box` — бокс в USB: рукопожатие AA-wireless по RFCOMM (`BoxHandshake`), вход по TCP на адрес бокса (`BoxConnector`), прошивальщик бокса (`BoxFlasher` + чистый `BoxFlashProto`, ADR 0075). `link/wifi` — маяк `HotspotBeacon` (UDP 7999), `HotspotDetect`. `link/diag/WLog` — лог воздуха. |
-| `$P/iccoa/` | Ядро ICCOA CarLink на чистой JVM, без сокетов и Android (ADR 0095; перенос из FT, Apache-2.0, см. `NOTICE`). `IccoaFrame` (кадр 20 Б, CRC-16/ARC, AES-GCM-конверты), `IccoaAuth` (P-256, HMAC от PIN, быстрый вход по ключу машины), `IccoaRtsp` (WFD-источник, экран машины из M3), `IccoaTs` (TS + RTP PT33 + RFC 4571, очередь с выбросом GOP), `IccoaUibc` (тач и кнопки JSON), `IccoaControl` (heartbeat, порты, конфиг, плеер) — без сокетов и Android. `IccoaSession` (сокеты, оркестрация, заглушка, энкодеры), `IccoaTrust` (свой ключ, MAC для BLE и ключи машин, prefs `iccoa_trust` вне бэкапа), `IccoaAacEncoder`. Подъём по воздуху: `IccoaBleInfo` (чистая: отбор машины в эфире, CLIENT_INFO, сборка SERVER_INFO), `IccoaBle` (скан и GATT). |
-| `$P/ui/` | Экраны (`HomeScreen`, `OnboardingScreen`, `SettingsScreen`, `DevScreen`, `DiagScreen`, `CarChooser`), чистая логика (`HeadswapState`/`HomeLogic`, `Readiness`), `LogShare` (zip логов). |
+| `$P/iccoa/` | Ядро ICCOA CarLink на чистой JVM, без сокетов и Android (ADR 0108; перенос из FT, Apache-2.0, см. `NOTICE`). `IccoaFrame` (кадр 20 Б, CRC-16/ARC, AES-GCM-конверты), `IccoaAuth` (P-256, HMAC от PIN, быстрый вход по ключу машины), `IccoaRtsp` (WFD-источник, экран машины из M3), `IccoaTs` (TS + RTP PT33 + RFC 4571, очередь с выбросом GOP), `IccoaUibc` (тач и кнопки JSON), `IccoaControl` (heartbeat, порты, конфиг, плеер) — без сокетов и Android. `IccoaSession` (сокеты, оркестрация, заглушка, энкодеры), `IccoaTrust` (свой ключ, MAC для BLE и ключи машин, prefs `iccoa_trust` вне бэкапа), `IccoaAacEncoder`. Подъём по воздуху: `IccoaBleInfo` (чистая: отбор машины в эфире, CLIENT_INFO, сборка SERVER_INFO), `IccoaBle` (скан и GATT). |
+| `$P/ui/` | Экраны (`HomeScreen` с кнопкой помощи (?), `OnboardingScreen`, `SettingsScreen`, `DevScreen`, `DiagScreen`, `KnownScreen`, `FaqScreen`, `CarChooser`), чистая логика (`HeadswapState`/`HomeLogic`, `Readiness`), `LogShare` (zip логов). |
 | `$P/carapp/` | Свой хост Car App Library для навигатора рабочего стола (ADR 0021). `CarAppCatalog` (поиск по CarAppService + NAVIGATION), `CarAppSession` (одна сессия: bind → handshake → create/start/resume, поверхность, области, Trip → `aa/DesktopNavHints`), `CarAppHost` (фасад для лаунчера), `CarUiMapper` + `CarUi` (шаблоны → модель для Compose), `CarAppLogic` (чистая: области, dpi, вердикты). Шаблоны рисует `launcher/NavHostUi.kt`. |
-| `$P/diag/` | `LogDiag` — Kotlin-порт `tools/logdiag.py`, те же правила. |
+| `$P/diag/` | `LogDiag` — Kotlin-порт `tools/logdiag.py`, те же правила. `KnownIssues` — известные проблемы телефона и машины без лога (ключ `known` того же JSON, факты окружения + последняя ГУ из `AaPrefs`), FAQ — ключ `faq`. ADR 0103. |
 | `$P/update/` | `UpdateLogic` (GitHub releases/latest, чистая), `Updater` (скачать, SHA-256, PackageInstaller). ADR 0012. |
 | `src/debug`, `src/release` | `DebugTransport.kt`: в debug — TCP к эмулятору ГУ, в release — заглушка. |
 | `pc-headunit/` | Python. `hu.py` — AA-ГУ для ПК (эталоны `golden.txt` для тестов). `carlife_hu.py` — эмулятор ГУ CarLife для проверки моста. `iccoa_hu.py` + `iccoa_wire.py` — эмулятор машины ICCOA. `stand.ps1` — стенд одной командой (smoke на телефоне + окно ГУ; `-PrepareOnly` — только подготовка телефона). `autotest/` — автотесты UI без LLM: `Stand` (тапы, кнопки ГУ, OCR Windows, сравнение с эталонами `refs/<hu>-<W>x<H>/<язык>/`), `strings.py` (строки по ключам из `res/values*`), сценарии pytest в `autotest/scenarios`. |
-| `tools/` | `logdiag.py` + `logdiag_rules.json` (причина обрыва по логу), `logdigest.py` (сводка лога). |
+| `tools/` | `logdiag.py` + `logdiag_rules.json` (причина обрыва по логу; ключи `known` и `faq` — база экрана «Известное» и частые вопросы, их читает только приложение), `logdigest.py` (сводка лога). |
 
-Три файла-ядра большие: `AaBridge.kt` (~2800 строк), `CarLifeSession.kt` (~1500), `BridgeService.kt` (~1100).
+Три файла-ядра большие: `AaBridge.kt` (~3700 строк), `CarLifeSession.kt` (~1500), `BridgeService.kt` (~1100).
 Читать по нужной функции, не целиком.
 
 ## Поток данных
@@ -77,10 +77,10 @@ control 57219 / audio 57229 / sensor 57239 / RTSP 7236 / UIBC 4321 и после
 Бокс: ACL выбранного бокса или открытие приложения без живого сервиса (`CarAutoStart.onOpen` из `MainActivity.onResume`; после force stop ACL не приходит) (оба - `ACTION_BOX_AUTO`) или сразу после выбора (`ACTION_BOX`) → `BoxConnector`.
 Прошивка бокса (экран «По воздуху» → «Бокс в USB», пока бокс не прошит или нужен откат): `BoxFlasher` (синглтон, одна нить, поля `step`/`progress`/`boxName`/`wrong`,
 экран опрашивает их в tick) качает `.swu` с GitHub pre-release `smartbox-fw-1` в `cacheDir/boxfw` (размер и md5 зашиты в `BoxFlashProto`), входит в Wi-Fi бокса через
-`WifiNetworkSpecifier` (без `bindProcessToNetwork`), спрашивает `getversion` (нужны `platform`=AK3918AN и `custom`=suding), по подтверждению льёт куски в `downfile.cgi`,
+`WifiNetworkSpecifier` (без `bindProcessToNetwork`; варианты сети `APS` — «Wireless»/12345678, «smartBox»/88888888: по скану, иначе по очереди, ADR 0102), спрашивает `getversion` (нужны `custom`=suding и `platform` из `BoxFlashProto.CHIPS`: AK3918AN или AX1800M; прошивки качаются под оба чипа, нужная выбирается по ответу, ADR 0094), по подтверждению льёт куски в `downfile.cgi`,
 зовёт `submition.cgi` и `reboot.cgi`, ждёт возврата бокса. Флаг `WlModePrefs.boxFlashed` (+ `boxFlashedName`) задаёт ряд экрана: А (не прошит) / Б (прошит, не выбран) / В (выбран);
 «Забыть» и смена режима его не сбрасывают, запомненный в режиме BOX бокс считается прошитым. Панель бокса - http, разрешено в `network_security_config.xml` только для 192.168.1.101.
-Кабель побеждает воздух. После обрыва кабеля при машине рядом по BT — переход на воздух через 3 с.
+Кабель побеждает воздух. После обрыва кабеля при машине рядом по BT — переход на воздух через 3 с. Хотспот телефона мост сам не поднимает.
 
 **2. Транспорт воздуха.** Телефон слушает 6 портов (CMD 7240, VIDEO 8240, MEDIA 9240, TTS 9241, VR 9242, TOUCH 9340),
 ГУ подключается клиентом. Как телефон и ГУ оказываются в одной сети:
@@ -90,12 +90,12 @@ control 57219 / audio 57229 / sensor 57239 / RTSP 7236 / UIBC 4321 и после
 у уже знакомой сети повторяем через 5, 10, дальше 20 с (`CarNetPolicy.retryMs`, ADR 0079); (d) «бокс в USB» — адаптер в порту машины
 показывает себя Bluetooth-устройством; телефон делает рукопожатие AA-wireless по RFCOMM, входит в Wi-Fi бокса и подключается
 по TCP (`link/box`). Человек один раз выбирает способ из четырёх (a–d, в настройках «По воздуху», `WlMode`); бокс выбирается
-как Bluetooth-устройство, как машина в (a). ADR 0014, 0070.
+как Bluetooth-устройство, как машина в (a) и (c): в (c) она нужна только для автостарта (ADR 0106). ADR 0014, 0070.
 
 **3. Сессия CarLife** (`CarLifeSession.onCmd`):
 HU_PROTOCOL_VERSION → стартовая пачка (`Handshake.startBatch`) → HU_INFO и STATISTIC_INFO (тут определяется ГУ, см. ниже) →
 HU_AUTHEN → `HuAuth` → FEATURE_CONFIG (AUDIO_TRANSMISSION_MODE=1 — звук по BT, по USB не шлём) →
-VIDEO_ENCODER_INIT (размер берём из видео-режима, а не у ГУ; размер ГУ только запоминаем) → START
+VIDEO_ENCODER_INIT (размер берём из видео-режима, а не у ГУ; размер ГУ только запоминаем в lastHuW/H, «Видео» и главный показывают его и предупреждают о несовпадении, ADR 0100) → START
 (нет за 1,5 с — стартуем сами) → PAUSE/START/RESET по ходу → MD_EXIT.
 
 **4. Сторона AA** (`BridgeService.createHost` → `AaConnector` → `AapSession`): TCP 127.0.0.1:5277 → VERSION → TLS
@@ -190,14 +190,22 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 ## Логи
 
 - `AppLog`: logcat `Headswap` + файл `headswap-<дата>.log` в external files. `AppLog.msg` пишет `RX|TX <КАНАЛ> 0x… ИМЯ len=…`.
+  Hexdump (`outer:`, `RAW rx`) и SLEEPDIAG только при «Расширенном логировании» (`AaPrefs.verboseLog`); без него файл режется по 4 МиБ,
+  на диске остаются свежие логи на 20 МБ (ADR 0099).
   `WLog`: строки `WL <фаза> <событие> k=v`. `CrashLog`: краши и причины прошлых смертей процесса (`low_memory`).
-- Отчёт пользователя — zip из `LogShare` (`device.txt`, до 5 логов по 4 МиБ с конца, `wireless.log`). Где брать полные логи — память `headswap-logs`.
+- Отчёт пользователя — zip из `LogShare` (`device.txt`, свежие логи на 20 МБ, в расширенном режиме до 5, каждый до 4 МиБ с конца, `wireless.log`). Где брать полные логи — память `headswap-logs`.
 - Ориентиры в логе: `== USB_ACCESSORY_ATTACHED`, `сессия: старт`, `== РЕЗЮМЕ СЕССИИ (N с, причина: …)`, `== HU_INFO:`,
   `== STATISTIC_INFO:`, `== ГУ ПРОСИТ РАЗРЕШЕНИЕ`, `VIDEO_ENCODER_PAUSE`, `шлю пустой VIDEO_HEARTBEAT`, `BRIDGE IDR -> CarLife`,
   `AA сессия установлена`, `AA нет VERSION_RESPONSE`, `EOF (ГУ закрыла сокет)`. EIO — системный текст IOException из
   `StreamTransport` («ошибка чтения/записи: …»).
+- На старте каждой сессии `SettingsDump` пишет все SharedPreferences приложения: строка `НАСТРОЙКИ <файл>: ключ=значение, …`
+  на файл; ключа нет — значение по умолчанию. Видео отдельной строкой всегда, с умолчаниями: `НАСТРОЙКИ видео: videoMode=…,
+  customRes=…, transcode=…, итог=…`. Ключи с pass/ssid/token/nonce пишутся как `(задан)`/`(пусто)`; `crashlog`, `diag_feedback`
+  и `update` пропускаются (h1806).
 - **Разбор лога начинать с `tools/logdiag.py`**, потом `logdigest.py`. Правила общие с приложением (`tools/logdiag_rules.json`
   → assets через `copyLogdiagRules`). **Формат строк лога — контракт:** поменял строку — поправь маркеры в JSON (ADR 0016).
+  Новая причина = правило в JSON + кейс в `tools/logdiag_cases/` из реального лога; Python и Kotlin дают одинаковый
+  результат (`tools/test_logdiag.py`, `diag/LogDiagTest.kt`).
 
 ## Инварианты (не ломать)
 
@@ -213,6 +221,8 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 - **Флаги `hu*` сбрасываются в `attach()`.**
 - **Состояние `BridgeService` трогает только главная нить**, колбэки с других нитей — через `main.post`.
 - Кроп-режимы в пробросе работают только через SPS-кроп (`spsCropable`), иначе откат на R720.
+- **Окно приложения запускается, только когда его слой показали в этом подключении.** Текстура прошлого рабочего стола
+  (`EmbedSlot.textureDisplay`) не годится: по ней стартовали приложения скрытых слоёв (h2001). ADR 0104.
 - **Свой хост Car App: visible ≠ stable** (иначе 2ГИС прячет лимит, камеры, мини-карту), одна полноэкранная поверхность
   с вырезкой, сначала onSurfaceDestroyed, потом отвязка. ADR 0021. В хост идёт только навигатор с включёнными
   «Подсказками на приборке», иначе окном; теневая AA - тоже только при них. ADR 0028.
@@ -225,11 +235,17 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
   Смерть хоста при открытом столе: `VdmHostLink` помнит потерянные дисплеи, `requireTrustedDisplay`/`resize` кидают
   `VdmHostLink.HOST_RESTARTING`, на vivo и Samsung (`VdmHostRestart.restartsAdbdOnUsb`, h1525) `DelegatedDexConnector.failureKind` даёт `VDM_HOST_RESTARTING` (без проверок USB/экрана в `canRecoverDesktop`), `DesktopRecoveryPolicy` (бюджет
   2 попытки, после 30 с жизни стола заново) пересоздаёт стол; новый дисплей ждёт хост (`awaitHost`), на ГУ «Восстанавливаю рабочий стол…» (`desk_ph_recovering`). ADR 0083.
+  Смерть процесса `:delegated` (`HELPER_UNAVAILABLE`, HyperOS убивает его при нехватке памяти) восстанавливается на любом
+  транспорте при включённом и разблокированном экране; аксессуар проверяется только у `USB_AOA` (ADR 0083, дополнение 12.12).
+  Первого кадра нет 30 с (`NO_FIRST_FRAME`) - восстановление на тех же условиях; пока ГУ держит видео на PAUSE
+  (`AaBridgeCore.videoPaused`, JLR шлёт её сразу после START), отсчёт стоит (ADR 0083, дополнение 24.12, h1867).
 - **Активация рабочего стола живёт в главном процессе** (`DelegatedDesktopInstrumentation`): процесс убит — активации нет.
+  Сам стол — в процессе `:delegated` (`DelegatedDesktopService`), коннектор биндится с `BIND_IMPORTANT | BIND_ABOVE_CLIENT`:
+  без них HyperOS держала его в cached (adj 705) и убивала при нехватке памяти посреди сессии.
   Против смахивания — «Скрыть Headswap из Недавних» (ADR 0072). «Восстанавливать активацию»: `PhoneActivation.maybeAutoReactivate`
   из `MainActivity.onResume`, без кода, не чаще раза в 5 минут; после активации с телефона `VdmHostRestart.pinAfterActivation`
   закрепляет 5555 на любом бренде (ADR 0073).
-- Пароли, SSID, ключи в лог не пишутся.
+- Пароли, SSID, ключи в лог не пишутся. Логи пользователей в репо не класть: репо публичный.
 - **Входящие кадры от ГУ ≤ `Wire.MAX_RX_LEN` (1 МиБ):** длина из заголовка аллоцируется сразу, больше — разрыв.
 - **Отладочные команды `cmd` в `MainActivity` работают только в debug/smoke**, в release — allowlist `MainActivity.RELEASE_CMDS`
   (команды, которые приложение шлёт само себе). ADR 0064.
@@ -240,7 +256,8 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 |---|---|
 | EIO через секунды после PAUSE | heartbeat на PAUSE: `CarLifeSession.pauseHeartbeat`, флаг `huVw20082120`, настройка `PauseHeartbeat`; ADR 0007, 0085 |
 | «Подключено», картинка замерла, помогает только передёрнуть кабель | ГУ перестала читать USB: `StreamTransport.checkWriteStall` закрывает сессию через 15 с, в логе `запись в ГУ висит`; ADR 0085 |
-| EIO сразу после крупного IDR | `IdrBitrateCeiling`, потолки по каналу; ADR 0008 |
+| ГУ перестаёт читать USB через 1–2 с после `NAVI_NEXT_TURN_INFO` (Toyota Desay, кольцо) | код манёвра: на `huToyotaDesay` кольцо (9, 10) уходит как «направо» — `AaMeta.toyotaDesayTurn` в `CarLifeSession.sendNaviTurn`. Вес иконки ни при чём; настройка `NaviIconCap` («Лимит иконки поворота») осталась для проб; ADR 0107 |
+| EIO или EOF сразу после крупного IDR | `IdrBitrateCeiling`, потолки по каналу; ADR 0008. Для ГУ без своего флага — настройка `IdrCap` («Для разработчиков» › «Лимит веса ключевого кадра»): `IdrSizeGuard` + `CarLifeSession.idrCapKeyFrame`, в логе `IDR cap:`; ADR 0086 |
 | Рабочий стол: кнопка голоса молчит / Алиса не в панели | `AaBridgeCore.phoneAssistant` → `DesktopKeys.voice` → `LauncherActions.toggleAssistant`, слот `EmbedHost.alice`; запасной `dex/PhoneAssistant`; в логе `ASSIST`, `EMBED alice`; ADR 0026 |
 | Маршрут от Алисы не в плитке / висит на телефоне | `LauncherActions.assistantOpened`, `carapp/RouteIntent`, `CarAppSession.newIntent` (повторный getTemplate), `PhoneAssistant.closePhoneTasks`; в логе `ASSIST маршрут`, `CARAPP onNewIntent`; ADR 0026 |
 | Машинный вид навигатора: микрофон / руль не ищут, плашка «Голосовой поиск недоступен» | `LauncherActions.toggleAssistant` (`carNavVisible`), `launcher/VoiceSearch` (SpeechRecognizer → `CarAppHost.newIntent` NAVIGATE `geo:0,0?q=`), `VoiceSearchPill` в `AliceVoiceUi`; в логе `VOICE поиск`, `CARAPP onNewIntent`; ADR 0090 |
@@ -248,13 +265,13 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | «Алиса только голосом»: молчит на блокировке / плашка врёт | `LauncherActions.voiceOnly` (скрытый слот `alice`, слой 1×1, `assistantHidden`), `PhoneAssistant.watch` (перенос MainActivity Яндекса), `launcher/AliceVoice` (состояния по микрофону, речи и `DesktopAudioState.level`), `AliceVoiceUi`; в логе `ASSIST скрытая`, `ASSIST плашка`; ADR 0034 |
 | Civic 20772104, звук по BT: музыка перебивает скрытую Алису / Алисы не слышно | `DesktopKeys.voiceShortHold` (только канал 20772104 + realme RMX3921), `launcher/VoiceHold` (VR=0 через 0,5 с), `MusicGuard`, `AliceAudio` (`dump audio`), `AliceTalk`; в логе `ASSIST значок голоса`, `страж музыки`, `разговор окончен`; ADR 0087; конец разговора по фокусу при звуке по BT — на всех ГУ (`DesktopKeys.voiceFocusTrack`), ADR 0089 |
 | Gemini голосом: молчит / маршрут или музыка не туда | `LauncherActions.voiceOnly` (`gemini()`: нет Яндекса → KEYCODE_VOICE_ASSIST через `DesktopKeys.injectKey`), `PhoneAssistant.watchPhone` (Google Карты → `RouteIntent.googleMapsDir`, YouTube Music → `musicFromGemini`), голос USAGE_ASSISTANT в `DesktopAudioLoopback`; в логе `ASSIST Gemini`, `ASSIST YouTube Music`, `ASSIST маршрут`; ADR 0035 |
-| Рабочий стол: голос навигатора лаунчера смешан с музыкой / крутилка ГУ не отдельно (h1318) | `DesktopAudioLoopback` (два микса одной политики: медиа без навигаторов и звук приложений-навигаторов по uid (`NavigatorPick.KNOWN`+`KNOWN_ZH`; Яндекс говорит как USAGE_MEDIA, не NAVIGATION_GUIDANCE); нет nav-микса → один как раньше, `navRecord` = null; при `NavChannel.MIX` nav-микс не открывается (`withNav = false`), голос в MEDIA, как в 4.3.0, ADR 0071), нить `headswap-nav-audio` в `DesktopAudioCapture.runNav` → `NavPcmDownmix` (стерео 48 кГц → моно 16 кГц) → `core.onAudio*(CH_AUDIO_SPEECH)` → `navChannelProvider` (VR/TTS), `desktopVoiceStatus` держит VR=1 панели Алисы; в логе `DESKTOP h1318`, `BRIDGE h1318` |
+| Рабочий стол: голос навигатора лаунчера смешан с музыкой / крутилка ГУ не отдельно (h1318) | `DesktopAudioLoopback` (два микса одной политики: медиа без навигаторов и звук приложений-навигаторов по uid (`NavigatorPick.KNOWN`+`KNOWN_ZH`; Яндекс говорит как USAGE_MEDIA, не NAVIGATION_GUIDANCE); нет nav-микса → один как раньше, `navRecord` = null; при `NavChannel.MIX` nav-микс не открывается (`withNav = false`), голос в MEDIA, как в 4.3.0, ADR 0071), Яндекс Про (`ru.yandex.taximeter`, `AaPrefs.proToNav`) тоже в nav-миксе, при `proGain` ≠ 100 — третьим миксом, `NavProMix` подмешивает его с усилением, ADR 0098; нить `headswap-nav-audio` в `DesktopAudioCapture.runNav` → (`NavProMix`) → `NavPcmDownmix` (стерео 48 кГц → моно 16 кГц) → `core.onAudio*(CH_AUDIO_SPEECH)` → `navChannelProvider` (VR/TTS), `desktopVoiceStatus` держит VR=1 панели Алисы; в логе `DESKTOP h1318`, `BRIDGE h1318` |
 | USB встаёт после большого пакета | нарезка `Wire.CHUNK`, `huMazda20622111`, `huBonAuto20362105`; ADR 0009, 0047 |
 | USB рвётся через ~12 с, перед этим кадр > 16 КиБ и слив 0 | тумблер «Лимит кадра 15 КБ» / флаг `huLgePivi21110001`; ADR 0092 |
 | Чёрный экран после камеры заднего хода | свой IDR (`IdrSplice`); ADR 0005 |
 | Поля, растянуто, не тот размер | `VideoMode`, `SpsCrop`, VIDEO_ENCODER_INIT в логе |
 | AA не подключается, `нет VERSION_RESPONSE` | сервер 5277 заглох: ADR 0003; база кейсов (память `hu/`) |
-| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
+| Бокс в USB не подключается / «Нет Wi-Fi бокса» | `BoxConnector` (перед RFCOMM до 15 с ждёт HFP бокса, `box-hfp`, ADR 0095; рукопожатие `BoxHandshake`, прямой TCP с повтором 30 с, перевзвод после сессии 2 с и после неудачи 10 с), `WlStage.NO_LINK`; в логе `box-*`; ADR 0070 |
 | Прошивка бокса не идёт / «Бокс не подходит» / «Бокс не вернулся» | `BoxFlasher` (шаги `Step`), `BoxFlashProto` (проверка `getversion`, имена кусков), лог `box-flash-*`; ADR 0075 |
 | Обрывы по воздуху | `MultiSocketTransport`, `P2pJoin`, `CarNetwork`, строки `WL`; VPN рвёт сокеты |
 | Звук молчит / приглушён | `AaAudio`, AUDIO_TRANSMISSION_MODE, TTS_STOP; источник на ГУ |
@@ -266,9 +283,11 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Главный: стекло/сплошной не там, карточка «Телефон» не так рисует звонок | `LauncherModel.railStyle` (настройка «Стиль») → `homeGlassStyle`; `PhoneCard.kt` (`phoneSurface`, `homeGlass`, `homeGlassEdge`, `homeGlassPanel`), `HomeScreen.QuickAppsCard`, шторка `NotificationsUi`, строка статуса `LauncherRoot`; обои под стеклом - `WallpaperLayer` (следующая строка), ADR 0052; ADR 0049 |
 | В «Телефоне» нет имени звонящего / номер виден при «Скрывать номера» | `LauncherModel.hideCaller` (pref `hide_caller`, «Система») → `PhoneCard.phoneView` подменяет `name`; «Вызовы» не трогает; ADR 0065 |
 | Клавиатура на ГУ разделена пополам | плотность рабочего стола `DesktopGeometryPolicy.density` (короткая сторона < 600 dp), ADR 0023 |
+| Навигатор или приложение из «Слоёв» само запускается при подключении, хотя выбран другой слой | `EmbedHost.reconcileInternal` / `adoptable`: текстура слота с прошлого дисплея; в логе `EMBED nav: запуск` сразу после подключения (h2001) |
 | Главный: не та раскладка, плашка не листается «Слоями», ⇄ не там | prefs `home_layout`/`card_view`/`small_view` → `LauncherModel.tiles`, что листают «Слои» - prefs `layer_list` (`Layer`/`LayerList` в `HomeTilesLogic.kt`, настройки «Экран» → `LayersCard` и выбор по «+» `LayerPickerScreen` в `LayersUi.kt`; приложение плашки - prefs `tile_app`, окно по `appCardRect`, ADR 0030), правила в `HomeTilesLogic`, окна плашек в `EmbedUi.EmbedLayers` (плашка-приложение - слот app по `appCardRect`), ⇄ и «Слои» ленты - `HomeTileButtons`, ADR 0027 |
-| Рейка: стекло/сплошная, линза навигации не там, повторный тап навигатора, «Вид», формат даты | prefs `rail_style` (`RailStyle`) → `LauncherModel.railStyle`, `Rail(glass)`/`NavLens`/`glassRail` в `LauncherRoot.kt`, геометрия линзы и черты - `LauncherSpec.lensCenterY`/`dividerY`; в портрете - `BottomRail(glass)`/`glassBottom` (ADR 0054); повторный тап навигатора - `LauncherActions.openNavigator` (на весь экран → домой); «Вид» - `SettingsPage.LOOK` (`LookRow`/`Segmented`), в нём же 12 ч (`clock_12h`) и дата `date_mdy` → `StatusReader.formatDate`, ADR 0043 |
+| Рейка: стекло/сплошная, линза навигации не там, повторный тап навигатора, «Вид», формат даты | prefs `rail_style` (`RailStyle`) → `LauncherModel.railStyle`, `Rail(glass)`/`NavLens`/`glassRail` в `LauncherRoot.kt`, геометрия линзы и черты - `LauncherSpec.lensCenterY`/`dividerY`; в портрете - `BottomRail(glass)`/`glassBottom` (ADR 0054); повторный тап навигатора - `LauncherActions.openNavigator` (на весь экран → домой); «Вид» - `SettingsPage.LOOK` (`LookRow`/`Segmented`), 12 ч (`clock_12h`) и дата `date_mdy` - в «Вид › Часы» (`SettingsPage.CLOCK`) → `StatusReader.formatDate`, ADR 0043 |
 | Рабочий стол не того цвета / золото там, где должен быть свой акцент | prefs `colors_night`/`colors_day` → `LauncherModel.palette` → `LauncherColors.palette` (набор по умолчанию = `Palettes.DARK/LIGHT`), акцент - `LocalAccent` = `LauncherPalette.accent`; страница `SettingsPage.COLORS`; ADR 0036 |
+| Плитка «Часы»: вид не тот, цифры мимо кольца или солнца, подпись не влезла, картинки нет | pref `clock_face` (`ClockFaceId`) → `LauncherModel.clockFace`, выбор - «Вид › Часы» (`SettingsPage.CLOCK`, там же 12 ч и дата); место картинки и цифр - `ClockFaceLayout` (`ClockFaceLogic.kt`), рисование, цвета и подписи - `SceneClock`/`STYLES` (`ClockFaces.kt`), «Простые» - `EmbedUi.ClockFace`; картинки `drawable-nodpi/clock_*.webp`; на стенде `--es clock neon`; ADR 0101 |
 | Новогоднее: гирлянда не рисуется/не гаснет, пресеты, отсчёт и поздравление в плитке «Часы» | «Пресеты» - `ColorPreset` (`GarlandLogic.kt`) и `LauncherSettings.PresetsCard` → `LauncherModel.applyPreset`; prefs `garland` → `LauncherModel.garland` → `Garland(spec)` в `GarlandUi.kt` (рисуется в `LauncherRoot` над окнами плиток, под `NotificationsOverlay`; геометрия и цвета - `GarlandLogic`, разрыв над полоской уведомлений считается тем же `NotifGeom`); отсчёт 31.12 с 23:00 и поздравление 01-05.01 - `NewYearMode` (`NewYearLogic.kt`) в `EmbedUi.ClockFace`; праздничные обои - `ColorPreset.wallpaper`, pref `festive_preset` → `LauncherModel.festiveWallpaper` подменяет первую плитку «Без обоев» в `LauncherSettings.WallpaperThumbs`; время подменяет только `LauncherDebug` (`--es now`); ADR 0063 |
 | Обоев не видно / видны не те / выбор «Галереи» не появился | обои только в `RailStyle.GLASS`: prefs `wallpaper`/`wallpaper_blur`/`wallpaper_dim`/`wallpaper_ver` → `LauncherModel.wallpaper*`; слой `WallpaperLayer` ставит `LauncherRoot` первым в корне, когда `rememberWallpaper` вернул картинку (иначе область справа от рейки красится `bgSolid`); картинки читает `WallpaperLoader` (встроенные `wallpaper_*` из drawable-nodpi, своё фото - `filesDir/launcher_wallpaper.jpg`); «Галерея» → `LauncherActions.openWallpaperPicker` → `MainActivity` cmd `wallpaper_pick` → `WallpaperImport` → `LauncherModel.setCustomWallpaper`; настройки - `SettingsPage.COLORS` (`WallpaperCard`, в портрете тоже отдельная страница, ADR 0054); размытие от короткой стороны; в логе `LAUNCHER обои`; ADR 0052 |
 | Карточка музыки: Play/обложка ведут не в тот плеер, Play не запускает выбранный | выбор - `LauncherModel.selectedPlayer` (чип `PlayerChip.slots`), подбор сессии `MusicLogic.pickSession(chosenOnly, chip)` в `MusicController.refresh` - только плееры чипа; заигравший плеер чипа становится выбором (`LauncherActions.adoptPlayer`); запуск - `MusicController.startPlayer` (MediaBrowser + MEDIA_BUTTON, через 4 с `openPlayerApp`); в логе `MUSIC`, `LAUNCHER плеер`; ADR 0046 |
@@ -286,6 +305,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | Навигатор в хосте: голая карта, нет кнопок/списка | шаблон не разобран (`CarUi.Unknown`): `carapp/CarUiMapper.map`, `cmd car_dump` |
 | Мерцание яркости/контраста, «дышит» картинка | `BitratePolicy`/`DesktopVideoQuality` (8 Мбит/с на Wi-Fi), `IdrSplice` (очередь), ADR 0039; в логе `битрейт энкодера`, `бэклог`, `свой IDR ... не принят` |
 | Тач мимо / рывками | `VideoGeometry.mapTouch`, `TouchDecimator`, `TouchPacer` |
+| Карточка «Известного» не показывается / не та | `diag/KnownIssues` (факты: `maker` нижним регистром, `channel` строкой, `car_make` из `CAR_MAKES`), запись в `known` `tools/logdiag_rules.json`; последняя ГУ — `AaPrefs.lastHu*`; `fixed_in` ≤ версии → справка без шагов (ADR 0103) |
 
 Конкретные машины и прошлые разборы — база кейсов ГУ в памяти Claude (`memory/hu/INDEX.md`, вне репо: там данные
 пользователей).

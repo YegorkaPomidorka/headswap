@@ -118,7 +118,9 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_activate) }
                 val intent = Intent(context, DelegatedDesktopService::class.java).setAction(bindAction)
                     .putExtras(Bundle().apply { putBinder(DelegatedInputGateway.EXTRA_BINDER, inputGateway) })
-                bindRequested = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+                // без важности HyperOS держит :delegated в cached (adj 705) и убивает при нехватке памяти посреди сессии
+                bindRequested = context.bindService(intent, connection,
+                    Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT or Context.BIND_ABOVE_CLIENT)
                 check(bindRequested) { text(R.string.desk_err_bind) }
             } catch (e: Exception) { connected.countDown(); fail(e.message ?: text(R.string.desk_err_access)) }
         }
@@ -127,9 +129,11 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
                 check(DelegatedDesktopAccess.isReady(context)) { text(R.string.desk_err_access_ended) }
                 core.tick()
                 core.desktopVideoError?.let { fail(it) }
+                // h1867: JLR шлёт PAUSE через 0,1 с после START - на паузе кадров нет, отсчёт 30 с заново после START
+                if (generationStartedAt != 0L && !firstFrame && core.videoPaused) generationStartedAt = System.nanoTime()
                 if (generationStartedAt != 0L && !firstFrame &&
                     System.nanoTime() - generationStartedAt > TimeUnit.SECONDS.toNanos(30)) {
-                    fail(text(R.string.desk_err_no_first_frame))
+                    fail(text(R.string.desk_err_no_first_frame), DesktopFailure.NO_FIRST_FRAME)
                 }
             } catch (e: Exception) { fail(e.message ?: text(R.string.desk_err_generic)) }
         }, 500, 500, TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) {

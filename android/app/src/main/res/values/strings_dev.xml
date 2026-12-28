@@ -40,6 +40,10 @@
     <string name="dev_dup_down_note">Some head units (Honda) send every touch twice: launcher buttons fire twice, Settings opens and closes at once. The filter drops the second DOWN at the same point without an UP.</string>
     <string name="dev_section_pause_heartbeat">Heartbeat on video pause</string>
     <string name="dev_pause_heartbeat_note">When you leave the Headswap screen for another head unit screen, it pauses the video. Some head units (VW, Skoda CNS3) drop USB after 5–9 s without a frequent heartbeat. Auto enables it for known head units. Applies at the next pause.</string>
+    <string name="dev_section_idr_cap">Key frame size limit</string>
+    <string name="dev_idr_cap_note">For head units that freeze or drop USB after heavy key frames (navigation map full screen). Larger key frames are not sent, the bitrate goes down, the encoder compresses key frames harder. Desktop and transcoding only, not direct passthrough. Applies on reconnect.</string>
+    <string name="idr_cap_off">Off</string>
+    <string name="idr_cap_kb">%1$d KB</string>
 
 
     <string name="dev_section_video">Video (applies on reconnect)</string>
@@ -111,6 +115,8 @@
     <string name="dev_log_share">Share log</string>
     <string name="dev_log_save_zip">Save .zip</string>
     <string name="dev_log_clear">Clear</string>
+    <string name="dev_verbose_log_title">Extended logging</string>
+    <string name="dev_verbose_log_sub">Message hexdumps and raw stream, old logs are kept. Normally the app keeps only the latest 20 MB of logs</string>
     <string name="dev_log_archive_note">The archive has: log, phone model and Android version, bridge settings, head unit data. No contacts or location.</string>
 
     <string name="dev_section_notes">Notes</string>
@@ -126,4 +132,11 @@
         <item quantity="one">Deleted %d old file</item>
         <item quantity="other">Deleted %d old files</item>
     </plurals>
+    <string name="dev_section_navi_icon_cap">Turn icon size limit</string>
+    <string name="dev_navi_icon_cap_note">For head units that freeze after a heavy turn arrow (Toyota Desay: roundabout). A heavier icon is sent smaller. Applied on the next connection.</string>
+    <string name="navi_icon_cap_auto">Auto (by head unit)</string>
+    <string name="navi_icon_cap_off">Off</string>
+    <string name="navi_icon_cap_k4">4 KB</string>
+    <string name="navi_icon_cap_k3">3 KB</string>
+    <string name="navi_icon_cap_k2">2 KB</string>
 </resources>

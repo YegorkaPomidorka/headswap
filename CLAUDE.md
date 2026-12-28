@@ -47,8 +47,7 @@
 ## Release
 
 ### Release checklist
-- Certificates must be in app assets at `assets/aa/hur/` (NOT `assets/hur/`).
-- After building the signed APK, verify it before deploying: `unzip -l app.apk | grep assets/aa/hur` must list the cert files.
+- Обязательные файлы APK (сертификаты AA `aa/hur/` и `aa/jvc/`, не `assets/hur/`) перечислены в `release/required_assets.txt`. Их проверяет блокирующий `verify-apk.ps1` из скилла headswap-release; новый обязательный файл — строка в этом списке.
 - Before creating a GitHub release, run `gh release list` and check for drafts. If the release exists, publish it rather than create a new one.
 
 ## Working conventions

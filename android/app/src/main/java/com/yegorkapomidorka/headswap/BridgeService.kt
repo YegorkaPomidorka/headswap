@@ -204,7 +204,7 @@ class BridgeService : Service() {
     /** Висит уведомление «включите Wi-Fi» (Wi-Fi Direct упёрся в выключенный Wi-Fi). Только главная нить. */
     private var wifiOffShown = false
     private val btHintTick = Runnable { checkBtHint() }
-    /** ICCOA по воздуху: скан/GATT идущего подъёма, потом держится до конца сессии (ADR 0095). Только главная нить. */
+    /** ICCOA по воздуху: скан/GATT идущего подъёма, потом держится до конца сессии (ADR 0108). Только главная нить. */
     private var iccoaBle: IccoaBle? = null
     /** Сеть машины в [carNet] запросил подъём ICCOA: ему её и снимать. Только главная нить. */
     private var iccoaNet = false
@@ -1061,6 +1061,7 @@ class BridgeService : Service() {
     /** 15 с ожидания, а ГУ к RFCOMM `carlife` не подключалась: если телефон с машиной по Bluetooth, просим переподключить его. */
     private fun checkBtHint() {
         if (!wifiBMode || stopRequested || session != null || btHintShown || btAcceptsThisWait > 0 || p2pThisWait) return
+        if (WlModePrefs(this).mode == WlMode.CAR_WIFI) return      // ГУ с «Wi-Fi машины» carlife по Bluetooth не открывает, переподключать нечего
         CarBtState.check(this, CarProfile(this).btMac) { carBt ->
             val mode = CarProfile(this).connMode
             val show = BtReconnectHint.shouldShow(
@@ -1186,6 +1187,7 @@ class BridgeService : Service() {
         val dropStale = AaPrefs(this).dropStaleMedia
         transport.setDropsStaleMedia(dropStale)
         if (dropStale) AppLog.i("== звук: дроп опоздавшей музыки включён в «Для разработчиков» (h1737)")
+        runCatching { SettingsDump.log(this) }.onFailure { AppLog.i("НАСТРОЙКИ: не прочитаны: $it", ui = false) }
 
         // режим моста снимается на подключение; DESKTOP на Android ниже 13 трактуется как Android Auto
         val wantedMode = BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
@@ -1202,7 +1204,7 @@ class BridgeService : Service() {
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         val cfg = SessionConfig(
             screenOn, aaPrefs.micVrStatus, aaPrefs.fpsSetting,
-            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6,
+            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, naviIconCap = aaPrefs.naviIconCap,
         )
         MetaRelay.PROGRESS_UNIT = if (aaPrefs.progressSeconds) 1 else 1000
         applyVideoTime(aaPrefs)
@@ -1261,7 +1263,7 @@ class BridgeService : Service() {
         stopRequested = false
 
         val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
+        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }, onHuId = aaPrefs::saveHuId) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
         sref[0] = s
         session = s
         s.start()
@@ -1319,7 +1321,7 @@ class BridgeService : Service() {
             screenOn, false, dexPrefs.desktopFps,
             // ПРОБНИК: навигация из теневой AA-сессии (AaShadowNav), без неё подписку ГУ просто никто не кормит.
             // Музыку кормит DesktopMediaMeta из MediaSession (h1054); с false MEDIA_INFO резался в sendMediaInfo
-            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, desktopVideo = desktopVideo,
+            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, naviIconCap = aaPrefs.naviIconCap, desktopVideo = desktopVideo,
         )
         MetaRelay.PROGRESS_UNIT = if (aaPrefs.progressSeconds) 1 else 1000
         applyVideoTime(aaPrefs)
@@ -1357,7 +1359,7 @@ class BridgeService : Service() {
         stopRequested = false
 
         val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, owner.core, PhoneThermal(this), CallStateSource.NONE, onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
+        val s = CarLifeSession(transport, cfg, owner.core, PhoneThermal(this), CallStateSource.NONE, onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }, onHuId = aaPrefs::saveHuId) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
         sref[0] = s
         session = s
         // tcp-debug (эмулятор ГУ) и свисток (usb-tcp) для ГУ тот же USB-аксессуар: звук и захват рабочего стола как по кабелю
@@ -1378,7 +1380,7 @@ class BridgeService : Service() {
         desktopAudio.attach(owner.core, desktopAudioLink) { session === s && s.canCaptureDesktopAudio() }
     }
 
-    // --- ICCOA CarLink: второй протокол ГУ (ADR 0095). Логику CarLife (свисток, usb→air, ожидание Wi-Fi) не трогает ---
+    // --- ICCOA CarLink: второй протокол ГУ (ADR 0108). Логику CarLife (свисток, usb→air, ожидание Wi-Fi) не трогает ---
 
     /**
      * Сессия ICCOA стартует без хоста: экран машины известен только из RTSP M3, хост создаётся в [onIccoaScreen].
@@ -1427,7 +1429,7 @@ class BridgeService : Service() {
     }
 
     /**
-     * ICCOA по воздуху (Э4, ADR 0095): BLE → GATT → Wi-Fi машины ([carNet]) → [startIccoa]. [pin] — с экрана машины,
+     * ICCOA по воздуху (Э4, ADR 0108): BLE → GATT → Wi-Fi машины ([carNet]) → [startIccoa]. [pin] — с экрана машины,
      * null — быстрый вход по сохранённому ключу. PIN живёт только в этой попытке. Главная нить.
      */
     private fun startIccoaAir(pin: String?) {
@@ -1642,6 +1644,7 @@ class BridgeService : Service() {
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
             core.pauseHeartbeatProvider = { aaPrefs.pauseHeartbeat }
             core.frameLimit15kProvider = { aaPrefs.frameLimit15k }
+            core.idrCapProvider = { aaPrefs.idrCap }
             EqLive.settings = aaPrefs.eq   // иначе в свежем процессе EQ плоский, пока не тронешь ползунок (Тимур, CN7, 01.12)
             core.transcodeEnabled = true
             core.refDecoderFactory = { sink -> RefDecoder(sink) { AppLog.i(it, false) } }
@@ -1684,12 +1687,13 @@ class BridgeService : Service() {
     /** Всё состояние восстановления принадлежит сервису, а не Activity. */
     private fun canRecoverDesktop(current: HuSession): Boolean = runCatching {
         alive && !stopRequested && session === current &&
-            current.transportKind == TransportCaps.USB_AOA.kind && DelegatedDesktopAccess.isReady(this) &&
+            DelegatedDesktopAccess.isReady(this) &&
             getSystemService(PowerManager::class.java).isInteractive &&
             !getSystemService(KeyguardManager::class.java).isDeviceLocked &&
-            getSystemService(UsbManager::class.java).let { usb ->
+            // аксессуар проверяем только у провода: бокс и Wi-Fi держат свой транспорт, он жив, раз жива сессия
+            (current.transportKind != TransportCaps.USB_AOA.kind || getSystemService(UsbManager::class.java).let { usb ->
                 usb.accessoryList.orEmpty().any { usb.hasPermission(it) }
-            }
+            })
     }.getOrDefault(false)
 
     /**
@@ -1697,7 +1701,7 @@ class BridgeService : Service() {
      * поэтому без проверок экрана, блокировки и аксессуара - иначе на vivo по Wi-Fi стол не вернётся никогда.
      */
     private fun canRecoverDesktop(current: HuSession, reason: DesktopFailure): Boolean = when (reason) {
-        DesktopFailure.HELPER_UNAVAILABLE -> canRecoverDesktop(current)
+        DesktopFailure.HELPER_UNAVAILABLE, DesktopFailure.NO_FIRST_FRAME -> canRecoverDesktop(current)
         DesktopFailure.VDM_HOST_RESTARTING -> runCatching {
             alive && !stopRequested && session === current && DelegatedDesktopAccess.isReady(this)
         }.getOrDefault(false)
@@ -1779,7 +1783,9 @@ class BridgeService : Service() {
             observePhysicalUsbDetach("USB session closed and accessory absent")
         }
         // h1407/h1408: пауза до снятия захвата — иначе музыка сразу уходит в динамик телефона
-        DesktopMusicPlayback.linkClosed(s, capturing = DesktopAudioState.running, stopRequested = stopRequested,
+        // h1796: захват мог сняться на миг раньше — аренду записи закрывает сама сессия (бокс, RAV4)
+        val capturing = DesktopAudioState.running || desktopAudioImpl?.outputLost == true
+        DesktopMusicPlayback.linkClosed(s, capturing = capturing, stopRequested = stopRequested,
             physicalUsb = s.transportKind == TransportCaps.USB_AOA.kind)
         desktopAudioImpl?.detach()
         cancelDesktopRecovery()
@@ -1827,6 +1833,7 @@ class BridgeService : Service() {
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
             core.pauseHeartbeatProvider = { aaPrefs.pauseHeartbeat }
             core.frameLimit15kProvider = { aaPrefs.frameLimit15k }
+            core.idrCapProvider = { aaPrefs.idrCap }
             core.phoneMic = PhoneMicCapture(applicationContext)
             core.usbAudioEnabled = aaPrefs.usbAudio
             EqLive.settings = aaPrefs.eq

@@ -172,6 +172,12 @@
     <string name="l_s_layout">Disposition</string>
     <string name="l_s_layers">Couches</string>
     <string name="l_s_clock">Horloge</string>
+    <string name="l_s_clock_sub">Style, format de l’heure et date</string>
+    <string name="l_clock_neon">Néon</string>
+    <string name="l_clock_retro">Rétrowave</string>
+    <string name="l_clock_road">Autoroute</string>
+    <string name="l_clock_aurora">Aurore</string>
+    <string name="l_clock_plain">Simple</string>
     <string name="l_s_layer_remove">Retirer des couches : %1$s</string>
     <string name="l_swap_tiles">Échanger les tuiles</string>
     <string name="l_expand">Plein écran</string>

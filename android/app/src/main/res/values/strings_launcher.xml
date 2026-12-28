@@ -172,6 +172,12 @@
     <string name="l_s_layout">Layout</string>
     <string name="l_s_layers">Layers</string>
     <string name="l_s_clock">Clock</string>
+    <string name="l_s_clock_sub">Style, time format and date</string>
+    <string name="l_clock_neon">Neon</string>
+    <string name="l_clock_retro">Retrowave</string>
+    <string name="l_clock_road">Highway</string>
+    <string name="l_clock_aurora">Aurora</string>
+    <string name="l_clock_plain">Simple</string>
     <string name="l_s_layer_remove">Remove from layers: %1$s</string>
     <string name="l_swap_tiles">Swap tiles</string>
     <string name="l_expand">Full screen</string>

@@ -17,6 +17,7 @@ import android.os.Looper
  */
 class AudioDiag {
     private var am: AudioManager? = null
+    private var pm: android.content.pm.PackageManager? = null
     private val main = Handler(Looper.getMainLooper())
     private var lastPlayers: String? = null
     private var lastSpeech = false
@@ -43,6 +44,7 @@ class AudioDiag {
         if (am != null) return
         val m = context.applicationContext.getSystemService(AudioManager::class.java) ?: return
         am = m
+        pm = context.packageManager
         lastPlayers = null
         AppLog.i("AUDIO выходы: ${m.getDevices(AudioManager.GET_DEVICES_OUTPUTS).joinToString { describe(it) }.ifEmpty { "нет" }}", ui = false)
         m.registerAudioDeviceCallback(deviceCallback, main)
@@ -72,11 +74,18 @@ class AudioDiag {
         val summary = if (configs.isEmpty()) "нет" else configs.joinToString("; ") { c ->
             val a = c.audioAttributes
             val dev = if (Build.VERSION.SDK_INT >= 34) c.audioDeviceInfo?.let { ", выход ${typeName(it.type)}" } ?: ", выход ?" else ""
-            "usage=${usageName(a.usage)} content=${contentName(a.contentType)}$dev"
+            "usage=${usageName(a.usage)} content=${contentName(a.contentType)}$dev ${owner(c)} flags=0x${Integer.toHexString(a.flags)}"
         }
         if (summary == lastPlayers) return
         lastPlayers = summary
         AppLog.i("AUDIO плееры (${configs.size}): $summary", ui = false)
+    }
+
+    /** Чей плеер: getClientUid - SystemApi, без MODIFY_AUDIO_ROUTING система отдаёт -1. */
+    private fun owner(c: AudioPlaybackConfiguration): String {
+        val uid = runCatching { c.javaClass.getMethod("getClientUid").invoke(c) as Int }.getOrDefault(-1)
+        if (uid < 0) return "uid=?"
+        return "uid=$uid ${pm?.getNameForUid(uid) ?: "?"}"
     }
 
     private fun describe(d: AudioDeviceInfo): String = "${typeName(d.type)} '${d.productName}'"
@@ -104,6 +113,11 @@ class AudioDiag {
         AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE -> "NAVIGATION_GUIDANCE"
         AudioAttributes.USAGE_VOICE_COMMUNICATION -> "VOICE_COMMUNICATION"
         AudioAttributes.USAGE_ASSISTANT -> "ASSISTANT"
+        AudioAttributes.USAGE_ALARM -> "ALARM"
+        AudioAttributes.USAGE_NOTIFICATION -> "NOTIFICATION"
+        AudioAttributes.USAGE_NOTIFICATION_RINGTONE -> "RINGTONE"
+        AudioAttributes.USAGE_NOTIFICATION_EVENT -> "NOTIFICATION_EVENT"
+        AudioAttributes.USAGE_ASSISTANCE_SONIFICATION -> "SONIFICATION"
         else -> usage.toString()
     }
 

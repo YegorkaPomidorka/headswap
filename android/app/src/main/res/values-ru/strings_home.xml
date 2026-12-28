@@ -38,6 +38,7 @@
     <string name="home_stage_server">Сервер ГУ</string>
     <string name="home_stage_headunit">Магнитола</string>
     <string name="home_stage_video">Видео</string>
+    <string name="home_res_mismatch">ГУ просит %1$s. Возможны вылеты!</string>
     <string name="home_stage_audio">Звук</string>
 
     <!-- Главный экран: состояние этапов -->

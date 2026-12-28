@@ -35,6 +35,10 @@
     <string name="dev_dup_down_note">部分车机（本田）会把每次触摸发送两遍：桌面按钮被触发两次，设置刚打开就关闭。该过滤器会丢弃同一位置、中间没有 UP 的第二个 DOWN。</string>
     <string name="dev_section_pause_heartbeat">视频暂停时的心跳</string>
     <string name="dev_pause_heartbeat_note">从 Headswap 画面切换到车机其他画面时，视频会暂停。部分车机（VW、Skoda CNS3）若没有频繁的心跳，会在 5–9 秒后断开 USB。自动模式会为已知车机开启心跳。下次暂停时生效。</string>
+    <string name="dev_section_idr_cap">关键帧大小上限</string>
+    <string name="dev_idr_cap_note">适用于收到较大关键帧（全屏导航地图）后卡住或断开 USB 的车机。超过上限的关键帧不发送，码率降低，编码器更强地压缩关键帧。仅限桌面和转码模式，直接透传无效。重新连接后生效。</string>
+    <string name="idr_cap_off">关闭</string>
+    <string name="idr_cap_kb">%1$d KB</string>
 
 
     <string name="dev_section_video">视频（重新连接后生效）</string>
@@ -100,6 +104,8 @@
     <string name="dev_log_share">分享日志</string>
     <string name="dev_log_save_zip">保存为 .zip</string>
     <string name="dev_log_clear">清除</string>
+    <string name="dev_verbose_log_title">扩展日志</string>
+    <string name="dev_verbose_log_sub">记录消息和原始数据流的十六进制转储，旧日志不删除。默认只保留最近 20 MB 的日志</string>
     <string name="dev_log_archive_note">压缩包包含：日志、手机型号和 Android 版本、桥接设置、车机数据。不包含通讯录和位置信息。</string>
 
     <string name="dev_section_notes">备注</string>
@@ -114,4 +120,11 @@
     <plurals name="dev_deleted_old_files">
         <item quantity="other">已删除 %d 个旧文件</item>
     </plurals>
+    <string name="dev_section_navi_icon_cap">转向图标大小上限</string>
+    <string name="dev_navi_icon_cap_note">适用于收到较大转向箭头后卡住的车机（Toyota Desay：环岛）。超过上限的图标会缩小后发送。下次连接时生效。</string>
+    <string name="navi_icon_cap_auto">自动（按车机）</string>
+    <string name="navi_icon_cap_off">关闭</string>
+    <string name="navi_icon_cap_k4">4 KB</string>
+    <string name="navi_icon_cap_k3">3 KB</string>
+    <string name="navi_icon_cap_k2">2 KB</string>
 </resources>

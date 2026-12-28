@@ -96,7 +96,7 @@ object CarAppHost {
         }
     }
 
-    /** Поверхность окна навигатора в px; null - окна нет. dpi от ступени масштаба, не от дисплея (CarConfigMath.BASE_DPI). */
+    /** Поверхность окна навигатора в px; null - окна нет. dpi от ступени масштаба и высоты поверхности (CarConfigMath.dpi). */
     fun setSurface(s: Surface?, w: Int, hgt: Int) {
         h.post { surface = s; sw = w; sh = hgt; push() }
     }
@@ -158,7 +158,7 @@ object CarAppHost {
             c != null -> CarAreas.of(c, cropAreas.first, cropAreas.second, cropAreas.third) // в карточке - манёвр, прибытие, кнопки карты
             else -> areas?.let { (l, r, t) -> CarAreas.of(sw, sh, l, r, t) } ?: CarAreas.default(sw, sh)
         }
-        return CarAppSession.View(surface, sw, sh, CarConfigMath.dpi(scale), night, visible, stable)
+        return CarAppSession.View(surface, sw, sh, CarConfigMath.dpi(scale, sw, sh), night, visible, stable)
     }
 
     private fun setStatus(s: Status) {

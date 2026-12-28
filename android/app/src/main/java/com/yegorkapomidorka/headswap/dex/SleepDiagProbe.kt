@@ -47,6 +47,7 @@ internal class SleepDiagProbe(private val context: Context, private val automati
     }
 
     private fun snapshot(tag: String) {
+        if (!AppLog.verbose) return     // ~100 КБ на каждое включение экрана: только в расширенном логе (ADR 0099)
         for (probe in PROBES) {
             val lines = runCatching { run(probe.command) }.getOrElse {
                 AppLog.i("SLEEPDIAG $tag ${probe.name}: ${it.javaClass.simpleName}: ${it.message}", false)

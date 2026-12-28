@@ -2,6 +2,7 @@ package com.yegorkapomidorka.headswap
 
 import android.content.Context
 import android.util.Log
+import com.yegorkapomidorka.headswap.aa.AaPrefs
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -12,32 +13,71 @@ import java.util.Locale
 /**
  * Лог в три места: logcat (тег Headswap), файл headswap-<timestamp>.log в getExternalFilesDir(null)
  * и кольцо последних строк для экрана. Подробности (hexdump) идут только в logcat и файл.
+ *
+ * Обычный режим (ADR 0099): без hexdump сообщений и SLEEPDIAG, файл больше [MAX_FILE_BYTES] закрывается и начинается
+ * новый, на диске остаются новейшие логи в пределах [KEEP_BYTES]. Расширенный ([verbose], «Для разработчиков») - всё пишется и копится.
  */
 object AppLog {
     const val TAG = "Headswap"
     private const val RING = 200
+    /** Ротация в обычном режиме; столько же берёт zip с конца файла, так что в архив файл идёт целиком. */
+    const val MAX_FILE_BYTES = 4L * 1024 * 1024
+    const val KEEP_BYTES = 20L * 1024 * 1024
+
+    /** Расширенное логирование: hexdump сообщений и сырого потока, без чистки старых файлов. */
+    @Volatile
+    var verbose = false
 
     private val ring = ArrayDeque<String>()
     private val tsFmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     private var out: FileOutputStream? = null
+    private var dir: File? = null
+    private var written = 0L
     var file: File? = null
         private set
 
     @Synchronized
     fun init(ctx: Context) {
+        verbose = AaPrefs(ctx).verboseLog
         if (out != null) return
-        val dir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
-        dir.mkdirs()
+        dir = (ctx.getExternalFilesDir(null) ?: ctx.filesDir).also { it.mkdirs() }
+        open()
+        CrashLog.install(ctx)
+    }
+
+    private fun open() {
+        val d = dir ?: return
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val f = File(dir, "headswap-$stamp.log")
+        val f = File(d, "headswap-$stamp.log")
         try {
             out = FileOutputStream(f, true)
             file = f
+            written = f.length()
         } catch (e: Exception) {
             Log.e(TAG, "не открыть файл лога $f", e)
         }
-        i("лог: ${f.absolutePath}")
-        CrashLog.install(ctx)
+        i("лог: ${f.absolutePath}${if (verbose) " (расширенный)" else ""}")
+        if (!verbose) Thread({ prune(d, f) }, "log-prune").start()
+    }
+
+    /** Удалить старые headswap-*.log сверх [KEEP_BYTES]; текущий не трогаем. */
+    private fun prune(d: File, cur: File) {
+        val files = d.listFiles { f -> f.name.startsWith("headswap-") && f.name.endsWith(".log") }
+            ?.sortedByDescending { it.name } ?: return
+        val keep = keepNewest(files.map { it.length() }, KEEP_BYTES)
+        var n = 0
+        for (f in files.drop(keep)) if (f != cur && f.delete()) n++
+        if (n > 0) i("лог: удалено старых файлов $n", false)
+    }
+
+    /** Сколько новейших файлов (размеры от новых к старым) влезает в [budget]; хотя бы один. */
+    fun keepNewest(sizes: List<Long>, budget: Long): Int {
+        var sum = 0L
+        sizes.forEachIndexed { i, s ->
+            sum += s
+            if (sum > budget) return maxOf(i, 1)
+        }
+        return sizes.size
     }
 
     /** Строка для всех приёмников (экран тоже, если ui=true). */
@@ -77,13 +117,20 @@ object AppLog {
     private fun write(text: String) {
         val o = out ?: return
         try {
-            o.write((tsFmt.format(Date()) + " " + text + "\n").toByteArray(Charsets.UTF_8))
+            val b = (tsFmt.format(Date()) + " " + text + "\n").toByteArray(Charsets.UTF_8)
+            o.write(b)
             o.flush()
+            written += b.size
         } catch (_: Exception) {
+        }
+        if (!verbose && written > MAX_FILE_BYTES) {
+            out = null
+            runCatching { o.close() }
+            open()
         }
     }
 
-    /** Лог одного сообщения: заголовок + hexdump первых 256 байт inner и декодированный protobuf. */
+    /** Лог одного сообщения: заголовок; в расширенном режиме ещё hexdump первых 256 байт inner. */
     fun msg(dir: String, chan: Int, outerLen: Int, type: Int, len: Int, decoded: String?, inner: ByteArray, ui: Boolean = true, note: String = "") {
         // в BT OOB-сообщениях passKey/hash/randomizer, а лог уходит пользователю в zip
         if (type == Msg.HU_BT_OOB_INFO || type == Msg.MD_BT_OOB_INFO) {
@@ -93,6 +140,6 @@ object AppLog {
         val head = "$dir ${Ch.name(chan)} ${Msg.hex(type)} ${Msg.name(type)} len=$len" +
             (if (decoded != null) " $decoded" else "") + note
         i(head, ui)
-        detail("    outer: chan=$chan len=$outerLen\n" + Hex.dump(inner, 256).prependIndent("    "))
+        if (verbose) detail("    outer: chan=$chan len=$outerLen\n" + Hex.dump(inner, 256).prependIndent("    "))
     }
 }

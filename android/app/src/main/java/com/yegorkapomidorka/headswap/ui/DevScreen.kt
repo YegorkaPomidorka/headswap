@@ -37,7 +37,9 @@ import com.yegorkapomidorka.headswap.aa.AaState
 import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.DupDownFilter
+import com.yegorkapomidorka.headswap.aa.NaviIconCap
 import com.yegorkapomidorka.headswap.aa.PauseHeartbeat
+import com.yegorkapomidorka.headswap.aa.IdrCap
 import com.yegorkapomidorka.headswap.aa.MediaChunk
 import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
@@ -69,6 +71,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
     private var iccoaPin: EditText? = null
     /** Ждём ответа на запрос разрешений, чтобы продолжить подключение ICCOA. */
     private var iccoaAwaiting = false
+    private val idrCapRows = LinkedHashMap<IdrCap, RadioRow>()
 
     /** AVC-энкодеры телефона (null = список получить не удалось, тогда размер не проверяем). Список не меняется, считаем один раз. */
     private val avcEncoders: List<MediaCodecInfo.VideoCapabilities>? by lazy {
@@ -109,6 +112,8 @@ class DevScreen(host: MainActivity) : Screen(host) {
                 row(c.getString(R.string.dev_meta_progress_title), c.getString(R.string.dev_meta_progress_sub), aa.progressSeconds) { aa.progressSeconds = it },
             )),
         )
+
+        radioSection(body, R.string.dev_section_navi_icon_cap, R.string.dev_navi_icon_cap_note, NaviIconCap.values(), { it.titleRes }, { aa.naviIconCap }) { aa.naviIconCap = it }
 
         radioSection(body, R.string.dev_section_music_chunk, R.string.dev_music_chunk_note, MediaChunk.values(), { it.titleRes }, { aa.mediaChunk }) { aa.mediaChunk = it }
 
@@ -167,6 +172,19 @@ class DevScreen(host: MainActivity) : Screen(host) {
 
         body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
         body.addView(certCard())
+
+        body.addView(c.sectionTitle(c.getString(R.string.dev_section_idr_cap)))
+        for (m in IdrCap.values()) {
+            val title = if (m == IdrCap.OFF) c.getString(R.string.idr_cap_off) else c.getString(R.string.idr_cap_kb, m.kb)
+            val row = RadioRow(c, title, "") { setIdrCap(m) }
+            idrCapRows[m] = row
+            body.addView(row.view, lp(MATCH, WRAP))
+        }
+        body.addView(
+            c.text(c.getString(R.string.dev_idr_cap_note), 13f, 400, c.clr(R.color.on2)),
+            lp(WRAP, WRAP).margins(c, 8, 2, 8, 0),
+        )
+        refreshIdrCap()
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_desktop)))
         val desktopRows = mutableListOf(
@@ -241,6 +259,13 @@ class DevScreen(host: MainActivity) : Screen(host) {
         bottom.addView(c.outlineButton(c.getString(R.string.dev_log_clear), 0, 48, 15f).apply { setOnClickListener { confirmClear() } }, lp(0, c.dp(48), 1f))
         body.addView(bottom, lp(MATCH, WRAP))
         body.addView(
+            group(listOf(row(c.getString(R.string.dev_verbose_log_title), c.getString(R.string.dev_verbose_log_sub), aa.verboseLog) {
+                aa.verboseLog = it
+                AppLog.verbose = it
+            })),
+            lp(MATCH, WRAP).margins(c, 0, 8),
+        )
+        body.addView(
             c.text(c.getString(R.string.dev_log_archive_note), 13f, 400, c.clr(R.color.on2))
                 .apply { lineHeight = c.dp(18) },
             lp(MATCH, WRAP).margins(c, 8, 4, 8, 0),
@@ -291,6 +316,15 @@ class DevScreen(host: MainActivity) : Screen(host) {
         }
         body.addView(c.text(c.getString(note), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 2, 8, 0))
         refresh()
+    }
+
+    private fun setIdrCap(m: IdrCap) {
+        aa.idrCap = m
+        refreshIdrCap()
+    }
+
+    private fun refreshIdrCap() {
+        for ((m, row) in idrCapRows) row.setSelected(aa.idrCap == m)
     }
 
     private fun row(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) =
@@ -424,7 +458,7 @@ class DevScreen(host: MainActivity) : Screen(host) {
         filters = arrayOf(InputFilter.LengthFilter(4))
     }
 
-    /** ICCOA CarLink по воздуху (бета, ADR 0095): PIN с экрана машины и кнопка. PIN живёт только в поле, не сохраняется. */
+    /** ICCOA CarLink по воздуху (бета, ADR 0108): PIN с экрана машины и кнопка. PIN живёт только в поле, не сохраняется. */
     private fun iccoaCard(): LinearLayout {
         val c = ctx
         val pin = customField().apply {

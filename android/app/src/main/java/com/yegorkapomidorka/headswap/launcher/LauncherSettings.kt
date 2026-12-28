@@ -69,8 +69,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Раздел настроек (колонка слева). ABOUT - «О приложении», вложен в «Система»: своей кнопки нет, подсвечена «Система». */
-/** Разделы настроек; [COLORS] и [ABOUT] - вложенные страницы «Вида» и «Системы», своей кнопки слева у них нет. */
-enum class SettingsPage { LOOK, NAVIGATOR, MUSIC, HOME, SYSTEM, ABOUT, COLORS }
+/** Разделы настроек; [COLORS], [CLOCK] и [ABOUT] - вложенные страницы «Вида» и «Системы», своей кнопки слева у них нет. */
+enum class SettingsPage { LOOK, NAVIGATOR, MUSIC, HOME, SYSTEM, ABOUT, COLORS, CLOCK }
 
 /** Подписи плиток раздела «Навигатор»; какие плитки и в каком порядке - [NavigatorPick.tiles]. */
 private val NAV_LABELS = mapOf(
@@ -144,8 +144,8 @@ fun LauncherSettingsScreen() {
             fun Placed(row: Int, content: @Composable () -> Unit) =
                 Box(cell(row).fillMaxWidth(), propagateMinConstraints = true) { content() }
             fun isSelected(page: SettingsPage) = model.settingsPage == page || (page == SettingsPage.SYSTEM && model.settingsPage == SettingsPage.ABOUT) ||
-                (page == SettingsPage.LOOK && model.settingsPage == SettingsPage.COLORS)
-            val pages = SettingsPage.entries.filter { it != SettingsPage.ABOUT && it != SettingsPage.COLORS }
+                (page == SettingsPage.LOOK && (model.settingsPage == SettingsPage.COLORS || model.settingsPage == SettingsPage.CLOCK))
+            val pages = SettingsPage.entries.filter { it != SettingsPage.ABOUT && it != SettingsPage.COLORS && it != SettingsPage.CLOCK }
             // «Цвета и обои» - отдельная страница «Вида» и в портрете (ADR 0054)
             val shownPage = model.settingsPage
             SettingsFrame(
@@ -163,7 +163,7 @@ fun LauncherSettingsScreen() {
             ) {
                     when (shownPage) {
                         SettingsPage.LOOK -> if (s.portrait) {
-                            // шесть рядов из семи: тема, стиль панели, вход в «Цвета и обои», размер панели, два тумблера, часы и дата
+                            // шесть рядов из семи: тема, стиль панели, вход в «Цвета и обои», размер панели, два тумблера, вход в «Часы»
                             ThemeCard(d, cell(0).fillMaxWidth())
                             RailStyleCard(d, cell(1).fillMaxWidth())
                             Placed(2) { ColorsLinkCard(d, Modifier) } // кнопка - через обёртку, рамка шайбы (h737)
@@ -171,9 +171,7 @@ fun LauncherSettingsScreen() {
                             Row(cell(4).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.dp(d.gap))) {
                                 AnimBatteryCards(d, Modifier.weight(1f).fillMaxHeight())
                             }
-                            Row(cell(5).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.dp(d.gap))) {
-                                ClockDateCards(d, Modifier.weight(1f).fillMaxHeight())
-                            }
+                            Placed(5) { ClockLinkCard(d, Modifier) }
                         } else {
                             // шесть рядов одной высоты на всю область (общая сетка из пяти рядов у «Вида» не годится)
                             val rows6 = 6
@@ -190,9 +188,7 @@ fun LauncherSettingsScreen() {
                                 Row(row, horizontalArrangement = Arrangement.spacedBy(m.dp(gap))) {
                                     AnimBatteryCards(d6, Modifier.weight(1f).fillMaxHeight())
                                 }
-                                Row(row, horizontalArrangement = Arrangement.spacedBy(m.dp(gap))) {
-                                    ClockDateCards(d6, Modifier.weight(1f).fillMaxHeight())
-                                }
+                                ClockLinkCard(d6, row, subFits)
                             }
                         }
                         SettingsPage.COLORS -> if (s.portrait) {
@@ -253,6 +249,17 @@ fun LauncherSettingsScreen() {
                                         enabled = glass, onRelease = { model.saveWallpaper() }) { model.editWallpaper(dim = it) }
                                 }
                                 PresetsCard(dc, row.weight(1f), withLabel = true)
+                            }
+                        }
+                        SettingsPage.CLOCK -> {
+                            // виды плитки «Часы», снизу формат времени и дата
+                            val bottomH = (h - (rows - 1) * gap) / rows
+                            val dc = SettingsDims(s, bottomH)
+                            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(m.dp(gap))) {
+                                ClockFacesCard(dc, Modifier.fillMaxWidth().weight(1f))
+                                Row(Modifier.fillMaxWidth().height(m.dp(bottomH)), horizontalArrangement = Arrangement.spacedBy(m.dp(gap))) {
+                                    ClockDateCards(dc, Modifier.weight(1f).fillMaxHeight())
+                                }
                             }
                         }
                         SettingsPage.NAVIGATOR -> {
@@ -390,7 +397,7 @@ private fun TabButton(page: SettingsPage, selected: Boolean, modifier: Modifier)
     val m = LocalMetrics.current
     val s = m.spec
     val label = stringResource(when (page) {
-        SettingsPage.LOOK, SettingsPage.COLORS -> R.string.l_sec_look
+        SettingsPage.LOOK, SettingsPage.COLORS, SettingsPage.CLOCK -> R.string.l_sec_look
         SettingsPage.NAVIGATOR -> R.string.l_sec_nav
         SettingsPage.MUSIC -> R.string.l_sec_music
         SettingsPage.HOME -> R.string.l_sec_home
@@ -410,7 +417,7 @@ private fun CategoryButton(page: SettingsPage, selected: Boolean, d: SettingsDim
     val m = LocalMetrics.current
     val s = m.spec
     val label = stringResource(when (page) {
-        SettingsPage.LOOK, SettingsPage.COLORS -> R.string.l_sec_look
+        SettingsPage.LOOK, SettingsPage.COLORS, SettingsPage.CLOCK -> R.string.l_sec_look
         SettingsPage.NAVIGATOR -> R.string.l_sec_nav
         SettingsPage.MUSIC -> R.string.l_sec_music
         SettingsPage.HOME -> R.string.l_sec_home
@@ -421,7 +428,7 @@ private fun CategoryButton(page: SettingsPage, selected: Boolean, d: SettingsDim
         Row(Modifier.fillMaxSize().padding(horizontal = m.dp(d.padStart)), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(m.dp(d.catGap))) {
             when (page) {
-                SettingsPage.LOOK, SettingsPage.COLORS -> VectorIcon(VIco.HALF_CIRCLE, 24f, d.catIcon, Pal.TEXT)
+                SettingsPage.LOOK, SettingsPage.COLORS, SettingsPage.CLOCK -> VectorIcon(VIco.HALF_CIRCLE, 24f, d.catIcon, Pal.TEXT)
                 SettingsPage.NAVIGATOR -> SvgIcon(Ico.NAV, d.catIcon, Pal.TEXT, fill = true)
                 SettingsPage.MUSIC -> SvgIcon(Ico.MUSIC, d.catIcon, Pal.TEXT, stroke = 2f)
                 SettingsPage.HOME -> SvgIcon(Ico.LAYOUT, d.catIcon, Pal.TEXT, stroke = 2f)
@@ -562,6 +569,63 @@ private fun ColorsLinkCard(d: SettingsDims, modifier: Modifier, withSub: Boolean
             ColorsSwatch(LauncherColors.palette(false, model.nightColors), d)
             ColorsSwatch(LauncherColors.palette(true, model.dayColors), d)
             SvgIcon(Ico.CHEV_R, d.catIcon, Pal.SEC, stroke = 2.6f)
+        }
+    }
+}
+
+/** «Часы» в «Виде»: тап открывает [SettingsPage.CLOCK] - виды плитки «Часы», 12 ч и формат даты. */
+@Composable
+private fun ClockLinkCard(d: SettingsDims, modifier: Modifier, withSub: Boolean = true) {
+    val m = LocalMetrics.current
+    val s = m.spec
+    val label = stringResource(R.string.l_s_clock)
+    Pressable(modifier.clip(RoundedCornerShape(m.dp(s.radius))).background(Pal.SURFACE), description = label,
+        onTap = { LauncherModel.settingsPage = SettingsPage.CLOCK }) { pressed ->
+        if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
+        Row(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(m.dp(4))) {
+                Txt(label, s.f2, ellipsis = false)
+                if (withSub) Txt(stringResource(R.string.l_s_clock_sub), d.sub, color = Pal.SEC)
+            }
+            SvgIcon(Ico.CHEV_R, d.catIcon, Pal.SEC, stroke = 2.6f)
+        }
+    }
+}
+
+/** Виды плитки «Часы» миниатюрами 5:3: в альбоме три в ряд, в портрете две. */
+@Composable
+private fun ClockFacesCard(d: SettingsDims, modifier: Modifier) {
+    val m = LocalMetrics.current
+    val s = m.spec
+    val model = LauncherModel
+    Card(modifier) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(m.dp(d.padV)), contentAlignment = Alignment.Center) {
+            val cols = if (s.portrait) 2 else 3
+            val rows = ClockFaceId.entries.size / cols
+            val labelH = (d.sub * 1.3f).roundToInt() + s.g4
+            val byH = ((constraints.maxHeight - (rows - 1) * s.g8) / rows - labelH) * ClockFaceLayout.ASPECT
+            val w = max(1, min(byH.toInt(), (constraints.maxWidth - (cols - 1) * s.g) / cols))
+            val h = max(1, (w / ClockFaceLayout.ASPECT).roundToInt())
+            Column(verticalArrangement = Arrangement.spacedBy(m.dp(s.g8))) {
+                for (line in ClockFaceId.entries.chunked(cols)) Row(horizontalArrangement = Arrangement.spacedBy(m.dp(s.g))) {
+                    for (face in line) WallpaperThumb(stringResource(when (face) {
+                        ClockFaceId.NEON -> R.string.l_clock_neon
+                        ClockFaceId.RETRO -> R.string.l_clock_retro
+                        ClockFaceId.ROAD -> R.string.l_clock_road
+                        ClockFaceId.AURORA -> R.string.l_clock_aurora
+                        ClockFaceId.HILLS -> R.string.l_s_wallpaper_mountains
+                        ClockFaceId.PLAIN -> R.string.l_clock_plain
+                    }), model.clockFace == face, true, w, h, d, { model.chooseClockFace(face) }) {
+                        if (face == ClockFaceId.PLAIN) Box(Modifier.fillMaxSize().background(LocalPalette.current.mapBg), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Txt(model.status.time, h * 2 / 5, weight = FontWeight.Bold, mono = true)
+                                if (model.clock12h) Txt(model.status.amPm(true), h / 8, color = Pal.SEC2)
+                            }
+                        } else SceneClock(face, NewYearMode.None, java.time.LocalDateTime.MIN, model.status.time, "", model.status.amPm(model.clock12h), 1, 1, bare = true)
+                    }
+                }
+            }
         }
     }
 }

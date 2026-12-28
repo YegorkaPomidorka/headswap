@@ -54,6 +54,16 @@ class AaPrefs(ctx: Context) {
         get() = NavChannel.parse(sp.getString("navChannel", NavChannel.DEFAULT.name))
         set(v) = sp.edit().putString("navChannel", v.name).apply()
 
+    /** Яндекс Про (ru.yandex.taximeter) на рабочем столе в канал подсказок, как навигаторы. Читается при старте захвата. */
+    var proToNav: Boolean
+        get() = sp.getBoolean("proToNav", true)
+        set(v) = sp.edit().putBoolean("proToNav", v).apply()
+
+    /** Усиление звука Яндекс Про в канале подсказок, %: 100, 150, 200, 300. 100 = одним миксом с навигаторами. */
+    var proGain: Int
+        get() = sp.getInt("proGain", 200)
+        set(v) = sp.edit().putInt("proGain", v).apply()
+
     /** Прореживание MOVE тача (имя TouchDecimation, по умолчанию Выкл; эксперимент, не входит в пресеты авто). Мост читает на каждое событие. */
     var touchDecimation: TouchDecimation
         get() = TouchDecimation.parse(sp.getString("touchDecimation", TouchDecimation.DEFAULT.name))
@@ -68,6 +78,11 @@ class AaPrefs(ctx: Context) {
     var pauseHeartbeat: PauseHeartbeat
         get() = PauseHeartbeat.parse(sp.getString("pauseHeartbeat", PauseHeartbeat.DEFAULT.name))
         set(v) = sp.edit().putString("pauseHeartbeat", v.name).apply()
+
+    /** Лимит веса ключевого кадра ([IdrCap], по умолчанию выключен). Мост читает на каждом IDR. */
+    var idrCap: IdrCap
+        get() = IdrCap.parse(sp.getString("idrCap", IdrCap.DEFAULT.name))
+        set(v) = sp.edit().putString("idrCap", v.name).apply()
 
     /**
      * Режим моста (ключ BridgeMode, по умолчанию Android Auto): сырое сохранённое значение, на Android ниже 13 оно
@@ -145,9 +160,43 @@ class AaPrefs(ctx: Context) {
         get() = sp.getInt("lastHuH", 0)
         set(v) = sp.edit().putInt("lastHuH", v).apply()
 
+    /** Последний размер от ГУ в виде outLabel («1280×720»); null - ГУ ещё не подключалась. */
+    val lastHuLabel: String?
+        get() = lastHuW.let { w -> lastHuH.let { h -> if (w > 0 && h > 0) "${w}×$h" else null } }
+
     /** Сохранить размер, запрошенный ГУ (нули и мусор не пишем). */
     fun saveHuSize(w: Int, h: Int) {
         if (w > 0 && h > 0) sp.edit().putInt("lastHuW", w).putInt("lastHuH", h).apply()
+    }
+
+    /** Последняя подключённая ГУ (имя из HU_INFO, channel из STATISTIC_INFO) и когда; для «Известное для вашей ГУ». */
+    var lastHuName: String?
+        get() = sp.getString("lastHuName", null)
+        set(v) = sp.edit().apply { if (v == null) remove("lastHuName") else putString("lastHuName", v) }.apply()
+
+    var lastHuChannel: String?
+        get() = sp.getString("lastHuChannel", null)
+        set(v) = sp.edit().apply { if (v == null) remove("lastHuChannel") else putString("lastHuChannel", v) }.apply()
+
+    var lastHuAt: Long
+        get() = sp.getLong("lastHuAt", 0L)
+        set(v) = sp.edit().putLong("lastHuAt", v).apply()
+
+    /** Запомнить ГУ: пишем только то, что пришло (имя и channel приходят разными сообщениями). */
+    fun saveHuId(name: String?, channel: String?) = saveHuId(name, channel, System.currentTimeMillis())
+
+    /** ГУ уже искали в старых логах (DiagRunner.backfillHu): второй раз не ищем. */
+    var huLogsScanned: Boolean
+        get() = sp.getBoolean("huLogsScanned", false)
+        set(v) = sp.edit().putBoolean("huLogsScanned", v).apply()
+
+    fun saveHuId(name: String?, channel: String?, at: Long) {
+        if (name == null && channel == null) return
+        sp.edit().apply {
+            name?.let { putString("lastHuName", it) }
+            channel?.let { putString("lastHuChannel", it) }
+            putLong("lastHuAt", at)
+        }.apply()
     }
 
     /** Итоговая геометрия видео: своё разрешение (если включено и валидно) или [videoMode]. Перекодирование учитывается через effective(). */
@@ -221,6 +270,11 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("metaArt16k", false)
         set(v) = sp.edit().putBoolean("metaArt16k", v).apply()
 
+    /** Расширенное логирование (hexdump, логи не чистятся); по умолчанию выкл, см. [com.yegorkapomidorka.headswap.AppLog]. */
+    var verboseLog: Boolean
+        get() = sp.getBoolean("verboseLog", false)
+        set(v) = sp.edit().putBoolean("verboseLog", v).apply()
+
     /** Подсказки поворотов из AA -> NAVI_NEXT_TURN_INFO (если ГУ подписалась). Читается на подключение. */
     var metaNavi: Boolean
         get() = sp.getBoolean("metaNavi", true)
@@ -237,6 +291,11 @@ class AaPrefs(ctx: Context) {
         set(v) = sp.edit().putBoolean("naviTime", v).apply()
 
     val naviField6: NaviField6 get() = NaviField6.of(naviIcon, naviTime)
+
+    /** Лимит веса иконки поворота ([NaviIconCap], по умолчанию Авто = только Toyota Desay). Читается на подключение. */
+    var naviIconCap: NaviIconCap
+        get() = NaviIconCap.parse(sp.getString("naviIconCap", NaviIconCap.DEFAULT.name))
+        set(v) = sp.edit().putString("naviIconCap", v.name).apply()
 
     /** MEDIA_PROGRESS_BAR в секундах вместо мс (если ГУ покажет прогресс в 1000 раз больше). */
     var progressSeconds: Boolean

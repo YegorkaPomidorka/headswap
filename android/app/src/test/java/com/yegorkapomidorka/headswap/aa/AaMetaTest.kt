@@ -1795,4 +1795,10 @@ class AaMetaTest {
         r.core.onModuleListSent()
         assertEquals(listOf(CarlifeAudio.MODULE_MUSIC to 1), r.link.modules.toList())
     }
+
+    @Test fun toyotaDesayRingGoesAsRightTurn() {
+        assertEquals(AaMeta.T_RIGHT, AaMeta.toyotaDesayTurn(AaMeta.T_RING))
+        assertEquals(AaMeta.T_RIGHT, AaMeta.toyotaDesayTurn(AaMeta.T_RING_OUT))
+        assertEquals(AaMeta.T_LEFT, AaMeta.toyotaDesayTurn(AaMeta.T_LEFT))
+    }
 }

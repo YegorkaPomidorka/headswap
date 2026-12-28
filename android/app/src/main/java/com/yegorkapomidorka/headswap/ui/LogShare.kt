@@ -74,7 +74,7 @@ class LogProvider : ContentProvider() {
 object LogShare {
     // в манифесте authority = ${applicationId}.logs: у варианта smoke свой id, иначе две установки конфликтуют
     const val AUTHORITY = BuildConfig.APPLICATION_ID + ".logs"
-    private const val MAX_FILE_BYTES = 4L * 1024 * 1024
+    private const val MAX_FILE_BYTES = AppLog.MAX_FILE_BYTES
     private const val MAX_LOGS = 5
     private const val WL_MARK = " WL "
 
@@ -165,7 +165,9 @@ object LogShare {
             z.putNextEntry(ZipEntry("device.txt"))
             z.write(deviceInfo(ctx).toByteArray(Charsets.UTF_8))
             z.closeEntry()
-            val files = logFiles(ctx).take(MAX_LOGS)
+            val all = logFiles(ctx)
+            // обычный режим: все свежие логи в пределах бюджета (файл ≠ поездка, бывают крохотные от перезапусков)
+            val files = all.take(if (AppLog.verbose) MAX_LOGS else AppLog.keepNewest(all.map { it.length() }, AppLog.KEEP_BYTES))
             for (f in files) {
                 z.putNextEntry(ZipEntry("logs/${f.name}"))
                 copyTail(f, z)
@@ -247,7 +249,7 @@ object LogShare {
             appendLine("  сертификат: ${aa.certSet}")
             appendLine("  микрофон: ${aa.micMode.label}, MODULE_STATUS VR: ${aa.micVrStatus}")
             appendLine("  проверка обновлений: ${upd.enabled}, на GitHub: ${upd.release()?.version ?: "не проверялось"}")
-            appendLine("  метаданные: музыка ${aa.metaMusic}, обложка ≤16 КБ ${aa.metaArt16k}, навигация ${aa.metaNavi}, поле 6 NAVI_NEXT_TURN_INFO: ${aa.naviField6}, прогресс в ${if (aa.progressSeconds) "с" else "мс"}")
+            appendLine("  метаданные: музыка ${aa.metaMusic}, обложка ≤16 КБ ${aa.metaArt16k}, навигация ${aa.metaNavi}, поле 6 NAVI_NEXT_TURN_INFO: ${aa.naviField6}, лимит иконки: ${aa.naviIconCap}, прогресс в ${if (aa.progressSeconds) "с" else "мс"}")
             appendLine()
             appendLine("Данные ГУ и состояние")
             appendLine(CarLifeState.summary())

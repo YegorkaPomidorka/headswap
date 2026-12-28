@@ -72,6 +72,9 @@ class CarAppLogicTest {
         assertEquals(160, CarConfigMath.dpi(0f))
         assertEquals(CarConfigMath.MAX_DPI, CarConfigMath.dpi(5f))
         assertEquals(CarConfigMath.MIN_DPI, CarConfigMath.dpi(0.1f))
+        assertEquals(107, CarConfigMath.dpi(2f / 3f, 1280, 720))
+        assertEquals(160, CarConfigMath.dpi(2f / 3f, 1920, 1080)) // h1608: Full HD крупнее в 1,5 раза, как наши кнопки
+        assertEquals(107, CarConfigMath.dpi(2f / 3f, 960, 1152)) // портрет без множителя
         assertEquals(757, CarConfigMath.dp(1136, 240))
         assertEquals(0, CarConfigMath.dp(1136, 0))
     }

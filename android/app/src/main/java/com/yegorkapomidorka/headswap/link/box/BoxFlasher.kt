@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
 import android.os.PatternMatcher
@@ -64,7 +65,10 @@ object BoxFlasher {
     private lateinit var app: Context
     private var link: Link? = null
 
-    private val fw: BoxFw get() = if (target == Target.HEADSWAP) BoxFlashProto.HEADSWAP else BoxFlashProto.STOCK
+    private fun fwOf(c: BoxFlashProto.Chip): BoxFw = if (target == Target.HEADSWAP) c.headswap else c.stock
+
+    /** Прошивка под чип бокса; выбирается после getversion. */
+    @Volatile private var fw: BoxFw = BoxFlashProto.AK3918AN.headswap
 
     /** Состояния, в которых отмены нет: в бокс уже идёт заливка или установка. */
     val busy: Boolean get() = step == Step.UPLOAD || step == Step.INSTALL || step == Step.REBOOT
@@ -172,15 +176,21 @@ object BoxFlasher {
             finish(my, Step.DONE)
             return
         }
-        val file = download(my)      // лежащий в кэше и сошедшийся файл не качает: на retry с JOIN это мгновенно
+        // Чип узнаем только в сети бокса, а интернета там нет: качаем под все чипы. Лежащий в кэше и сошедшийся файл
+        // не качается, на retry с JOIN это мгновенно.
+        val files = BoxFlashProto.CHIPS.associateWith { download(my, fwOf(it)) }
         setStep(my, Step.JOIN)
         val l = join(my, Step.IDLE)
         val v = version(l, my, 8_000)
-        if (v == null || !BoxFlashProto.isCompatible(v)) {
+        val chip = v?.let { BoxFlashProto.chipOf(it) }
+        if (chip == null) {
             wrong = v ?: emptyMap()
             WLog.ev(WLog.LINK, "box-flash-wrong", "answered" to (v != null))
             throw Failed(Step.WRONG, "бокс не подходит")
         }
+        fw = fwOf(chip)
+        val file = files.getValue(chip)
+        WLog.ev(WLog.LINK, "box-flash-chip", "platform" to chip.platform, "fw" to fw.name)
         setStep(my, Step.CONFIRM)
         while (!confirmed) {
             alive(my)
@@ -191,7 +201,10 @@ object BoxFlasher {
         upload(l, file, my)
         setStep(my, Step.INSTALL)
         val sub = http(l, "GET", BoxFlashProto.submitUrl(fw.name), null, 20_000)
-        WLog.ev(WLog.LINK, "box-flash-submit", "ok" to BoxFlashProto.submitOk(sub))
+        // WLog режет значение на 120 символах, а команда распаковки стоит в ответе дальше - пишем кусками
+        val resp = sub.replace('\n', ' ').take(360).chunked(120)
+        WLog.ev(WLog.LINK, "box-flash-submit", "ok" to BoxFlashProto.submitOk(sub),
+            "resp" to resp.getOrElse(0) { "" }, "resp2" to resp.getOrElse(1) { "" }, "resp3" to resp.getOrElse(2) { "" })
         if (!BoxFlashProto.submitOk(sub)) throw Failed(Step.FAIL_UPLOAD, "submition без success download")
         setStep(my, Step.REBOOT)
         reboot(l, my)
@@ -201,7 +214,7 @@ object BoxFlasher {
     // --- скачивание ---
 
     /** Файл в cacheDir/boxfw; уже лежащий и совпавший по размеру и md5 не качаем. До входа в Wi-Fi бокса: в его сети интернета нет. */
-    private fun download(my: Int): File {
+    private fun download(my: Int, fw: BoxFw): File {
         val dir = File(app.cacheDir, "boxfw").apply { mkdirs() }
         val f = File(dir, fw.name)
         if (f.isFile && f.length() == fw.size && md5(f) == fw.md5) return f
@@ -284,17 +297,31 @@ object BoxFlasher {
     private fun join(my: Int, onNone: Step): Link {
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val l = request(cm, 60_000)
-        link?.close()
-        link = l
-        while (l.net == null) {
-            alive(my)
-            if (l.unavailable) {
-                WLog.ev(WLog.LINK, "box-flash-join-unavailable")
-                finish(my, onNone)
-                throw Cancelled()
+        // бокс в скане - только его сеть; нет - все по очереди (скан бывает пустым или старым, h1867)
+        val seen = pickAp()
+        val aps = seen?.let { listOf(it) } ?: APS
+        val timeoutMs = if (aps.size == 1) 60_000 else 20_000
+        var found: Link? = null
+        for (a in aps) {
+            ap = a
+            WLog.ev(WLog.LINK, "box-flash-ap", "prefix" to a.first, "scan" to (seen != null))
+            val t0 = System.currentTimeMillis()
+            val cur = request(cm, timeoutMs)
+            link?.close()
+            link = cur
+            while (cur.net == null && !cur.unavailable) {
+                alive(my)
+                Thread.sleep(100)
             }
-            Thread.sleep(100)
+            if (cur.net != null) { found = cur; break }
+            // раньше срока onUnavailable приходит только от «Отмена» в системном диалоге - дальше не перебираем
+            val cancelled = System.currentTimeMillis() - t0 < timeoutMs - 2_000
+            WLog.ev(WLog.LINK, "box-flash-join-unavailable", "prefix" to a.first, "cancelled" to cancelled)
+            if (cancelled) break
+        }
+        val l = found ?: run {
+            finish(my, onNone)
+            throw Cancelled()
         }
         await(my, 1_500) { l.ssid != null }      // SSID приходит отдельным колбэком после onAvailable
         boxName = l.ssid ?: boxName
@@ -302,10 +329,23 @@ object BoxFlasher {
         return l
     }
 
+    /** Сети боксов: префикс SSID и заводской пароль. Один запрос - один пароль, поэтому выбираем по скану. */
+    private val APS = listOf("Wireless" to "12345678", "smartBox" to "88888888")      // smartBox: AX1800M, h1867
+
+    @Volatile private var ap = APS[0]
+
+    /** Сеть бокса из кэша последнего скана; null - не видно (или нет разрешения). */
+    private fun pickAp(): Pair<String, String>? {
+        val wm = app.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        @Suppress("DEPRECATION")
+        val seen = try { wm.scanResults.map { it.SSID.orEmpty() } } catch (_: SecurityException) { emptyList() }
+        return APS.firstOrNull { (p, _) -> seen.any { it.startsWith(p, true) } }
+    }
+
     private fun request(cm: ConnectivityManager, timeoutMs: Int): Link {
         val spec = WifiNetworkSpecifier.Builder()
-            .setSsidPattern(PatternMatcher("Wireless", PatternMatcher.PATTERN_PREFIX))
-            .setWpa2Passphrase("12345678").build()
+            .setSsidPattern(PatternMatcher(ap.first, PatternMatcher.PATTERN_PREFIX))
+            .setWpa2Passphrase(ap.second).build()
         val req = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)      // AP бокса без интернета

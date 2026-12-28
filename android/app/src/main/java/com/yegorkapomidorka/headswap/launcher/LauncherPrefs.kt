@@ -126,6 +126,11 @@ class LauncherPrefs(private val context: Context) {
         get() = prefs.getBoolean("clock_12h", !android.text.format.DateFormat.is24HourFormat(context))
         set(value) { prefs.edit().putBoolean("clock_12h", value).apply() }
 
+    /** Вид плитки «Часы» ([ClockFaceId]); пока не выбирали - «Неон». */
+    var clockFace: ClockFaceId
+        get() = ClockFaceId.restore(prefs.getString("clock_face", null))
+        set(value) { prefs.edit().putString("clock_face", value.name).apply() }
+
     /** Дата в строке статуса «ММ.ДД» вместо «ДД.ММ» ([DateFormatChoice]). */
     var dateMdy: Boolean
         get() = prefs.getBoolean("date_mdy", false)
