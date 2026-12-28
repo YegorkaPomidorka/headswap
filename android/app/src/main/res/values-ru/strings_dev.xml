@@ -126,4 +126,11 @@
         <item quantity="many">Удалено старых файлов: %d</item>
         <item quantity="other">Удалено старых файлов: %d</item>
     </plurals>
+    <string name="dev_section_navi_icon_cap">Лимит иконки поворота</string>
+    <string name="dev_navi_icon_cap_note">Для ГУ, которые зависают после тяжёлой стрелки манёвра (Toyota Desay: кольцо). Иконка тяжелее лимита уходит уменьшенной. Применяется при следующем подключении.</string>
+    <string name="navi_icon_cap_auto">Авто (по ГУ)</string>
+    <string name="navi_icon_cap_off">Выключен</string>
+    <string name="navi_icon_cap_k4">4 КБ</string>
+    <string name="navi_icon_cap_k3">3 КБ</string>
+    <string name="navi_icon_cap_k2">2 КБ</string>
 </resources>

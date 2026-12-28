@@ -125,4 +125,11 @@
         <item quantity="one">Deleted %d old file</item>
         <item quantity="other">Deleted %d old files</item>
     </plurals>
+    <string name="dev_section_navi_icon_cap">Turn icon size limit</string>
+    <string name="dev_navi_icon_cap_note">For head units that freeze after a heavy turn arrow (Toyota Desay: roundabout). A heavier icon is sent smaller. Applied on the next connection.</string>
+    <string name="navi_icon_cap_auto">Auto (by head unit)</string>
+    <string name="navi_icon_cap_off">Off</string>
+    <string name="navi_icon_cap_k4">4 KB</string>
+    <string name="navi_icon_cap_k3">3 KB</string>
+    <string name="navi_icon_cap_k2">2 KB</string>
 </resources>
