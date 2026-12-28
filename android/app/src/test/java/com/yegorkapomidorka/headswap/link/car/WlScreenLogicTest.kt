@@ -47,6 +47,36 @@ class WlScreenLogicTest {
     }
 
     @Test
+    fun carWifiBluetoothIsOptionalForManualStart() {
+        val ready = screen(WlMode.CAR_WIFI, net = true)
+        assertEquals(WlSecondary.PICK_CAR, ready.secondary)
+        assertFalse(ready.carRow)
+        assertTrue(ready.deviceRow)
+        assertEquals(WlMain.WAIT_WIFI, ready.main)
+        val saved = screen(WlMode.CAR_WIFI, device = true, net = true)
+        assertEquals(WlSecondary.NONE, saved.secondary)
+        assertTrue(saved.carRow)
+        assertTrue(saved.deviceRow)
+        assertEquals(WlMain.WAIT_WIFI, saved.main)
+    }
+
+    @Test
+    fun carWifiOffersBluetoothOnlyWhenReady() {
+        for (device in listOf(false, true)) {
+            for (s in listOf(
+                screen(WlMode.CAR_WIFI, device = device),
+                screen(WlMode.CAR_WIFI, choosing = true, device = device, net = true),
+                screen(WlMode.CAR_WIFI, WlStage.WAIT, device = device, net = true),
+                screen(WlMode.CAR_WIFI, WlStage.LINK, device = device, net = true),
+                screen(WlMode.CAR_WIFI, WlStage.UP, device = device, net = true),
+            )) {
+                assertEquals(WlSecondary.NONE, s.secondary)
+                assertFalse(s.carRow)
+            }
+        }
+    }
+
+    @Test
     fun hotspotShowsOffUntilSessionUp() {
         assertEquals(WlKind.SETUP, screen(WlMode.HOTSPOT).kind)
         assertEquals(WlMain.WAIT_WIFI, screen(WlMode.HOTSPOT).main)
