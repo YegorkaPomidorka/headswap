@@ -107,4 +107,11 @@ class OnboardingPathTest {
         }
         assertEquals(setOf("mode", "devmode", "activate"), Readiness.EXTRA_STEPS.map { it.id.key }.toSet())
     }
+
+    @Test
+    fun iccoaSkipsCableAndCarLifeCars() {
+        for (mode in listOf(BridgeMode.ANDROID_AUTO, BridgeMode.DESKTOP)) {
+            assertEquals(OnboardingPath.full(mode, true, iccoa = false) - OnboardingPath.CARLIFE_ONLY, OnboardingPath.full(mode, true, iccoa = true))
+        }
+    }
 }

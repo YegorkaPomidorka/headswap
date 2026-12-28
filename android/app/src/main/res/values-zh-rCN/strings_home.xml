@@ -110,4 +110,14 @@
     <string name="mock_ok">确定</string>
 
     <string name="home_wireless">无线：%1$s</string>
+
+    <!-- Издание ICCOA (ADR 0109) -->
+    <string name="iccoa_sub_ready">无线连接，无需数据线。</string>
+    <string name="iccoa_stage_wait">等待车辆</string>
+    <string name="iccoa_sub_wait_aa">车辆已连接，正在等待 Android Auto。</string>
+    <string name="iccoa_sub_lost">与车辆的连接已断开。Android Auto 会话最多等待 %1$d 秒。</string>
+    <string name="iccoa_note">在车机屏幕上打开 CarLink，输入显示的 PIN 码。如果车辆已认识此手机，可不填 PIN 码。</string>
+    <string name="iccoa_connect">连接</string>
+    <string name="iccoa_pin_bad">PIN 码为 6 位数字</string>
+    <string name="iccoa_no_permission">没有权限就无法找到车辆</string>
 </resources>

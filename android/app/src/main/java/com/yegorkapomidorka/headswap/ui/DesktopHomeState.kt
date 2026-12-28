@@ -2,6 +2,7 @@ package com.yegorkapomidorka.headswap.ui
 
 import android.content.Context
 import android.content.res.Configuration
+import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
@@ -131,9 +132,9 @@ object DesktopHomeLogic {
         )
         else -> state(
             DesktopPhase.WAITING, if (i.needUsbDebug) Tone.WARN else Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_ready),
-            UiText.res(if (i.needUsbDebug) R.string.home_desk_sub_usb_debug else R.string.home_sub_ready),
+            UiText.res(if (i.needUsbDebug) R.string.home_desk_sub_usb_debug else if (BuildConfig.ICCOA) R.string.iccoa_sub_ready else R.string.home_sub_ready),
             listOf(
-                StageState.DONE to ACTIVE, StageState.ACTIVE to UiText.res(R.string.home_stage_wait_cable),
+                StageState.DONE to ACTIVE, StageState.ACTIVE to UiText.res(if (BuildConfig.ICCOA) R.string.iccoa_stage_wait else R.string.home_stage_wait_cable),
                 StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
             ),
             emptyList(),

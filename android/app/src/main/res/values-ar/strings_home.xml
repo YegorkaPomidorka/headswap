@@ -110,4 +110,14 @@
     <string name="mock_ok">حسنًا</string>
 
     <string name="home_wireless">لاسلكي: %1$s</string>
+
+    <!-- Издание ICCOA (ADR 0109) -->
+    <string name="iccoa_sub_ready">الاتصال لاسلكي، لا حاجة إلى كابل.</string>
+    <string name="iccoa_stage_wait">بانتظار السيارة</string>
+    <string name="iccoa_sub_wait_aa">السيارة متصلة. بانتظار Android Auto.</string>
+    <string name="iccoa_sub_lost">انقطع الاتصال بالسيارة. تنتظر جلسة Android Auto حتى %1$d ث.</string>
+    <string name="iccoa_note">افتح CarLink على شاشة السيارة وأدخل رمز PIN الظاهر عليها. إذا كانت السيارة تعرف هذا الهاتف، فاترك رمز PIN فارغًا.</string>
+    <string name="iccoa_connect">اتصال</string>
+    <string name="iccoa_pin_bad">رمز PIN مكوّن من 6 أرقام</string>
+    <string name="iccoa_no_permission">لا يمكن العثور على السيارة بدون الأذونات</string>
 </resources>

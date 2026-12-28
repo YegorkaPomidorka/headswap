@@ -1,5 +1,6 @@
 package com.yegorkapomidorka.headswap.ui
 
+import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 
 /** Какие шаги онбординга идут для выбранного режима и в каком порядке. Без Android: проверяется тестами. */
@@ -22,9 +23,13 @@ object OnboardingPath {
     /** Шаги, которые бывают только на пути лаунчера. */
     private val LAUNCHER_ONLY = setOf(StepId.DEVMODE, StepId.ACTIVATE)
 
+    /** Кабель и профили машин CarLife: в издании ICCOA не нужны. */
+    val CARLIFE_ONLY = setOf(StepId.FIRST, StepId.CAR)
+
     /** Путь целиком; выбор режима первым, если режим «Свой лаунчер» вообще доступен (Android 13+). */
-    fun full(mode: BridgeMode, desktopSupported: Boolean): List<StepId> =
-        (if (desktopSupported) listOf(StepId.MODE) else emptyList()) + (if (mode == BridgeMode.DESKTOP) LAUNCHER else AA)
+    fun full(mode: BridgeMode, desktopSupported: Boolean, iccoa: Boolean = BuildConfig.ICCOA): List<StepId> =
+        ((if (desktopSupported) listOf(StepId.MODE) else emptyList()) + (if (mode == BridgeMode.DESKTOP) LAUNCHER else AA))
+            .filter { !iccoa || it !in CARLIFE_ONLY }
 
     /** Отладка (--es step devmode|activate): шаг лаунчера открывается и при сохранённом Android Auto, сами настройки не трогаем. */
     fun modeFor(stored: BridgeMode, startAt: StepId?): BridgeMode =

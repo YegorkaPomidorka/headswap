@@ -3,6 +3,7 @@ package com.yegorkapomidorka.headswap.ui
 import android.content.Context
 import android.hardware.usb.UsbManager
 import android.os.SystemClock
+import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaCreds
@@ -114,7 +115,7 @@ object HomeLogic {
                 val left = i.graceLeftS.coerceAtLeast(0)
                 state(
                     Phase.RECONNECTING, Tone.WARN, HeroIcon.REFRESH, UiText.res(R.string.home_title_reconnecting),
-                    UiText.res(R.string.home_sub_reconnecting, total),
+                    if (BuildConfig.ICCOA) UiText.res(R.string.iccoa_sub_lost, total) else UiText.res(R.string.home_sub_reconnecting, total),
                     listOf(
                         StageState.DONE to UiText.res(R.string.home_stage_holds), StageState.ACTIVE to UiText.res(R.string.home_stage_reconnecting),
                         StageState.PAUSE to UiText.res(R.string.home_stage_paused), StageState.PAUSE to UiText.res(R.string.home_stage_paused),
@@ -161,22 +162,22 @@ object HomeLogic {
             )
             i.bridgeRunning -> state(
                 Phase.WAITING, Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_connecting),
-                UiText.res(if ("отключился" in st) R.string.home_sub_aa_dropped else R.string.home_sub_cable_ok),
+                UiText.res(if ("отключился" in st) R.string.home_sub_aa_dropped else if (i.iccoa) R.string.iccoa_sub_wait_aa else R.string.home_sub_cable_ok),
                 listOf(
                     StageState.ACTIVE to UiText.res(R.string.home_stage_connecting),
                     if (i.iccoa) StageState.DONE to ICCOA else if (i.protocolKnown) StageState.DONE to CARLIFE else StageState.ACTIVE to UiText.res(R.string.home_stage_handshake),
                     StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
                 ),
-                notifText = UiText.res(R.string.notif_cable_waiting),
+                notifText = UiText.res(if (i.iccoa) R.string.iccoa_sub_wait_aa else R.string.notif_cable_waiting),
             )
             i.serverRunning == false -> offState()
             i.ended -> parkedState(i.serverRunning == true)
             i.serverRunning == true -> state(
                 Phase.WAITING, Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_ready),
-                UiText.res(R.string.home_sub_ready),
+                UiText.res(if (BuildConfig.ICCOA) R.string.iccoa_sub_ready else R.string.home_sub_ready),
                 listOf(
                     StageState.DONE to UiText.res(R.string.home_stage_started),
-                    StageState.ACTIVE to UiText.res(R.string.home_stage_wait_cable),
+                    StageState.ACTIVE to UiText.res(if (BuildConfig.ICCOA) R.string.iccoa_stage_wait else R.string.home_stage_wait_cable),
                     StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
                 ),
                 outline = OutlineAction.OPEN_AA,
@@ -223,7 +224,7 @@ object HomeLogic {
      */
     private fun parkedState(serverKnownUp: Boolean) = state(
         Phase.PARKED, Tone.PRI, HeroIcon.CAR, UiText.res(R.string.home_title_parked),
-        UiText.res(if (serverKnownUp) R.string.home_sub_parked else R.string.home_sub_parked_unknown),
+        UiText.res(if (BuildConfig.ICCOA) R.string.iccoa_sub_ready else if (serverKnownUp) R.string.home_sub_parked else R.string.home_sub_parked_unknown),
         listOf(
             StageState.DONE to UiText.res(R.string.home_stage_working),
             StageState.PEND to UiText.res(R.string.home_stage_hu_parked), StageState.PEND to NONE,

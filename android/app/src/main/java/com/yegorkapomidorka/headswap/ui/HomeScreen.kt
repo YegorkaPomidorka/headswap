@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.yegorkapomidorka.headswap.AppTheme
+import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
@@ -40,6 +41,8 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private val updBox = ctx.vbox()
     private var updKey: String? = null
     private val heroBox = ctx.vbox(14)
+    /** Подключение к машине; только в издании ICCOA. */
+    private val iccoa = if (BuildConfig.ICCOA) IccoaCard(host) else null
     private val stagesBox = ctx.vbox()
     /** Плашка под этапами: разрешение видео не то, что просит ГУ. */
     private val warnBox = ctx.vbox()
@@ -89,6 +92,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         val body = c.vbox(12).apply { pad(c, 16, 8, 16, 8) }
         body.addView(updBox, lp(MATCH, WRAP))
         body.addView(heroBox, lp(MATCH, WRAP))
+        iccoa?.let { body.addView(it.view, lp(MATCH, WRAP)) }
         body.addView(c.card(24).apply { pad(c, 0, 6, 0, 6); addView(stagesBox, lp(MATCH, WRAP)) }, lp(MATCH, WRAP))
         body.addView(warnBox, lp(MATCH, WRAP))
         root.addView(ScrollView(c).apply {
@@ -142,6 +146,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
 
     override fun onPermissionResult() {
         activation?.onPermissionResult()
+        iccoa?.onPermissionResult()
     }
 
     /** Строка беспровода в карточке статуса: только когда режим включён и USB-сессии нет. */
@@ -164,10 +169,14 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         if (desktopMode != wasDesktop) { lastState = null; lastDesk = null }
         if (desktopMode) {
             tickDesktop()
+            // без активации рабочего стола подключаться нечем: сначала её кнопка
+            iccoa?.refresh(lastDesk?.phase != DesktopPhase.ACTIVATE)
             return
         }
         AaServerCheck.autoTick(ctx)
         val st = HeadswapStatus.current(ctx)
+        // сначала сервер ГУ: две главные кнопки на экране спорили бы
+        iccoa?.refresh(!st.showChain)
         val wl = wirelessLine()
         if (st == lastState && wl == lastWireless) return
         val prev = lastState
@@ -241,14 +250,16 @@ class HomeScreen(host: MainActivity) : Screen(host) {
 
         footer.removeAllViews()
         // сервер ГУ включает пользователь сам: и первый запуск, и после обрыва кнопка ведёт в настройки Android Auto
-        if (st.primary != null) {
+        // в ICCOA главная кнопка — «Подключить» в карточке, настройки AA при ней второстепенные
+        val primary = st.primary.takeIf { iccoa == null || st.showChain }
+        if (primary != null) {
             footer.addView(c.primaryButton(c.getString(R.string.action_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.startServerFromUi(c) } })
         }
         if (st.outline == OutlineAction.OPEN_AA) {
             footer.addView(c.outlineButton(c.getString(R.string.home_btn_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.openAaSettings(c) } })
         }
         // настройки AA нужны не только для сервера ГУ: кнопка внизу в любом состоянии, если её уже нет (основная ведёт туда же)
-        if (st.primary == null && st.outline != OutlineAction.OPEN_AA) {
+        if (primary == null && st.outline != OutlineAction.OPEN_AA) {
             footer.addView(c.outlineButton(c.getString(R.string.home_btn_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.openAaSettings(c) } })
         }
         if (st.phase == Phase.RECONNECTING) updateGrace(st)

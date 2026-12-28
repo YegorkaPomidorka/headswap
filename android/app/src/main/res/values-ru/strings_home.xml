@@ -110,4 +110,14 @@
     <string name="mock_ok">ОК</string>
 
     <string name="home_wireless">По воздуху: %1$s</string>
+
+    <!-- Издание ICCOA (ADR 0109) -->
+    <string name="iccoa_sub_ready">Подключение по воздуху, кабель не нужен.</string>
+    <string name="iccoa_stage_wait">ждём машину</string>
+    <string name="iccoa_sub_wait_aa">Машина подключена. Жду Android Auto.</string>
+    <string name="iccoa_sub_lost">Связь с машиной пропала. Сессия Android Auto ждёт до %1$d с.</string>
+    <string name="iccoa_note">Откройте CarLink на экране машины и введите PIN, который она покажет. Если машина уже знает этот телефон, PIN не нужен.</string>
+    <string name="iccoa_connect">Подключить</string>
+    <string name="iccoa_pin_bad">PIN — 6 цифр</string>
+    <string name="iccoa_no_permission">Без разрешений машину не найти</string>
 </resources>
