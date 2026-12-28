@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.Toast
+import com.yegorkapomidorka.headswap.diag.DiagRunner
 import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
@@ -30,7 +31,9 @@ import com.yegorkapomidorka.headswap.ui.Actions
 import com.yegorkapomidorka.headswap.ui.AboutScreen
 import com.yegorkapomidorka.headswap.ui.DevScreen
 import com.yegorkapomidorka.headswap.ui.DiagScreen
+import com.yegorkapomidorka.headswap.ui.FaqScreen
 import com.yegorkapomidorka.headswap.ui.HomeScreen
+import com.yegorkapomidorka.headswap.ui.KnownScreen
 import com.yegorkapomidorka.headswap.ui.OnboardingScreen
 import com.yegorkapomidorka.headswap.ui.Screen
 import com.yegorkapomidorka.headswap.ui.SettingsScreen
@@ -96,6 +99,7 @@ class MainActivity : Activity() {
         AppLog.i("MainActivity.onCreate action=${intent?.action} SDK=${Build.VERSION.SDK_INT} ${Build.MANUFACTURER} ${Build.MODEL}")
 
         restoreScreens(savedInstanceState)
+        DiagRunner.backfillHu(this) { if (resumed) current()?.onShow() }
         val hadCmd = intent?.getStringExtra(EXTRA_CMD) != null
         val fromUsb = intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED
         if (savedInstanceState == null && !hadCmd && !fromUsb) {
@@ -264,6 +268,10 @@ class MainActivity : Activity() {
 
     fun showDiag() = push("diag", DiagScreen(this))
 
+    fun showKnown() = push("known", KnownScreen(this))
+
+    fun showFaq() = push("faq", FaqScreen(this))
+
     fun showAbout() = push("about", AboutScreen(this))
 
     /** rerun = показать все шаги; checklist = сразу чеклист готовности. */
@@ -279,6 +287,8 @@ class MainActivity : Activity() {
                 "settings" -> showSettings()
                 "dev" -> showDev()
                 "diag" -> showDiag()
+                "known" -> showKnown()
+                "faq" -> showFaq()
                 "about" -> showAbout()
                 "onboarding" -> showOnboarding()
                 "onboarding_all" -> showOnboarding(rerun = true)
@@ -334,6 +344,8 @@ class MainActivity : Activity() {
                     SettingsSection.byKey(intent.getStringExtra("section"))?.let { showSettingsSection(it) }
                 }
                 "screen_dev" -> { toHome(); showDev() }
+                "screen_known" -> { toHome(); showKnown() }
+                "screen_faq" -> { toHome(); showFaq() }
                 "onboarding" -> {
                     toHome()
                     // --es step mode|devmode|activate|autostart|notif|... открывает онбординг сразу с нужного шага

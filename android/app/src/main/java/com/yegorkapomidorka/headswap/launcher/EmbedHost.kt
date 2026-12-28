@@ -561,8 +561,9 @@ internal object EmbedHost {
         val display = DexState.displayId
         if (display <= 0) { slot.status = EmbedStatus.CONNECTING; schedule(slot, 1000); return }
         if (slot.handle > 0 && slot.leaseDisplay != display) lostLease(slot) // новый сеанс рабочего стола
-        val texture = synchronized(slot.lock) { slot.texture }
-        if (texture == null || texture.isReleased) { slot.status = EmbedStatus.CONNECTING; return }
+        // текстура прошлого стола не годится: по ней после переподключения запускались приложения скрытых слоёв (h2001)
+        val texture = adoptable(slot)
+        if (texture == null) { slot.status = EmbedStatus.CONNECTING; return }
         if (slot === nav) {
             val car = carTargetFor(slot.pkg)
             if (car != null) {

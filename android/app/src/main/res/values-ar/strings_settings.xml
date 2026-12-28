@@ -223,6 +223,7 @@
     <string name="wl_cw_ssid_hint">اسم الشبكة (SSID)</string>
     <string name="wl_cw_pass_hint">كلمة المرور (فارغة: شبكة مفتوحة)</string>
     <string name="wl_cw_save">حفظ وفحص</string>
+    <string name="wl_cw_auto">للاتصال تلقائيًا، اختر جهاز البلوتوث الخاص بسيارتك</string>
     <string name="wl_cw_need_ssid">أدخل اسم الشبكة</string>
     <string name="wl_cw_checking">جارٍ الاتصال بـ Wi-Fi السيارة… أكّد طلب النظام</string>
     <string name="wl_cw_ok">تم الاتصال بـ Wi-Fi السيارة</string>

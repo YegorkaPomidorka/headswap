@@ -1034,6 +1034,7 @@ class BridgeService : Service() {
     /** 15 с ожидания, а ГУ к RFCOMM `carlife` не подключалась: если телефон с машиной по Bluetooth, просим переподключить его. */
     private fun checkBtHint() {
         if (!wifiBMode || stopRequested || session != null || btHintShown || btAcceptsThisWait > 0 || p2pThisWait) return
+        if (WlModePrefs(this).mode == WlMode.CAR_WIFI) return      // ГУ с «Wi-Fi машины» carlife по Bluetooth не открывает, переподключать нечего
         CarBtState.check(this, CarProfile(this).btMac) { carBt ->
             val mode = CarProfile(this).connMode
             val show = BtReconnectHint.shouldShow(
@@ -1234,7 +1235,7 @@ class BridgeService : Service() {
         stopRequested = false
 
         val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
+        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }, onHuId = aaPrefs::saveHuId) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
         sref[0] = s
         session = s
         s.start()
@@ -1330,7 +1331,7 @@ class BridgeService : Service() {
         stopRequested = false
 
         val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, owner.core, PhoneThermal(this), CallStateSource.NONE, onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
+        val s = CarLifeSession(transport, cfg, owner.core, PhoneThermal(this), CallStateSource.NONE, onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }, onHuId = aaPrefs::saveHuId) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
         sref[0] = s
         session = s
         // tcp-debug (эмулятор ГУ) и свисток (usb-tcp) для ГУ тот же USB-аксессуар: звук и захват рабочего стола как по кабелю
@@ -1452,7 +1453,7 @@ class BridgeService : Service() {
      * поэтому без проверок экрана, блокировки и аксессуара - иначе на vivo по Wi-Fi стол не вернётся никогда.
      */
     private fun canRecoverDesktop(current: CarLifeSession, reason: DesktopFailure): Boolean = when (reason) {
-        DesktopFailure.HELPER_UNAVAILABLE -> canRecoverDesktop(current)
+        DesktopFailure.HELPER_UNAVAILABLE, DesktopFailure.NO_FIRST_FRAME -> canRecoverDesktop(current)
         DesktopFailure.VDM_HOST_RESTARTING -> runCatching {
             alive && !stopRequested && session === current && DelegatedDesktopAccess.isReady(this)
         }.getOrDefault(false)

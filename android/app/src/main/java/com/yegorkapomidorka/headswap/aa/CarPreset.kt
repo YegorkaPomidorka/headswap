@@ -62,8 +62,8 @@ enum class CarPreset(val titleRes: Int, val settings: CarSettings = CarSettings(
 
     /** Mazda Connect 2 из Китая (channel 20622111, h238/h359): ГУ просит 1280×480. */
     MAZDA_3_CN_2025(R.string.car_mazda_3_cn_2025, CarSettings(videoMode = VideoMode.WIDE)),
-    /** Desay SV G6S: нативный экран 1728×648. */
-    MAZDA_CX5_2025(R.string.car_mazda_cx5_2025, CarSettings(videoMode = VideoMode.WIDE_MID)),
+    /** Desay SV G6S: ГУ просит 1280×480; на родных 1728×648 у части юзеров видео вставало. */
+    MAZDA_CX5_2025(R.string.car_mazda_cx5_2025, CarSettings(videoMode = VideoMode.WIDE)),
     /** alps, CarLife 4.1: 1920×720 (h166). */
     MAZDA_CX50(R.string.car_mazda_cx50, CarSettings(videoMode = VideoMode.WIDE_HD)),
     /** yftech: заработало на 15 кадрах (h10, h41). */
@@ -100,5 +100,38 @@ enum class CarPreset(val titleRes: Int, val settings: CarSettings = CarSettings(
     companion object {
         /** По имени из prefs; неизвестное/пустое = машина не выбрана. */
         fun parse(key: String?): CarPreset? = values().firstOrNull { it.name == key }
+
+        /** Машина по channel ГУ; только каналы, которые в логах встречались у одной модели. */
+        private val CHANNELS = mapOf(
+            "20832125" to HONDA_VEZEL_2022,
+            "20582118" to CITROEN_C5_X,
+            "20022179" to HYUNDAI_ELANTRA_7,
+            // вертикальный Tucson; 20022188 (Mobis CCNC) - другая ГУ, 1920x720, этот пресет ей не подходит
+            "20022161" to HYUNDAI_TUCSON_NX4C,
+            "20022162" to HYUNDAI_TUCSON_NX4C,
+            "21050015" to TOYOTA_RAV4_2025,
+            "21050016" to TOYOTA_BZ4X,
+            "21070007" to TOYOTA_COROLLA_CROSS_2024,
+        )
+
+        /** Обычный channel модели. Только в эту сторону: такая же ГУ стоит и в других моделях, машину по нему не узнать. */
+        private val TYPICAL_CHANNEL = mapOf(
+            MAZDA_CX5_2025 to "20622116",
+            MAZDA_3_CN_2025 to "20622111",
+            MAZDA_CX50 to "21520001",
+            HYUNDAI_IX35_2021 to "20022155",
+            HONDA_BREEZE_2 to "20832121",
+            HONDA_CRV_6 to "21580005",
+            JETTA_VS to "20082124",
+            VW_BORA_2021 to "20082123",
+            VW_LAMANDO_L to "20082130",
+            VW_THARU_XR to "20082122",
+            VW_TIGUAN_L_PRO to "20082141",
+        )
+
+        fun byChannel(channel: String?): CarPreset? = CHANNELS[channel]
+
+        /** Обратно: channel машины, если он известен. */
+        fun channelOf(p: CarPreset): String? = CHANNELS.entries.firstOrNull { it.value == p }?.key ?: TYPICAL_CHANNEL[p]
     }
 }

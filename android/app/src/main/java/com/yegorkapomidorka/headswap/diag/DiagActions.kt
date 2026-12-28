@@ -1,8 +1,10 @@
 package com.yegorkapomidorka.headswap.diag
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.MainActivity
@@ -28,12 +30,18 @@ object DiagActions {
         "onboarding" to R.string.diag_act_onboarding,
         "update" to R.string.diag_act_update,
         "share_log" to R.string.diag_act_share_log,
+        "about_phone" to R.string.diag_act_about_phone,
+        "dev_options" to R.string.diag_act_dev_options,
+        "open_url" to R.string.diag_act_open_url,
     )
+
+    /** Для теста: набор действий должен совпадать с KnownIssues.ACTIONS, по которому проверяется база правил. */
+    internal val actions: Set<String> get() = LABELS.keys
 
     /** Подпись кнопки; null = действие неизвестно, кнопку не показываем. */
     fun label(action: String?): Int? = LABELS[action]
 
-    fun run(host: MainActivity, action: String) {
+    fun run(host: MainActivity, action: String, url: String? = null) {
         try {
             when (action) {
                 "open_aa" -> Actions.openAaSettings(host)
@@ -48,6 +56,17 @@ object DiagActions {
                 "onboarding" -> host.showOnboarding(rerun = true)
                 "update" -> Updater.checkAndUpdate(host)
                 "share_log" -> LogShare.shareReport(host)
+                "about_phone" -> open(host, Settings.ACTION_DEVICE_INFO_SETTINGS)
+                "dev_options" -> try {
+                    open(host, Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                } catch (_: ActivityNotFoundException) {
+                    open(host, Settings.ACTION_DEVICE_INFO_SETTINGS)
+                }
+                "open_url" -> if (url != null && url.startsWith("https://")) {
+                    host.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } else {
+                    AppLog.e("DIAG: open_url без https-адреса: $url")
+                }
                 else -> AppLog.e("DIAG: неизвестное действие $action")
             }
         } catch (e: Exception) {

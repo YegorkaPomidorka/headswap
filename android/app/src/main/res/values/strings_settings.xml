@@ -238,6 +238,7 @@
     <string name="wl_cw_ssid_hint">As on the car screen</string>
     <string name="wl_cw_pass_hint">Empty if the network is open</string>
     <string name="wl_cw_save">Save and check</string>
+    <string name="wl_cw_auto">For automatic connection, select your car’s Bluetooth device</string>
     <string name="wl_cw_need_ssid">Enter the network name</string>
     <string name="wl_cw_checking">Connecting to the car Wi-Fi… confirm the system prompt</string>
     <string name="wl_cw_ok">Connected to the car Wi-Fi</string>
