@@ -19,10 +19,12 @@ import android.view.MotionEvent
 import android.view.Surface
 import androidx.annotation.Keep
 import java.lang.reflect.InvocationTargetException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.system.exitProcess
 
@@ -35,6 +37,10 @@ class DexUserService private constructor(private val context: Context,
     private val worker = HandlerThread("headswap-app-display").apply { start() }
     private val handler = Handler(worker.looper)
     private val generation = AtomicLong()
+    /** uptime начала вызова, которым сейчас занят рабочий поток; 0 - свободен. */
+    @Volatile private var busySince = 0L
+    /** Опросы в полёте: метод и окно. Свой флаг у каждого, чтобы опрос одного окна не отказывал другому. */
+    private val pollsInFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
     // Never return the service Binder to a companion; this token has no callable operations.
     private val producerLifetime = Binder()
     // Everything below is accessed only on worker, including destruction and input state.
@@ -134,7 +140,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun injectPointer(action: Int, x: Int, y: Int, buttons: Int) {
         enforceClient()
-        serialized(INPUT_TIMEOUT_MS) {
+        input {
             val active = requireSession()
             val events = mouse.events(action, x, y, buttons)
             val access = checkNotNull(runtime)
@@ -162,19 +168,21 @@ class DexUserService private constructor(private val context: Context,
         // CarLife NAVI is a vendor code, not an Android key event.
         if (keycode > 1000) return
         require(keycode > 0) { "Недопустимая клавиша" }
-        serialized(if (keycode == KeyEvent.KEYCODE_HOME || keycode == KeyEvent.KEYCODE_APP_SWITCH) START_TIMEOUT_MS else INPUT_TIMEOUT_MS) {
+        val desktopKey = keycode == KeyEvent.KEYCODE_HOME || keycode == KeyEvent.KEYCODE_APP_SWITCH
+        val key: () -> Unit = {
             val active = requireSession()
             if (DesktopModePolicy.consumesNavigationKey(active.desktopMode, keycode)) {
                 if (action == KeyEvent.ACTION_UP) launchDesktop(active)
             } else injectKeyInto(active, action, keycode)
         }
+        if (desktopKey) serialized(START_TIMEOUT_MS, block = key) else input(key)
     }
 
     override fun injectTouchPoints(action: Int, actionIndex: Int, pointerIds: IntArray,
         xs: FloatArray, ys: FloatArray) {
         enforceClient()
         DesktopTouchState.validate(action, actionIndex, pointerIds, xs, ys)
-        serialized(INPUT_TIMEOUT_MS) {
+        input {
             val active = requireSession()
             check(active.desktopMode != DesktopModePolicy.SAMSUNG_DEX) { "DeX uses mouse input" }
             for (event in active.contacts.events(action, actionIndex, pointerIds, xs, ys, active.width, active.height)) {
@@ -189,7 +197,7 @@ class DexUserService private constructor(private val context: Context,
         pointerIds: IntArray, xs: FloatArray, ys: FloatArray) {
         enforceClient()
         DesktopTouchState.validate(action, actionIndex, pointerIds, xs, ys)
-        serialized(INPUT_TIMEOUT_MS) {
+        input {
             val (parent, child) = requireChild(childToken)
             child.touch.cancel()?.let { injectChildTouchEvent(child, it) }
             for (event in child.contacts.events(action, actionIndex, pointerIds, xs, ys, child.width, child.height)) {
@@ -317,7 +325,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun injectChildTouch(childToken: IBinder, action: Int, x: Float, y: Float) {
         enforceClient()
-        serialized(INPUT_TIMEOUT_MS) {
+        input {
             val (parent, child) = requireChild(childToken)
             child.contacts.cancel()?.let { injectContacts(checkNotNull(child.display).display.displayId, child.downTime, it) }
             for (event in child.touch.events(action, x, y)) {
@@ -329,7 +337,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun injectChildBack(childToken: IBinder) {
         enforceClient()
-        serialized(INPUT_TIMEOUT_MS) {
+        input {
             val (parent, child) = requireChild(childToken)
             val id = checkNotNull(child.display).display.displayId
             val down = SystemClock.uptimeMillis()
@@ -345,7 +353,7 @@ class DexUserService private constructor(private val context: Context,
     override fun injectChildKey(childToken: IBinder, keycode: Int) {
         enforceClient()
         require(keycode in CHILD_KEYS) { "Недопустимая клавиша окна" }
-        serialized(INPUT_TIMEOUT_MS) {
+        input {
             val (parent, child) = requireChild(childToken)
             val id = checkNotNull(child.display).display.displayId
             val down = SystemClock.uptimeMillis()
@@ -368,7 +376,7 @@ class DexUserService private constructor(private val context: Context,
     override fun childTaskState(childToken: IBinder, packageName: String): Int {
         enforceClient()
         EmbeddedDisplayPolicy.requirePackage(packageName)
-        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = "childTaskState:${System.identityHashCode(childToken)}") {
             val (_, child) = requireChild(childToken)
             // A fresh slot is empty. Packages not launched into this slot are absent;
             // do not query unrelated apps or any other display to answer this check.
@@ -384,7 +392,7 @@ class DexUserService private constructor(private val context: Context,
 
     override fun childTaskPackages(childToken: IBinder): Array<String>? {
         enforceClient()
-        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = "childTaskPackages:${System.identityHashCode(childToken)}") {
             val (_, child) = requireChild(childToken)
             checkNotNull(runtime).childTaskPackages(checkNotNull(child.display).display.displayId)?.toTypedArray()
         }
@@ -393,7 +401,7 @@ class DexUserService private constructor(private val context: Context,
     override fun childFullscreen(childToken: IBinder, packageName: String): Int {
         enforceClient()
         EmbeddedDisplayPolicy.requirePackage(packageName)
-        return serialized(INPUT_TIMEOUT_MS, softTimeout = true) {
+        return serialized(INPUT_TIMEOUT_MS, softTimeout = true, poll = "childFullscreen:${System.identityHashCode(childToken)}") {
             val (_, child) = requireChild(childToken)
             if (child.launchedPackage != packageName) return@serialized 0
             checkNotNull(runtime).childFullscreen(checkNotNull(child.display).display.displayId, packageName)
@@ -569,11 +577,23 @@ class DexUserService private constructor(private val context: Context,
         serialized(STOP_TIMEOUT_MS, front = true, cancelOnTimeout = false) { releaseCurrent() }
     }
 
-    /** softTimeout: опрос только на чтение; таймаут бросает ошибку, стол не трогает (h1488: MIUI getRunningTasks 3,4 с). */
+    /**
+     * softTimeout: таймаут бросает ошибку, стол не трогает (h1488: MIUI getRunningTasks 3,4 с; h1859: ввод за таким опросом).
+     * Не начатая задача отменяется, ввод выбрасывается. Стол гасим, только если поток занят одним вызовом [STUCK_MS].
+     * poll: опрос только на чтение; пока прошлый не вернулся, новый не ставим в очередь, чтобы опросы не копились перед вводом.
+     */
     private fun <T> serialized(timeout: Long, front: Boolean = false, cancelOnTimeout: Boolean = true,
-        softTimeout: Boolean = false, block: () -> T): T {
-        val task = FutureTask(block)
-        check(if (front) handler.postAtFrontOfQueue(task) else handler.post(task)) { "Служба Headswap уже завершена" }
+        softTimeout: Boolean = false, poll: String? = null, block: () -> T): T {
+        if (poll != null && !pollsInFlight.add(poll)) throw IllegalStateException("Служба Headswap занята прошлым опросом")
+        val started = AtomicBoolean(false)
+        val task = FutureTask {
+            started.set(true)
+            busySince = SystemClock.uptimeMillis()
+            try { block() } finally { busySince = 0L; if (poll != null) pollsInFlight.remove(poll) }
+        }
+        val posted = if (front) handler.postAtFrontOfQueue(task) else handler.post(task)
+        if (!posted && poll != null) pollsInFlight.remove(poll)
+        check(posted) { "Служба Headswap уже завершена" }
         try {
             return task.get(timeout, TimeUnit.MILLISECONDS)
         } catch (e: ExecutionException) {
@@ -586,7 +606,11 @@ class DexUserService private constructor(private val context: Context,
         } catch (e: Exception) {
             if (e !is TimeoutException && e !is InterruptedException) throw e
             task.cancel(false)
-            if (softTimeout && e is TimeoutException) throw IllegalStateException("Служба Headswap не ответила за $timeout мс", e)
+            // отменённая до старта задача уже не запустится, её finally не сбросит флаг опроса
+            if (poll != null && !started.get()) pollsInFlight.remove(poll)
+            val since = busySince
+            val stuck = since != 0L && SystemClock.uptimeMillis() - since >= STUCK_MS
+            if (softTimeout && e is TimeoutException && !stuck) throw SoftTimeout("Служба Headswap не ответила за $timeout мс", e)
             generation.incrementAndGet()
             if (cancelOnTimeout) {
                 val cleanup = FutureTask { releaseCurrent() }
@@ -596,6 +620,30 @@ class DexUserService private constructor(private val context: Context,
             } else terminateStuckService()
             if (e is InterruptedException) Thread.currentThread().interrupt()
             throw IllegalStateException("Служба Headswap не ответила вовремя; экран остановлен", e)
+        }
+    }
+
+    private class SoftTimeout(message: String, cause: Throwable) : IllegalStateException(message, cause)
+
+    /**
+     * Ввод с ГУ: опоздавшее касание или клавишу выбрасываем молча. Исключение ушло бы в DelegatedDexConnector.enqueue
+     * и остановило стол (h1859: MIUI 2–5 с после пробуждения при keyguard).
+     */
+    private fun input(block: () -> Unit) {
+        try { serialized(INPUT_TIMEOUT_MS, softTimeout = true, block = block) }
+        catch (e: SoftTimeout) {
+            Log.w(TAG, "input dropped: ${e.message}")
+            // выброшенным мог быть UP: отпускаем зажатые пальцы, когда поток освободится, до следующего ввода
+            handler.post { cancelHeldContacts() }
+        }
+    }
+
+    private fun cancelHeldContacts() {
+        val active = session ?: return
+        runCatching { active.contacts.cancel()?.let { injectContacts(checkNotNull(active.display).display.displayId, active.touchDownTime, it) } }
+        for (child in active.children.values.toList()) runCatching {
+            child.contacts.cancel()?.let { injectContacts(checkNotNull(child.display).display.displayId, child.downTime, it) }
+            child.touch.cancel()?.let { injectChildTouchEvent(child, it) }
         }
     }
 
@@ -625,6 +673,8 @@ class DexUserService private constructor(private val context: Context,
         private const val START_TIMEOUT_MS = 20_000L
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val INPUT_TIMEOUT_MS = 2_000L
+        /** Один вызов держит поток дольше - это уже не тормоз MIUI после пробуждения (до 5 с, h1859), а зависание. */
+        private const val STUCK_MS = 15_000L
         /** Клавиши шайбы ГУ во встроенное окно: стрелки, центр, Enter, Tab, листание. HOME/BACK/питание сюда не входят. */
         private val CHILD_KEYS = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_TAB,
