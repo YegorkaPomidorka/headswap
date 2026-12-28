@@ -116,7 +116,7 @@
     <string name="iccoa_stage_wait">en attente de la voiture</string>
     <string name="iccoa_sub_wait_aa">Voiture connectée. En attente d\'Android Auto.</string>
     <string name="iccoa_sub_lost">Connexion à la voiture perdue. La session Android Auto attend jusqu\'à %1$d s.</string>
-    <string name="iccoa_note">Ouvrez CarLink sur l\'écran de la voiture et saisissez le code PIN affiché. Si la voiture connaît déjà ce téléphone, laissez le code PIN vide.</string>
+    <string name="iccoa_note">Ouvrez CarLink sur l\'écran de la voiture et saisissez le code PIN affiché. La prochaine fois, la voiture se connectera toute seule à l\'ouverture de Headswap.</string>
     <string name="iccoa_connect">Connecter</string>
     <string name="iccoa_pin_bad">Le code PIN comporte 6 chiffres</string>
     <string name="iccoa_no_permission">Sans les autorisations, la voiture est introuvable</string>

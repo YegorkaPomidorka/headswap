@@ -119,7 +119,7 @@
     <string name="iccoa_stage_wait">waiting for the car</string>
     <string name="iccoa_sub_wait_aa">Car connected. Waiting for Android Auto.</string>
     <string name="iccoa_sub_lost">Connection to the car lost. The Android Auto session waits up to %1$d s.</string>
-    <string name="iccoa_note">Open CarLink on the car screen and enter the PIN it shows. If the car already knows this phone, leave the PIN empty.</string>
+    <string name="iccoa_note">Open CarLink on the car screen and enter the PIN it shows. Next time the car connects by itself when you open Headswap.</string>
     <string name="iccoa_connect">Connect</string>
     <string name="iccoa_pin_hint" translatable="false">PIN</string>
     <string name="iccoa_pin_bad">The PIN is 6 digits</string>

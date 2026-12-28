@@ -125,6 +125,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         lastState = null
         lastDesk = null
         updKey = null
+        iccoa?.onShow()
         syncMode()
         refreshHelpBadge()
         // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
@@ -170,13 +171,13 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         if (desktopMode) {
             tickDesktop()
             // без активации рабочего стола подключаться нечем: сначала её кнопка
-            iccoa?.refresh(lastDesk?.phase != DesktopPhase.ACTIVATE)
+            iccoa?.refresh(lastDesk?.phase != DesktopPhase.ACTIVATE, ready = lastDesk?.phase == DesktopPhase.WAITING)
             return
         }
         AaServerCheck.autoTick(ctx)
         val st = HeadswapStatus.current(ctx)
         // сначала сервер ГУ: две главные кнопки на экране спорили бы
-        iccoa?.refresh(!st.showChain)
+        iccoa?.refresh(!st.showChain, ready = AaServerCheck.autoRunning == true)
         val wl = wirelessLine()
         if (st == lastState && wl == lastWireless) return
         val prev = lastState

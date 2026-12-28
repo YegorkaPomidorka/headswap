@@ -157,12 +157,14 @@ class IccoaBle(
         } else if (now() >= pickAt) pick()
     }
 
-    /** Самая сильная по rssi из машин, к которым можно подключиться; таких ещё нет — скан идёт дальше. */
+    /** Без PIN сначала знакомые машины (рядом может стоять чужая), дальше самая сильная по rssi из тех, к которым можно подключиться; таких ещё нет — скан идёт дальше. */
     private fun pick() {
         if (scan == null) return
-        val car = cars.values.filter { it.connectable }.maxByOrNull { it.rssi } ?: return
+        fun id(car: Car) = car.token ?: car.name.ifBlank { "ble" }
+        val car = cars.values.filter { it.connectable }
+            .maxWithOrNull(compareBy({ pin == null && trust.carKey(id(it)) != null }, { it.rssi })) ?: return
         stopScan()
-        val carId = car.token ?: car.name.ifBlank { "ble" }
+        val carId = id(car)
         icLog("ble", "pick", "rssi" to car.rssi, "token" to short(car.token), "cars" to cars.size, "ms" to since())
         if (pin == null && trust.carKey(carId) == null) {
             // Быстрый вход без ключа машины не пройдёт: не тратим на него GATT и Wi-Fi.

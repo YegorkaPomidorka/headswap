@@ -53,6 +53,9 @@ class IccoaTrustPrefs(ctx: Context) : IccoaTrust {
     override fun carKey(car: String): ByteArray? =
         sp.getString("car:$car", null)?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }?.takeIf { it.size == 64 }
 
+    /** Есть ли машина, к которой пустит без PIN. */
+    fun knowsCar(): Boolean = sp.all.keys.any { it.startsWith("car:") }
+
     override fun saveCarKey(car: String, key: ByteArray) {
         sp.edit().putString("car:$car", Base64.getEncoder().encodeToString(key)).apply()
     }

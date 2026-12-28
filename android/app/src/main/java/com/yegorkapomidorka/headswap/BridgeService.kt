@@ -58,6 +58,7 @@ import com.yegorkapomidorka.headswap.dex.PhoneAssistant
 import com.yegorkapomidorka.headswap.dex.UsbDetachPolicy
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
 import com.yegorkapomidorka.headswap.aa.NativeDesktopGeometry
+import com.yegorkapomidorka.headswap.iccoa.IccoaAuto
 import com.yegorkapomidorka.headswap.iccoa.IccoaBle
 import com.yegorkapomidorka.headswap.iccoa.IccoaBleInfo
 import com.yegorkapomidorka.headswap.iccoa.IccoaConfig
@@ -369,6 +370,7 @@ class BridgeService : Service() {
             cancelAutoOff()
             cancelHint()
             endIccoaAir("stop")
+            IccoaAuto.stoppedAt = SystemClock.elapsedRealtime()
             stopCarNet(CarNetEvent.STOP, "stop")
             CarLifeState.wireless = null
             CarLifeState.wlStage = WlStage.OFF
@@ -462,7 +464,7 @@ class BridgeService : Service() {
             startIccoa(iccoa.first, iccoa.second)
             return
         }
-        // ICCOA по воздуху (Э4, бета): кнопка в «Для разработчиков», работает и в release
+        // ICCOA по воздуху (Э4): карточка на главном экране издания ICCOA (IccoaCard), кнопкой или сама
         if (intent?.action == ACTION_ICCOA_AIR) {
             startIccoaAir(intent.getStringExtra(EXTRA_ICCOA_PIN)?.takeIf { it.isNotEmpty() })
             return
