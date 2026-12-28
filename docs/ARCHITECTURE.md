@@ -44,6 +44,8 @@ control 57219 / audio 57229 / sensor 57239 / RTSP 7236 / UIBC 4321 и после
   ГУ (заглушка моста, ошибки рабочего стола), тоже из ресурсов, не литералами в коде.
 - Варианты: `debug`, `release`, `smoke` (buildType: debug с суффиксом `.smoke`, ставится рядом с release).
   Flavors нет. `-Pwlbeta=false` выключает воздух.
+- Издания (ADR 0109): без параметра обычный Headswap, `-Pedition=iccoa` (`BuildConfig.ICCOA`), `-Pedition=legacy`
+  (`BuildConfig.CARLIFE_ADB`: `AdbLink` принимает 6 сокетов от старой ГУ по `adb forward`, `AdbDiag` пишет в лог её шаги).
 - Сертификаты AA (`assets/aa/{hur,jvc}`) в git нет. Задача `syncAaCerts` берёт их из основного checkout, release без них падает.
   Подпись release — `~/.android-keys/headswap-release.properties`.
 - Тесты: `cd android; ./gradlew testDebugUnitTest` (JUnit4, `android/app/src/test/...`). Python: `pc-headunit/tests/`,

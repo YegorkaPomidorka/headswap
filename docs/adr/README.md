@@ -118,3 +118,4 @@
 | 0106 | [«Wi-Fi машины»: автостарт по Bluetooth машины, а не по появлению её Wi-Fi](0106-car-wifi-bt-trigger.md) | принято |
 | 0107 | [Toyota Desay: кольцо уходит с кодом «направо»; лимит веса иконки не помог](0107-navi-icon-cap.md) | принято |
 | 0108 | [ICCOA CarLink — второй протокол ГУ через тот же `CarlifeLink`](0108-iccoa-second-protocol.md) | принято |
+| 0109 | [Три APK из одного кода: обычный, legacy и ICCOA](0109-three-editions.md) | принято |

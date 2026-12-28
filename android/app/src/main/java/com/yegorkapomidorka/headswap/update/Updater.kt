@@ -20,6 +20,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.yegorkapomidorka.headswap.AppLocale
 import com.yegorkapomidorka.headswap.AppLog
+import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.ui.UiText
@@ -71,8 +72,11 @@ class UpdatePrefs(ctx: Context) {
  * Состояние для экранов - поля [step], [progress], [error] (экраны опрашивают их в tick).
  */
 object Updater {
-    /** Выключатель на случай тестовых веток, которым публичные релизы предлагать нельзя (так было в бетах 4.0). */
-    const val ENABLED = true
+    /** Legacy не обновляется: её versionCode прибит к версии настоящего CarLife, новую от старой не отличить (ADR 0013). */
+    const val ENABLED = !BuildConfig.CARLIFE_ADB
+
+    /** Начало имени APK в релизе: у каждого издания свой файл (ADR 0109). */
+    private val APK_PREFIX = if (BuildConfig.ICCOA) UpdateLogic.PREFIX_ICCOA else UpdateLogic.PREFIX
 
     enum class Step { IDLE, CHECKING, DOWNLOADING, INSTALLING }
 
@@ -355,7 +359,7 @@ object Updater {
                     "страница релиза: HTTP $code без тега",
                 )
             val ver = UpdateLogic.versionFromTag(tag)
-            return UpdateLogic.Release(ver, tag, UpdateLogic.assetUrl(tag, ver), -1, null, "", UpdateLogic.tagPage(tag))
+            return UpdateLogic.Release(ver, tag, UpdateLogic.assetUrl(tag, ver, APK_PREFIX), -1, null, "", UpdateLogic.tagPage(tag))
         } finally {
             c.disconnect()
         }
@@ -370,7 +374,7 @@ object Updater {
             val a = arr.getJSONObject(i)
             UpdateLogic.Asset(a.optString("name"), a.optString("browser_download_url"), a.optLong("size", -1), if (a.isNull("digest")) null else a.optString("digest"))
         }
-        val apk = UpdateLogic.pickApk(assets, ver) ?: throw Fail(UiText.res(R.string.upd_err_no_apk, tag), "в релизе $tag нет APK")
+        val apk = UpdateLogic.pickApk(assets, ver, APK_PREFIX) ?: throw Fail(UiText.res(R.string.upd_err_no_apk, tag), "в релизе $tag нет APK")
         return UpdateLogic.Release(
             ver, tag, apk.url, apk.size, UpdateLogic.sha256(apk.digest),
             UpdateLogic.notes(if (o.isNull("body")) null else o.optString("body")), o.optString("html_url", UpdateLogic.tagPage(tag)),

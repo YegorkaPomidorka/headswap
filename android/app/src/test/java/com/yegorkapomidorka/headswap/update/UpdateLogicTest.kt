@@ -61,6 +61,17 @@ class UpdateLogicTest {
     }
 
     @Test
+    fun editionTakesOnlyItsOwnApk() {
+        val main = Asset("headswap-4.5.0.apk", "https://x/m.apk", 1, null)
+        val iccoa = Asset("headswap-iccoa-4.5.0.apk", "https://x/i.apk", 1, null)
+        assertEquals(main, UpdateLogic.pickApk(listOf(iccoa, main), "4.5.0"))
+        assertEquals(iccoa, UpdateLogic.pickApk(listOf(main, iccoa), "4.5.0", UpdateLogic.PREFIX_ICCOA))
+        // релиз без APK ICCOA: обычный Headswap вместо него не предлагаем
+        assertNull(UpdateLogic.pickApk(listOf(main), "4.5.0", UpdateLogic.PREFIX_ICCOA))
+        assertTrue(UpdateLogic.assetUrl("v4.5.0", "4.5.0", UpdateLogic.PREFIX_ICCOA).endsWith("/v4.5.0/headswap-iccoa-4.5.0.apk"))
+    }
+
+    @Test
     fun sha256FromGithubDigest() {
         val hex = "6A29D0035349124C850A1FFFDB676161987C047E2B7DE78F31F41A2390943E11"
         assertEquals(hex.lowercase(), UpdateLogic.sha256("sha256:$hex"))

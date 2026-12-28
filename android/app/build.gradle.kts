@@ -11,6 +11,11 @@ val releaseProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Издание APK (ADR 0109): без параметра обычный Headswap (Baidu CarLife), -Pedition=iccoa (ICCOA CarLink),
+// -Pedition=legacy (старые Android-ГУ с запуском CarLife по ADB). Файл всегда app-<тип>.apk: перед следующей сборкой забрать.
+val edition = (findProperty("edition") as String?) ?: "main"
+require(edition in setOf("main", "iccoa", "legacy")) { "edition: main, iccoa or legacy, got '$edition'" }
+
 android {
     namespace = "com.yegorkapomidorka.headswap"
     compileSdk = 37
@@ -21,8 +26,30 @@ android {
         targetSdk = 37
         versionCode = 87
         versionName = "4.5.0"
-        // «По воздуху» (беспровод): с 2.0.0 включён во всех сборках; выключить для проверки: gradlew assembleRelease -Pwlbeta=false
-        buildConfigField("boolean", "WIRELESS_BETA", (project.findProperty("wlbeta") != "false").toString())
+        buildConfigField("String", "HEADSWAP_VERSION", "\"$versionName\"")
+        // «По воздуху» (беспровод CarLife, бокс, свисток): в ICCOA не нужен, в legacy его порты занимает AdbLink;
+        // выключить для проверки: gradlew assembleRelease -Pwlbeta=false
+        buildConfigField("boolean", "WIRELESS_BETA", (edition == "main" && project.findProperty("wlbeta") != "false").toString())
+        buildConfigField("boolean", "ICCOA", (edition == "iccoa").toString())
+        buildConfigField("boolean", "CARLIFE_ADB", (edition == "legacy").toString())
+        manifestPlaceholders["carlifeAdb"] = (edition == "legacy").toString()
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+        manifestPlaceholders["usbAttached"] = "android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
+        when (edition) {
+            "iccoa" -> {
+                applicationId = "com.yegorkapomidorka.headswap.iccoa"
+                manifestPlaceholders["appLabel"] = "Headswap ICCOA"
+                // по USB не работает: не спорить с обычным Headswap за аксессуар
+                manifestPlaceholders["usbAttached"] = "com.yegorkapomidorka.headswap.USB_UNUSED"
+            }
+            "legacy" -> {
+                // как у настоящего CarLife 8.6.7: ГУ ищет этот пакет и может смотреть его версию
+                applicationId = "com.baidu.carlife"
+                versionCode = 259
+                versionName = "8.6.7"
+                manifestPlaceholders["appLabel"] = "Headswap Legacy"
+            }
+        }
     }
 
     buildFeatures {
@@ -44,7 +71,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("boolean", "WIRELESS_BETA", "true")
+            buildConfigField("boolean", "WIRELESS_BETA", (edition == "main").toString())
         }
         release {
             isMinifyEnabled = false

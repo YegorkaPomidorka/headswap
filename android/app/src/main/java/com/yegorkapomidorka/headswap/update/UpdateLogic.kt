@@ -10,6 +10,9 @@ object UpdateLogic {
     /** Запасной путь, если API ответил не 200 (лимит 60 запросов в час на IP): редирект на страницу тега. */
     const val PAGE_LATEST = "https://github.com/$REPO/releases/latest"
 
+    const val PREFIX = "headswap"
+    const val PREFIX_ICCOA = "headswap-iccoa"
+
     /** Автопроверка не чаще раза в 6 часов; после неудачи повтор через час. */
     const val CHECK_INTERVAL_MS = 6 * 3600_000L
     const val RETRY_MS = 3600_000L
@@ -49,10 +52,10 @@ object UpdateLogic {
 
     fun versionFromTag(tag: String): String = tag.trim().removePrefix("v").removePrefix("V")
 
-    /** APK релиза: headswap-<версия>.apk, иначе единственный .apk среди файлов. */
-    fun pickApk(assets: List<Asset>, version: String): Asset? =
-        assets.firstOrNull { it.name.equals("headswap-$version.apk", ignoreCase = true) }
-            ?: assets.filter { it.name.endsWith(".apk", ignoreCase = true) }.singleOrNull()
+    /** APK релиза: <prefix>-<версия>.apk; у обычного Headswap запасной вариант — единственный .apk среди файлов. */
+    fun pickApk(assets: List<Asset>, version: String, prefix: String = PREFIX): Asset? =
+        assets.firstOrNull { it.name.equals("$prefix-$version.apk", ignoreCase = true) }
+            ?: if (prefix == PREFIX) assets.filter { it.name.endsWith(".apk", ignoreCase = true) }.singleOrNull() else null
 
     /** digest файла релиза GitHub "sha256:<hex>" -> hex в нижнем регистре; другие алгоритмы - null. */
     fun sha256(digest: String?): String? {
@@ -65,7 +68,7 @@ object UpdateLogic {
     fun tagFromLocation(location: String?): String? =
         location?.substringAfter("/releases/tag/", "")?.substringBefore('?')?.substringBefore('#')?.takeIf { it.isNotBlank() }
 
-    fun assetUrl(tag: String, version: String) = "https://github.com/$REPO/releases/download/$tag/headswap-$version.apk"
+    fun assetUrl(tag: String, version: String, prefix: String = PREFIX) = "https://github.com/$REPO/releases/download/$tag/$prefix-$version.apk"
 
     fun tagPage(tag: String) = "https://github.com/$REPO/releases/tag/$tag"
 

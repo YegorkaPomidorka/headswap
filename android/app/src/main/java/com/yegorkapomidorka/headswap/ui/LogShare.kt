@@ -14,6 +14,8 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.widget.Toast
+import com.yegorkapomidorka.headswap.AdbDiag
+import com.yegorkapomidorka.headswap.AdbLink
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.CarLifeState
@@ -226,6 +228,7 @@ object LogShare {
         }
         return buildString {
             appendLine("Headswap $ver")
+            appendLine("Пакет: ${ctx.packageName}, код Headswap ${BuildConfig.HEADSWAP_VERSION}")
             appendLine("Время: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())}")
             appendLine("Устройство: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.DISPLAY}")
             appendLine("Аптайм: ${SystemClock.elapsedRealtime() / 1000} с")
@@ -253,6 +256,10 @@ object LogShare {
             appendLine()
             appendLine("Данные ГУ и состояние")
             appendLine(CarLifeState.summary())
+            if (BuildConfig.CARLIFE_ADB) {
+                appendLine("ADB: ${AdbLink.describe()}")
+                appendLine("ADB-диаг: ${AdbDiag.describe()}")
+            }
             appendLine(AaState.summary())
             appendLine()
             appendLine("Беспровод")

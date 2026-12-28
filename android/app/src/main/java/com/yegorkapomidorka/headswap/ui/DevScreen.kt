@@ -27,6 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.AppLog
+import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.BridgeService
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
@@ -219,8 +220,10 @@ class DevScreen(host: MainActivity) : Screen(host) {
             body.addView(r, lp(MATCH, WRAP))
         }
 
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_iccoa)))
-        body.addView(iccoaCard(), lp(MATCH, WRAP))
+        if (BuildConfig.ICCOA) {
+            body.addView(c.sectionTitle(c.getString(R.string.dev_section_iccoa)))
+            body.addView(iccoaCard(), lp(MATCH, WRAP))
+        }
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_status)))
         statusView = c.text("", 12f, 400, c.clr(R.color.on), monospace = true).apply {
