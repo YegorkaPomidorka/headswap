@@ -104,7 +104,7 @@ class DesktopHomeLogicTest {
     }
 
     @Test
-    fun errorShowsTextAndDiagWithStopOnlyWhileAlive() {
+    fun errorShowsTextWithStopOnlyWhileAlive() {
         val alive = DesktopHomeLogic.compute(inp(running = true, error = "Служба рабочего стола недоступна"))
         assertEquals(DesktopPhase.ERROR, alive.phase)
         assertEquals(Tone.ERR, alive.tone)
@@ -113,11 +113,11 @@ class DesktopHomeLogicTest {
         assertEquals(StageState.DONE, alive.stage(1).first)
         assertEquals(StageState.ERR to UiText.res(R.string.home_desk_st_error), alive.stage(2))
         assertEquals(StageState.PEND, alive.stage(3).first)
-        assertEquals(listOf(DesktopButton.DIAG, DesktopButton.STOP), alive.buttons)
+        assertEquals(listOf(DesktopButton.STOP), alive.buttons)
 
         val dead = DesktopHomeLogic.compute(inp(running = false, error = "boom"))
         assertEquals(StageState.PEND, dead.stage(1).first)
-        assertEquals(listOf(DesktopButton.DIAG), dead.buttons)
+        assertEquals(emptyList<DesktopButton>(), dead.buttons)
     }
 
     @Test

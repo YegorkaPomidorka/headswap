@@ -5,7 +5,6 @@
     <string name="diag_failed">Could not analyze the log.</string>
     <string name="diag_send">Send log to developers</string>
     <string name="diag_privacy">The analysis runs on the phone, the log is not sent anywhere</string>
-    <string name="diag_home_btn">Self-diagnosis</string>
     <string name="diag_settings_item">Connection diagnostics</string>
 
     <string name="diag_lead_one">We found a likely cause.</string>
@@ -49,4 +48,37 @@
     <string name="diag_act_onboarding">Run setup again</string>
     <string name="diag_act_update">Check for update</string>
     <string name="diag_act_share_log">Send log</string>
+
+    <string name="diag_act_about_phone">About phone</string>
+    <string name="diag_act_dev_options">Developer options</string>
+    <string name="diag_act_open_url">Open</string>
+    <string name="help_btn_desc">Help</string>
+    <string name="help_known">Known for your head unit</string>
+    <string name="help_diag">Analyze trip log</string>
+    <string name="help_faq">FAQ</string>
+    <string name="known_sec_any">General settings</string>
+    <string name="known_sec_phone">Phone specifics</string>
+    <string name="known_sec_car">Head unit specifics</string>
+    <string name="faq_sec_general">General</string>
+    <string name="faq_sec_box">Box</string>
+    <string name="known_title">Known for your head unit</string>
+    <string name="known_android">Android %s</string>
+    <string name="known_connected">connected %s</string>
+    <string name="known_change">Change</string>
+    <string name="known_no_car">Car not detected yet</string>
+    <string name="known_no_car_sub">Connect once — Headswap will remember the head unit</string>
+    <string name="known_pick_make">Choose make</string>
+    <string name="known_matched_car">Matched for your setup: %d</string>
+    <string name="known_matched_phone">Matched for your phone: %d</string>
+    <string name="known_solved">· solved %d</string>
+    <string name="known_cat_fixed">Fixed in %s</string>
+    <string name="known_helped_q">Did it help?</string>
+    <string name="known_yes">Yes</string>
+    <string name="known_no">No</string>
+    <string name="known_helped_row">✓ %s · Helped</string>
+    <string name="known_not_helped">Did not help — we will look at what happened on the trip.</string>
+    <string name="known_empty">No known issues for your setup</string>
+    <string name="known_not_found">Did not find your problem?</string>
+    <string name="known_not_found_link">Analyze the last trip log</string>
+    <string name="faq_title">FAQ</string>
 </resources>

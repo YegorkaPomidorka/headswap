@@ -1,5 +1,6 @@
 package com.yegorkapomidorka.headswap.ui
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.View
@@ -95,11 +96,6 @@ class DiagScreen(host: MainActivity) : Screen(host) {
 
     // ------------------------------------------------------------ карточки
 
-    private fun chip(text: String, fill: Int, fg: Int): TextView = ctx.text(text, 12f, 600, fg).apply {
-        background = ctx.shape(fill, 12)
-        pad(ctx, 10, 4, 10, 5)
-    }
-
     private fun causeCard(cause: LogDiag.Cause, index: Int): View {
         val c = ctx
         val marked = cause.id in notHelped
@@ -110,10 +106,10 @@ class DiagScreen(host: MainActivity) : Screen(host) {
             addView(
                 c.hbox(8).apply {
                     addView(
-                        if (index == 0) chip(c.getString(R.string.diag_chip_likely), c.clr(R.color.warnc), c.clr(R.color.warn))
-                        else chip(c.getString(R.string.diag_chip_maybe), c.clr(R.color.surf2), c.clr(R.color.on2)),
+                        if (index == 0) c.chip(c.getString(R.string.diag_chip_likely), c.clr(R.color.warnc), c.clr(R.color.warn))
+                        else c.chip(c.getString(R.string.diag_chip_maybe), c.clr(R.color.surf2), c.clr(R.color.on2)),
                     )
-                    if (marked) addView(chip(c.getString(R.string.diag_chip_not_helped), c.clr(R.color.surf2), c.clr(R.color.on2)))
+                    if (marked) addView(c.chip(c.getString(R.string.diag_chip_not_helped), c.clr(R.color.surf2), c.clr(R.color.on2)))
                 },
                 lp(MATCH, WRAP),
             )
@@ -156,43 +152,11 @@ class DiagScreen(host: MainActivity) : Screen(host) {
             if (cause.steps.isEmpty()) {
                 steps.addView(c.text(cause.advice, 16f, 400).apply { lineHeight = c.dp(22) }, lp(MATCH, WRAP))
             } else {
-                for ((i, s) in cause.steps.withIndex()) steps.addView(stepRow(i + 1, s), lp(MATCH, WRAP))
+                for ((i, s) in cause.steps.withIndex()) steps.addView(diagStepRow(host, i + 1, s), lp(MATCH, WRAP))
             }
             box.addView(steps, LinearLayout.LayoutParams(MATCH, WRAP).margins(c, 0, 12, 0, 0))
         }
         if (withLog && cause.evidence.isNotEmpty()) addLogToggle(box, cause)
-    }
-
-    private fun stepRow(n: Int, step: LogDiag.Step): View {
-        val c = ctx
-        return c.hbox(12).apply {
-            gravity = Gravity.TOP
-            addView(
-                FrameLayout(c).apply {
-                    background = c.oval(c.clr(R.color.pric))
-                    addView(c.text("$n", 14f, 600, c.clr(R.color.onpric)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
-                },
-                c.lpDp(c.dp(28), 28),
-            )
-            addView(
-                c.vbox(10).apply {
-                    addView(c.text(step.text, 16f, 400).apply {
-                        lineHeight = c.dp(22)
-                        pad(c, 0, 3, 0, 0)
-                    }, lp(MATCH, WRAP))
-                    val label = DiagActions.label(step.action)
-                    if (label != null && step.action != null) {
-                        addView(
-                            c.outlineButton(c.getString(label), heightDp = 44, sp = 15f).apply {
-                                setOnClickListener { DiagActions.run(host, step.action) }
-                            },
-                            lp(MATCH, c.dp(44)),
-                        )
-                    }
-                },
-                lp(0, WRAP, 1f),
-            )
-        }
     }
 
     private fun addLogToggle(box: LinearLayout, cause: LogDiag.Cause) {
@@ -222,26 +186,13 @@ class DiagScreen(host: MainActivity) : Screen(host) {
         val c = ctx
         return c.hbox(10).apply {
             addView(
-                okButton(c.getString(R.string.diag_helped)).apply { setOnClickListener { onHelped(cause) } },
+                c.okButton(c.getString(R.string.diag_helped)).apply { setOnClickListener { onHelped(cause) } },
                 lp(0, c.dp(52), 1f),
             )
             addView(
                 c.outlineButton(c.getString(R.string.diag_not_helped), heightDp = 52, sp = 16f).apply { setOnClickListener { onNotHelped(cause) } },
                 lp(0, c.dp(52), 1f),
             )
-        }
-    }
-
-    /** Кнопка «Помогло»: заливка ok-цветом (pill из Kit приватный, строим тем же способом). */
-    private fun okButton(label: String): LinearLayout {
-        val c = ctx
-        return c.hbox().apply {
-            gravity = Gravity.CENTER
-            background = c.rippleBg(c.shape(c.clr(R.color.ok), 26), 26)
-            isClickable = true
-            isFocusable = true
-            pad(c, 12, 0, 12, 0)
-            addView(c.text(label, 16f, 600, c.clr(R.color.surf)).apply { gravity = Gravity.CENTER })
         }
     }
 
@@ -331,4 +282,53 @@ class DiagScreen(host: MainActivity) : Screen(host) {
             lp(MATCH, WRAP),
         )
     }
+}
+
+/** Метка-«таблетка» на карточке (Most likely, Fixed in ...). */
+fun Context.chip(text: String, fill: Int, fg: Int): TextView = text(text, 12f, 600, fg).apply {
+    background = shape(fill, 12)
+    pad(this@chip, 10, 4, 10, 5)
+}
+
+/** Шаг решения: номер в кружке, текст и кнопка действия (если для него есть подпись). Общий для DiagScreen и KnownScreen. */
+fun diagStepRow(host: MainActivity, n: Int, step: LogDiag.Step): View {
+    val c: Context = host
+    return c.hbox(12).apply {
+        gravity = Gravity.TOP
+        addView(
+            FrameLayout(c).apply {
+                background = c.oval(c.clr(R.color.pric))
+                addView(c.text("$n", 14f, 600, c.clr(R.color.onpric)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+            },
+            c.lpDp(c.dp(28), 28),
+        )
+        addView(
+            c.vbox(10).apply {
+                addView(c.text(step.text, 16f, 400).apply {
+                    lineHeight = c.dp(22)
+                    pad(c, 0, 3, 0, 0)
+                }, lp(MATCH, WRAP))
+                val label = DiagActions.label(step.action)
+                if (label != null && step.action != null) {
+                    addView(
+                        c.outlineButton(c.getString(label), heightDp = 44, sp = 15f).apply {
+                            setOnClickListener { DiagActions.run(host, step.action, step.url) }
+                        },
+                        lp(MATCH, c.dp(44)),
+                    )
+                }
+            },
+            lp(0, WRAP, 1f),
+        )
+    }
+}
+
+/** Кнопка «Помогло»: заливка ok-цветом (pill из Kit приватный, строим тем же способом). */
+fun Context.okButton(label: String): LinearLayout = hbox().apply {
+    gravity = Gravity.CENTER
+    background = rippleBg(shape(clr(R.color.ok), 26), 26)
+    isClickable = true
+    isFocusable = true
+    pad(this@okButton, 12, 0, 12, 0)
+    addView(text(label, 16f, 600, clr(R.color.surf)).apply { gravity = Gravity.CENTER })
 }

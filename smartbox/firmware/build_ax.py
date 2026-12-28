@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Сборка hs-ax-aaonly4.swu для бокса на AX1800M из стокового ax_202610081657.swu.
+"""Сборка hs-ax-aaonly5.swu для бокса на AX1800M из стокового ax_202610081657.swu.
 
-Берёт 5 файлов стока, патчит libSdAuto.so, libSdUtils.so и sdDongle (patch_ax_*.py), libSdCommon.so и
+Берёт 5 файлов стока, патчит libSdAuto.so, libSdUtils.so, libSdCommon.so и sdDongle (patch_ax_*.py),
 libSdSampleRate.so — как есть.
 GNU tar пишется заголовками стока: копия стокового 512-байтного заголовка, меняются только размер и
 контрольная сумма (магия «ustar  », mode 0777, uid/gid 0, пустые uname/gname, mtime стока, тот же порядок,
 в конце 2 нулевых блока без добивки до 10 КБ). Отсюда md5 пакета воспроизводим.
 
-Использование: python build_ax.py <ax_202610081657.swu> <out hs-ax-aaonly4.swu>
+Использование: python build_ax.py <ax_202610081657.swu> <out hs-ax-aaonly5.swu>
 """
 import hashlib
 import importlib.util
@@ -51,7 +51,7 @@ def main():
     if hashlib.md5(tar).hexdigest() != STOCK_MD5:
         sys.exit(f"СТОП: md5 {stock_path} не {STOCK_MD5} — не тот сток AX")
     patchers = {"libSdAuto.so": "patch_ax_libsdauto", "libSdUtils.so": "patch_ax_libsdutils",
-                "sdDongle": "patch_ax_sddongle"}
+                "sdDongle": "patch_ax_sddongle", "libSdCommon.so": "patch_ax_libsdcommon"}
     out = bytearray()
     for h, name, data in members(tar):
         if name in patchers:
