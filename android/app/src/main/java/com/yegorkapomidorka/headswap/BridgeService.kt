@@ -1034,6 +1034,7 @@ class BridgeService : Service() {
     /** 15 с ожидания, а ГУ к RFCOMM `carlife` не подключалась: если телефон с машиной по Bluetooth, просим переподключить его. */
     private fun checkBtHint() {
         if (!wifiBMode || stopRequested || session != null || btHintShown || btAcceptsThisWait > 0 || p2pThisWait) return
+        if (WlModePrefs(this).mode == WlMode.CAR_WIFI) return      // ГУ с «Wi-Fi машины» carlife по Bluetooth не открывает, переподключать нечего
         CarBtState.check(this, CarProfile(this).btMac) { carBt ->
             val mode = CarProfile(this).connMode
             val show = BtReconnectHint.shouldShow(
