@@ -103,10 +103,10 @@ internal object EmbeddedSessionRegistry {
         val lease = active(uid, handle)
         activeCall(lease) { it.resizeChildDisplay(lease.token, width, height, density) }
     }
-    fun launch(uid: Int, handle: Int, packageName: String, className: String) {
+    fun launch(uid: Int, handle: Int, packageName: String, className: String, carUi: Boolean = false) {
         EmbeddedGatewayPolicy.requireComponent(packageName, className)
         val lease = active(uid, handle)
-        activeCall(lease) { it.launchChildApp(lease.token, packageName, className) }
+        activeCall(lease) { it.launchChildApp(lease.token, packageName, className, carUi) }
         lease.packageName = packageName
     }
     fun touchPoints(uid: Int, handle: Int, action: Int, actionIndex: Int, pointerIds: IntArray,
