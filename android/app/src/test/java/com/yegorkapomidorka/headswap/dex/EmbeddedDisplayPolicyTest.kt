@@ -138,6 +138,11 @@ class EmbeddedDisplayPolicyTest {
         }
     }
 
+    @Test fun boostyStaysFullscreenDespitePortrait() {
+        assertEquals(false, EmbeddedDisplayPolicy.multiWindowLaunch("to.boosty.android", 7))
+        assertEquals(false, EmbeddedDisplayPolicy.multiWindowLaunch("to.boosty.android", -1, listOf(1, 1, 7)))
+    }
+
     @Test fun unspecifiedSplashFollowsPortraitPackage() {
         // Заставка без ориентации, остальные экраны портретные (Звук)
         assertEquals(true, EmbeddedDisplayPolicy.multiWindowLaunch("com.zvooq.openplay", -1, listOf(-1, 1, 1, 1, 7)))
