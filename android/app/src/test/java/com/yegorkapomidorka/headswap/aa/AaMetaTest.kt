@@ -1138,6 +1138,24 @@ class AaMetaTest {
     }
 
     @Test
+    fun hondaBtSourceChannelsKeepBtMusic() {
+        // Civic 11 (h1000, лог 28.12 07:16:46: MUSIC=0 -> наш 127 глушил BT) и CR-V (h1050): как Civic 2021
+        for (ch in listOf(AaBridgeCore.HONDA_20772121_CHANNEL, AaBridgeCore.HONDA_20772120_CHANNEL)) {
+            val r = Rig()
+            val peer = FakePeer()
+            r.core.peer = peer
+            r.core.usbAudioEnabled = false
+            r.core.onHuStatistic(ch)
+            r.start()
+            r.core.onMediaStatus(AaMeta.parseMediaStatus(status(2, 1))!!)
+            assertFalse(ch, r.core.onCarlifeMusicControl(0))
+            assertFalse(ch, r.core.onCarlifeMusicControl(1))
+            assertTrue("$ch: 127/126 не шлём", peer.keys.isEmpty())
+            assertTrue("$ch: MUSIC по плееру не заявляем", r.link.modules.none { it.first == CarlifeAudio.MODULE_MUSIC })
+        }
+    }
+
+    @Test
     fun g6sMusicOnWithoutOurPauseDoesNotPlay() {
         // свежая сессия: пачка MUSIC=1 через ~2 с после HU_INFO, паузы нашей нет (h33: радио не глушить)
         val r = Rig()

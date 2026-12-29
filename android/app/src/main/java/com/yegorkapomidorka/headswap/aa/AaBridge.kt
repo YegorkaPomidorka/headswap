@@ -351,6 +351,8 @@ class AaBridgeCore(
         private set
     @Volatile var huHonda20772104 = false      // Honda Civic 2021 (channel 20772104, h629): после задней AA встаёт на паузу извне, ГУ тут же просит MUSIC=1
         private set
+    @Volatile var huHondaBtSource = false      // Honda Civic 2021 / Civic 11 / CR-V (h629, h1000, h1050): при звуке по BT наш MUSIC уводит ГУ с BT-источника
+        private set
     @Volatile var huHonda = false              // Honda (STATISTIC_INFO channel 2077xxxx/2083xxxx, HU_INFO пустой): roadName на приборке режется по байтам и клеткам
         private set
     private var naviRaisedAt = NEVER          // Honda: когда последний раз ушёл MODULE_STATUS NAVI=1
@@ -762,6 +764,7 @@ class AaBridgeCore(
         huHondaVezel = false                   // STATISTIC_INFO придёт заново в этой сессии
         huToyotaDesay = false                  // STATISTIC_INFO придёт заново в этой сессии
         huHonda20772104 = false                // STATISTIC_INFO придёт заново в этой сессии
+        huHondaBtSource = false                // STATISTIC_INFO придёт заново в этой сессии
         huVw20082120 = false                   // HU_INFO / STATISTIC_INFO придут заново в этой сессии
         huHonda = false                        // STATISTIC_INFO придёт заново в этой сессии
         huVwBt1420 = false                     // HU_INFO придёт заново в этой сессии
@@ -881,9 +884,9 @@ class AaBridgeCore(
     @Synchronized
     fun onCarlifeMusicControl(status: Int?): Boolean {
         if (hondaBtMusic) {
-            // Civic 2021 (h629): звук по BT, «свой источник» ГУ - BT-аудио этого же телефона. Пауза AA глушила бы его,
+            // Civic 2021 (h629), Civic 11 (h1000), CR-V (h1050): звук по BT, «свой источник» ГУ - BT-аудио этого же телефона. Пауза AA глушила бы его,
             // а MUSIC=1 в ответ уводит ГУ на CarLife-источник: оно ставит BT на паузу (лог 2026-10-31 20:58-21:07).
-            log("BRIDGE Honda 20772104: MODULE_CONTROL MUSIC=$status, звук по BT - AA не трогаю, CarLife-музыки нет", true)
+            log("BRIDGE Honda, звук по BT: MODULE_CONTROL MUSIC=$status - AA не трогаю, CarLife-музыки нет", true)
             return false
         }
         desktopMedia?.let { return onDesktopMusicControl(it, status) }
@@ -1206,6 +1209,7 @@ class AaBridgeCore(
         if (channel == HONDA_20832125_CHANNEL) huHondaVezel = true
         if (channel in TOYOTA_DESAY_CHANNELS) huToyotaDesay = true
         if (channel == HONDA_20772104_CHANNEL) huHonda20772104 = true
+        if (channel in HONDA_BT_SOURCE_CHANNELS) huHondaBtSource = true
         if (channel == KIA_20032131_CHANNEL && !huKia20032131) {
             huKia20032131 = true
             log("BRIDGE ГУ Kia 20032131: LAUNCH_MODE_PHONE (кнопка трубки на руле) -> AA KEYCODE_CALL", true)
@@ -2268,8 +2272,8 @@ class AaBridgeCore(
         return true
     }
 
-    /** Civic 2021 (h629) со звуком по BT: музыку играет BT-источник ГУ, CarLife-музыку ему не заявляем. */
-    internal val hondaBtMusic get() = huHonda20772104 && !audioViaUsb
+    /** Honda из HONDA_BT_SOURCE_CHANNELS со звуком по BT: музыку играет BT-источник ГУ, CarLife-музыку ему не заявляем. */
+    internal val hondaBtMusic get() = huHondaBtSource && !audioViaUsb
 
 
     private fun musicStatus(status: Int) {
@@ -2310,7 +2314,7 @@ class AaBridgeCore(
         }
         if (audioViaUsb || !carlifeStarted) return
         if (hondaBtMusic) {
-            log("BRIDGE Honda 20772104: MODULE_STATUS MUSIC не шлю, звук по BT - ГУ держит свой BT-источник", false)
+            log("BRIDGE Honda, звук по BT: MODULE_STATUS MUSIC не шлю - ГУ держит свой BT-источник", false)
             return
         }
         if (link.sendModuleStatus(CarlifeAudio.MODULE_MUSIC, if (playing) 1 else 0)) {
@@ -3710,9 +3714,12 @@ class AaBridgeCore(
 
         fun isHondaChannel(channel: String?) =
             channel != null && channel.length == 8 && HONDA_CHANNEL_PREFIXES.any { channel.startsWith(it) }
-        const val HONDA_20772121_CHANNEL = "20772121"     // Honda Civic 11 2023 (Китай, h295): без обходов, в тестах - «другая Honda без флага»
+        const val HONDA_20772121_CHANNEL = "20772121"     // Honda Civic 11 2023 (Китай, h295/h1000): из обходов только BT-источник
+        const val HONDA_20772120_CHANNEL = "20772120"     // Honda CR-V (h1050): из обходов только BT-источник
         const val HONDA_20832125_CHANNEL = "20832125"     // Honda Vezel (ГУ Егора)
         const val HONDA_20772104_CHANNEL = "20772104"     // Honda Civic 2021 (Китай, h588/h629): после задней просит MUSIC=1
+        /** Звук по BT: на наш MODULE_STATUS MUSIC ГУ уходит на CarLife-источник и глушит BT (h629; h1000 лог 28.12 07:16). */
+        val HONDA_BT_SOURCE_CHANNELS = setOf(HONDA_20772104_CHANNEL, HONDA_20772121_CHANNEL, HONDA_20772120_CHANNEL)
         /** Mazda Connect 2 (Китай, CarLife 1.0, HU_INFO из заглушек, h238/h359): VIDEO_DATA 16163 Б прошёл, 16518 и 19104 Б - ГУ перестала читать USB. */
         const val MAZDA_20622111_CHANNEL = "20622111"
         const val SEMIDRIVE_X9_CHANNEL = "21580005"
