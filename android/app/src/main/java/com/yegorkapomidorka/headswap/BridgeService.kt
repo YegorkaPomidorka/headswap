@@ -1034,6 +1034,7 @@ class BridgeService : Service() {
     /** 15 с ожидания, а ГУ к RFCOMM `carlife` не подключалась: если телефон с машиной по Bluetooth, просим переподключить его. */
     private fun checkBtHint() {
         if (!wifiBMode || stopRequested || session != null || btHintShown || btAcceptsThisWait > 0 || p2pThisWait) return
+        if (WlModePrefs(this).mode == WlMode.CAR_WIFI) return      // ГУ с «Wi-Fi машины» carlife по Bluetooth не открывает, переподключать нечего
         CarBtState.check(this, CarProfile(this).btMac) { carBt ->
             val mode = CarProfile(this).connMode
             val show = BtReconnectHint.shouldShow(
@@ -1175,7 +1176,7 @@ class BridgeService : Service() {
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         val cfg = SessionConfig(
             screenOn, aaPrefs.micVrStatus, aaPrefs.fpsSetting,
-            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6,
+            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, naviIconCap = aaPrefs.naviIconCap,
         )
         MetaRelay.PROGRESS_UNIT = if (aaPrefs.progressSeconds) 1 else 1000
         applyVideoTime(aaPrefs)
@@ -1292,7 +1293,7 @@ class BridgeService : Service() {
             screenOn, false, dexPrefs.desktopFps,
             // ПРОБНИК: навигация из теневой AA-сессии (AaShadowNav), без неё подписку ГУ просто никто не кормит.
             // Музыку кормит DesktopMediaMeta из MediaSession (h1054); с false MEDIA_INFO резался в sendMediaInfo
-            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, desktopVideo = desktopVideo,
+            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, naviIconCap = aaPrefs.naviIconCap, desktopVideo = desktopVideo,
         )
         MetaRelay.PROGRESS_UNIT = if (aaPrefs.progressSeconds) 1 else 1000
         applyVideoTime(aaPrefs)

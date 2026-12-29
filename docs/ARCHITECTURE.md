@@ -76,7 +76,7 @@
 у уже знакомой сети повторяем через 5, 10, дальше 20 с (`CarNetPolicy.retryMs`, ADR 0079); (d) «бокс в USB» — адаптер в порту машины
 показывает себя Bluetooth-устройством; телефон делает рукопожатие AA-wireless по RFCOMM, входит в Wi-Fi бокса и подключается
 по TCP (`link/box`). Человек один раз выбирает способ из четырёх (a–d, в настройках «По воздуху», `WlMode`); бокс выбирается
-как Bluetooth-устройство, как машина в (a). ADR 0014, 0070.
+как Bluetooth-устройство, как машина в (a) и (c): в (c) она нужна только для автостарта (ADR 0106). ADR 0014, 0070.
 
 **3. Сессия CarLife** (`CarLifeSession.onCmd`):
 HU_PROTOCOL_VERSION → стартовая пачка (`Handshake.startBatch`) → HU_INFO и STATISTIC_INFO (тут определяется ГУ, см. ниже) →
@@ -243,6 +243,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 |---|---|
 | EIO через секунды после PAUSE | heartbeat на PAUSE: `CarLifeSession.pauseHeartbeat`, флаг `huVw20082120`, настройка `PauseHeartbeat`; ADR 0007, 0085 |
 | «Подключено», картинка замерла, помогает только передёрнуть кабель | ГУ перестала читать USB: `StreamTransport.checkWriteStall` закрывает сессию через 15 с, в логе `запись в ГУ висит`; ADR 0085 |
+| ГУ перестаёт читать USB через 1–2 с после `NAVI_NEXT_TURN_INFO` (Toyota Desay, кольцо) | код манёвра: на `huToyotaDesay` кольцо (9, 10) уходит как «направо» — `AaMeta.toyotaDesayTurn` в `CarLifeSession.sendNaviTurn`. Вес иконки ни при чём; настройка `NaviIconCap` («Лимит иконки поворота») осталась для проб; ADR 0107 |
 | EIO или EOF сразу после крупного IDR | `IdrBitrateCeiling`, потолки по каналу; ADR 0008. Для ГУ без своего флага — настройка `IdrCap` («Для разработчиков» › «Лимит веса ключевого кадра»): `IdrSizeGuard` + `CarLifeSession.idrCapKeyFrame`, в логе `IDR cap:`; ADR 0086 |
 | Рабочий стол: кнопка голоса молчит / Алиса не в панели | `AaBridgeCore.phoneAssistant` → `DesktopKeys.voice` → `LauncherActions.toggleAssistant`, слот `EmbedHost.alice`; запасной `dex/PhoneAssistant`; в логе `ASSIST`, `EMBED alice`; ADR 0026 |
 | Маршрут от Алисы не в плитке / висит на телефоне | `LauncherActions.assistantOpened`, `carapp/RouteIntent`, `CarAppSession.newIntent` (повторный getTemplate), `PhoneAssistant.closePhoneTasks`; в логе `ASSIST маршрут`, `CARAPP onNewIntent`; ADR 0026 |
