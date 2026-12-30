@@ -67,8 +67,9 @@ object BoxFlasher {
 
     private fun fwOf(c: BoxFlashProto.Chip): BoxFw = if (target == Target.HEADSWAP) c.headswap else c.stock
 
-    /** Прошивка под чип бокса; выбирается после getversion. */
+    /** Прошивка и чип текущего бокса; выбираются после getversion/getboxinfos и сохраняются для recheck. */
     @Volatile private var fw: BoxFw = BoxFlashProto.AK3918AN.headswap
+    @Volatile private var activeChip: BoxFlashProto.Chip? = null
 
     /** Состояния, в которых отмены нет: в бокс уже идёт заливка или установка. */
     val busy: Boolean get() = step == Step.UPLOAD || step == Step.INSTALL || step == Step.REBOOT
@@ -169,10 +170,14 @@ object BoxFlasher {
 
     private fun work(my: Int, recheck: Boolean) {
         if (recheck) {
-            // «Проверить снова»: бокс не вернулся после ребута, смотрим, появился ли
+            // «Проверить снова»: бокс не вернулся после ребута, смотрим, появился ли тот же чип
             val l = join(my, Step.LOST)
             val v = version(l, my, 20_000)
-            if (v == null || !BoxFlashProto.isCompatible(v)) throw Failed(Step.LOST, "бокс не отвечает или не наш")
+            val returned = v?.let { BoxFlashProto.chipOf(it) }
+            val expected = activeChip
+            if (returned == null || (expected != null && returned != expected)) {
+                throw Failed(Step.LOST, "бокс не отвечает или другой чип")
+            }
             finish(my, Step.DONE)
             return
         }
@@ -188,6 +193,7 @@ object BoxFlasher {
             WLog.ev(WLog.LINK, "box-flash-wrong", "answered" to (v != null))
             throw Failed(Step.WRONG, "бокс не подходит")
         }
+        activeChip = chip
         fw = fwOf(chip)
         val file = files.getValue(chip)
         WLog.ev(WLog.LINK, "box-flash-chip", "platform" to chip.platform, "fw" to fw.name)
@@ -198,6 +204,15 @@ object BoxFlasher {
             Thread.sleep(100)
         }
         setStep(my, Step.UPLOAD)
+        if (chip.proto == BoxFlashProto.Proto.HW501) {
+            uploadHw501(l, file, my)
+            setStep(my, Step.INSTALL)
+            installHw501(l, my)
+            setStep(my, Step.REBOOT)
+            waitReturn(l, my, chip, dropWaitMs = 60_000L, sendReboot = false)
+            finish(my, Step.DONE)
+            return
+        }
         upload(l, file, my)
         setStep(my, Step.INSTALL)
         val sub = http(l, "GET", BoxFlashProto.submitUrl(fw.name), null, 20_000)
@@ -207,7 +222,7 @@ object BoxFlasher {
             "resp" to resp.getOrElse(0) { "" }, "resp2" to resp.getOrElse(1) { "" }, "resp3" to resp.getOrElse(2) { "" })
         if (!BoxFlashProto.submitOk(sub)) throw Failed(Step.FAIL_UPLOAD, "submition без success download")
         setStep(my, Step.REBOOT)
-        reboot(l, my)
+        waitReturn(l, my, chip, dropWaitMs = 10_000L, sendReboot = true)
         finish(my, Step.DONE)
     }
 
@@ -371,22 +386,37 @@ object BoxFlasher {
         return l
     }
 
-    /** getversion с повторами: веб-панель поднимается позже Wi-Fi. null - не ответила за [ms]. */
+    /** getversion (Suding) или getboxinfos (HW501) с повторами: веб-панель поднимается позже Wi-Fi. null - не ответила за [ms]. */
     private fun version(l: Link, my: Int, ms: Long): Map<String, String>? {
         val end = System.currentTimeMillis() + ms
         while (true) {
             alive(my)
-            try {
-                if (l.net != null && !l.lost) return BoxFlashProto.parseVersion(http(l, "GET", "${BoxFlashProto.HOST}/cgi-bin/getversion.cgi", null, 4_000))
-            } catch (e: IOException) {
-                WLog.ev(WLog.LINK, "box-flash-version-retry", "err" to e.javaClass.simpleName)
+            if (l.net != null && !l.lost) {
+                try {
+                    return BoxFlashProto.parseVersion(http(l, "GET", "${BoxFlashProto.HOST}/cgi-bin/getversion.cgi", null, 4_000))
+                } catch (e: IOException) {
+                    WLog.ev(WLog.LINK, "box-flash-version-retry", "err" to e.javaClass.simpleName)
+                }
+                try {
+                    val info = BoxFlashProto.parseHw501Info(http(l, "GET", "${BoxFlashProto.HOST}/getboxinfos", null, 4_000))
+                    if (info.isNotEmpty()) return info
+                } catch (e: IOException) {
+                    WLog.ev(WLog.LINK, "box-flash-hw501-retry", "err" to e.javaClass.simpleName)
+                }
             }
             if (System.currentTimeMillis() >= end) return null
             Thread.sleep(1_500)
         }
     }
 
-    private fun http(l: Link, method: String, url: String, body: ByteArray?, readMs: Int): String {
+    private fun http(
+        l: Link,
+        method: String,
+        url: String,
+        body: ByteArray?,
+        readMs: Int,
+        contentType: String = BoxFlashProto.CONTENT_TYPE,
+    ): String {
         val n = l.net ?: throw IOException("нет сети бокса")
         val c = n.openConnection(URL(url)) as HttpURLConnection
         try {
@@ -398,7 +428,7 @@ object BoxFlasher {
             if (body != null) {
                 c.doOutput = true
                 c.setFixedLengthStreamingMode(body.size)
-                c.setRequestProperty("Content-Type", BoxFlashProto.CONTENT_TYPE)
+                c.setRequestProperty("Content-Type", contentType)
                 c.outputStream.use { it.write(body) }
             }
             val code = c.responseCode
@@ -412,50 +442,97 @@ object BoxFlasher {
 
     // --- заливка, ребут ---
 
+    private fun uploadChunks(l: Link, my: Int, n: Int, send: (Int) -> Unit) {
+        for (i in 0 until n) {
+            alive(my)
+            if (l.lost) throw Failed(Step.FAIL_UPLOAD, "сеть бокса пропала на куске ${i + 1}/$n")
+            try {
+                send(i)
+            } catch (e: IOException) {
+                throw Failed(Step.FAIL_UPLOAD, "кусок ${i + 1}/$n: ${e.javaClass.simpleName} ${e.message}", e)
+            }
+            progress = (i + 1) * 100 / n
+        }
+    }
+
     private fun upload(l: Link, f: File, my: Int) {
         val data = f.readBytes()
         val n = BoxFlashProto.chunks(data.size.toLong())
         var last = ""
-        for (i in 0 until n) {
-            alive(my)
-            if (l.lost) throw Failed(Step.FAIL_UPLOAD, "сеть бокса пропала на куске ${i + 1}/$n")
+        uploadChunks(l, my, n) { i ->
             val off = i * BoxFlashProto.CHUNK
             val len = minOf(BoxFlashProto.CHUNK, data.size - off)
             val name = BoxFlashProto.chunkName(i, n, fw.name, fw.md5)
-            val resp = try {
-                http(l, "POST", "${BoxFlashProto.HOST}/cgi-bin/downfile.cgi", BoxFlashProto.multipart(name, data, off, len), 20_000)
-            } catch (e: IOException) {
-                throw Failed(Step.FAIL_UPLOAD, "кусок ${i + 1}/$n: ${e.javaClass.simpleName} ${e.message}", e)
-            }
+            val resp = http(l, "POST", "${BoxFlashProto.HOST}/cgi-bin/downfile.cgi", BoxFlashProto.multipart(name, data, off, len), 20_000)
             if (!BoxFlashProto.chunkOk(resp)) throw Failed(Step.FAIL_UPLOAD, "кусок ${i + 1}/$n без success")
             last = resp
-            progress = (i + 1) * 100 / n
         }
         if (!BoxFlashProto.lastChunkOk(last)) throw Failed(Step.FAIL_UPLOAD, "нет file check success")
         WLog.ev(WLog.LINK, "box-flash-uploaded", "chunks" to n)
     }
 
+    private fun uploadHw501(l: Link, f: File, my: Int) {
+        val data = f.readBytes()
+        val n = BoxFlashProto.hw501Chunks(data.size.toLong())
+        uploadChunks(l, my, n) { i ->
+            val body = BoxFlashProto.hw501ChunkJson(BoxFlashProto.HW501_VERSION, i, data)
+            val resp = http(l, "POST", "${BoxFlashProto.HOST}/uploadappdatas", body, 20_000, BoxFlashProto.JSON_CONTENT_TYPE)
+            if (!BoxFlashProto.hw501ChunkOk(resp, i)) throw Failed(Step.FAIL_UPLOAD, "кусок ${i + 1}/$n: $resp")
+        }
+        WLog.ev(WLog.LINK, "box-flash-hw501-uploaded", "chunks" to n)
+    }
+
+    /** После /requestupdate запись в /dev/by-name/app уже могла начаться, поэтому любой сбой ведёт в LOST, а не FAIL_UPLOAD. */
+    private fun installHw501(l: Link, my: Int) {
+        val req = try {
+            http(l, "POST", "${BoxFlashProto.HOST}/requestupdate", ByteArray(0), 20_000, BoxFlashProto.JSON_CONTENT_TYPE)
+        } catch (e: IOException) {
+            throw Failed(Step.LOST, "сбой /requestupdate HW501: ${e.message}", e)
+        }
+        WLog.ev(WLog.LINK, "box-flash-hw501-request", "resp" to req.take(120))
+        val end = System.currentTimeMillis() + 90_000
+        while (System.currentTimeMillis() < end) {
+            alive(my)
+            val st = try {
+                http(l, "POST", "${BoxFlashProto.HOST}/getupdatestatus", ByteArray(0), 10_000, BoxFlashProto.JSON_CONTENT_TYPE)
+            } catch (_: IOException) {
+                ""
+            }
+            val pct = BoxFlashProto.hw501Percent(st)
+            if (pct == 100) {
+                WLog.ev(WLog.LINK, "box-flash-hw501-done", "pct" to pct)
+                return
+            }
+            Thread.sleep(500)
+        }
+        throw Failed(Step.LOST, "таймаут /getupdatestatus HW501")
+    }
+
     /**
-     * Ребут. Если звать reboot.cgi сразу после submition, бокс не перезагружается: ждём 3 с, зовём и ждём пропажи сети до 10 с,
-     * не пропала - зовём ещё раз. Потом ждём возврата сети до 90 с и спрашиваем версию.
+     * Перезагрузка и проверка возврата того же чипа. Suding перезагружаем через reboot.cgi с повтором;
+     * HW501 ждёт ручного переподключения питания (после 100% dd).
      */
-    private fun reboot(l: Link, my: Int) {
-        sleep(my, 3_000)
+    private fun waitReturn(l: Link, my: Int, chip: BoxFlashProto.Chip, dropWaitMs: Long, sendReboot: Boolean) {
         var cur = l
         var dropped = false
-        for (attempt in 1..3) {
-            try {
-                http(cur, "GET", "${BoxFlashProto.HOST}/cgi-bin/reboot.cgi", null, 5_000)
-            } catch (_: IOException) {
-                // бокс мог оборвать ответ, уходя в ребут: исход видно по сети
+        if (sendReboot) {
+            sleep(my, 3_000)
+            for (attempt in 1..3) {
+                try {
+                    http(cur, "GET", "${BoxFlashProto.HOST}/cgi-bin/reboot.cgi", null, 5_000)
+                } catch (_: IOException) {
+                    // бокс мог оборвать ответ, уходя в ребут: исход видно по сети
+                }
+                WLog.ev(WLog.LINK, "box-flash-reboot-sent", "attempt" to attempt)
+                if (await(my, dropWaitMs) { cur.lost }) {
+                    dropped = true
+                    break
+                }
             }
-            WLog.ev(WLog.LINK, "box-flash-reboot-sent", "attempt" to attempt)
-            if (await(my, 10_000) { cur.lost }) {
-                dropped = true
-                break
-            }
+        } else {
+            dropped = await(my, dropWaitMs) { cur.lost }
         }
-        if (!dropped) throw Failed(Step.LOST, "сеть бокса не пропала после reboot.cgi")
+        if (!dropped) throw Failed(Step.LOST, "сеть бокса не пропала после прошивки")
         val end = System.currentTimeMillis() + 90_000
         // тот же запрос обычно сам ловит возвращённую сеть; не поймал за 30 с - просим заново
         if (!await(my, 30_000) { !cur.lost || cur.unavailable }) {
@@ -467,7 +544,7 @@ object BoxFlasher {
             await(my, end - System.currentTimeMillis()) { fresh.net != null || fresh.unavailable }
         }
         val v = version(cur, my, maxOf(0L, end - System.currentTimeMillis()))
-        if (v == null || !BoxFlashProto.isCompatible(v)) throw Failed(Step.LOST, "бокс не вернулся")
+        if (v == null || BoxFlashProto.chipOf(v) != chip) throw Failed(Step.LOST, "бокс не вернулся")
     }
 
     private fun sleep(my: Int, ms: Long) {
