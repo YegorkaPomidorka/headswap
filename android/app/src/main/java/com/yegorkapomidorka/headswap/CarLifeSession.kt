@@ -159,6 +159,14 @@ class CarLifeSession(
     private val mobisAaCeiling = IdrBitrateCeiling(AaBridgeCore.MOBIS_BITRATE)
     private val mobisStubCeiling = IdrBitrateCeiling(AaBridgeCore.MOBIS_BITRATE)
 
+    // сторож тишины после STATISTIC_INFO (GAC A08): Handshake.stallStep
+    @Volatile private var statAtMs = 0L                 // 0 - STATISTIC_INFO ещё не было
+    @Volatile private var huSpokeAfterStat = false
+    private var stallRetried = false                    // только нить cl-sched
+    // GAC A08: CarLife в фоне после запуска ГУ - просим вывести его (Handshake.foregroundAskStep)
+    @Volatile private var huVideoRequested = false      // пришёл VIDEO_ENCODER_INIT
+    @Volatile private var foregroundAsks = 0            // сколько REQUEST_GO_TO_FOREGROUND ушло; пишет только cl-sched
+
     // находки для итогового резюме
     private var huVersion = "-"
     private var sawAuthRequest = false
@@ -314,6 +322,10 @@ class CarLifeSession(
     // ---------------- чтение ----------------
 
     private fun dispatch(chan: Int, inner: ByteArray) {
+        if (statAtMs != 0L && !huSpokeAfterStat) {
+            huSpokeAfterStat = true
+            if (bridge.huGacStall) AppLog.i("сторож: ГУ ответила через ${SystemClock.elapsedRealtime() - statAtMs} мс после STATISTIC_INFO")
+        }
         if (Ch.isCmdStyle(chan)) {
             val m = Wire.parseCmd(inner)
             if (m == null) {
@@ -413,7 +425,7 @@ class CarLifeSession(
                 AppLog.i("== HU_INFO: $huInfo")
                 PbReader.parse(m.body)?.let {
                     WLog.ev(WLog.HS, "HU_INFO", "manufacturer" to PbReader.str(it, 13), "model" to PbReader.str(it, 14))
-                    bridge.onHuInfo(PbReader.str(it, 13), PbReader.str(it, 14), PbReader.str(it, 15), PbReader.str(it, 2))
+                    bridge.onHuInfo(PbReader.str(it, 13), PbReader.str(it, 14), PbReader.str(it, 15), PbReader.str(it, 2), PbReader.str(it, 8))
                     CarLifeState.huName = listOfNotNull(PbReader.str(it, 13), PbReader.str(it, 14))
                         .filter { s -> s.isNotBlank() }.joinToString(" ").ifEmpty { null }
                     CarLifeState.huName?.let { n -> onHuId(n, null) }
@@ -437,6 +449,7 @@ class CarLifeSession(
                 scheduleMobisMic()
                 logDesay()
                 for (c in Handshake.onStatisticInfo(sendFeatureConfigRequest = true)) sendCmd(c.type, c.body)
+                if (bridge.huGacStall && statAtMs == 0L) armStallWatch()
             }
             Msg.HU_AUTHEN_REQUEST -> {
                 sawAuthRequest = true
@@ -522,7 +535,10 @@ class CarLifeSession(
                 AppLog.i("== HU_AUTHEN_RESULT: $ok")
                 CarLifeState.auth += " -> HU_AUTHEN_RESULT=$ok"
             }
-            Msg.VIDEO_ENCODER_INIT -> onVideoInit(m)
+            Msg.VIDEO_ENCODER_INIT -> {
+                huVideoRequested = true
+                onVideoInit(m)
+            }
             Msg.VIDEO_ENCODER_START -> onVideoStart()
             Msg.VIDEO_ENCODER_PAUSE -> {
                 paused = true
@@ -595,6 +611,7 @@ class CarLifeSession(
                 }
             }
             Msg.MD_EXIT -> close("ГУ прислало MD_EXIT")
+            Msg.GO_TO_FOREGROUND -> if (foregroundAsks > 0) AppLog.i("== ГУ ответила GO_TO_FOREGROUND на наш REQUEST_GO_TO_FOREGROUND", true)
             else -> Unit // всё остальное только в логе
         }
     }
@@ -679,6 +696,56 @@ class CarLifeSession(
             }, Handshake.START_FALLBACK_MS, TimeUnit.MILLISECONDS)
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             // сессия уже закрывается
+        }
+    }
+
+    /**
+     * GAC A08: сторож тишины после STATISTIC_INFO (решения - [Handshake.stallStep]). Проверки на cl-sched в моменты
+     * [Handshake.STALL_RETRY_MS] и [Handshake.STALL_CLOSE_MS]; закрытие с [Handshake.STALL_CLOSE_REASON] -
+     * BridgeService переоткроет аксессуар, если он ещё на месте.
+     */
+    private fun armStallWatch() {
+        statAtMs = SystemClock.elapsedRealtime()
+        AppLog.i("сторож: жду ответа ГУ после STATISTIC_INFO, повтор через ${Handshake.STALL_RETRY_MS} мс, переподключение через ${Handshake.STALL_CLOSE_MS} мс")
+        try {
+            for (at in longArrayOf(Handshake.STALL_RETRY_MS, Handshake.STALL_CLOSE_MS)) {
+                sched.schedule({ stallCheck() }, at, TimeUnit.MILLISECONDS)
+            }
+            for (at in Handshake.FOREGROUND_ASK_AT_MS) {
+                sched.schedule({ foregroundCheck() }, at, TimeUnit.MILLISECONDS)
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // сессия уже закрывается
+        }
+    }
+
+    /** Нить cl-sched. CarLife на ГУ в фоне (видео не просила): просим вывести его на экран. */
+    private fun foregroundCheck() {
+        if (closed.get()) return
+        val elapsed = SystemClock.elapsedRealtime() - statAtMs
+        if (!Handshake.foregroundAskStep(elapsed, huVideoRequested, foregroundAsks)) return
+        foregroundAsks++
+        AppLog.i("ГУ не просит видео $elapsed мс после STATISTIC_INFO: CarLife в фоне? шлю REQUEST_GO_TO_FOREGROUND (#$foregroundAsks)", true)
+        sendCmd(Msg.REQUEST_GO_TO_FOREGROUND, null)
+    }
+
+    /** Нить cl-sched. */
+    private fun stallCheck() {
+        if (closed.get()) return
+        val elapsed = SystemClock.elapsedRealtime() - statAtMs
+        when (Handshake.stallStep(elapsed, huSpokeAfterStat, stallRetried)) {
+            Handshake.StallAction.NONE -> Unit
+            Handshake.StallAction.RETRY -> {
+                stallRetried = true
+                AppLog.i("сторож: ГУ молчит $elapsed мс после STATISTIC_INFO, повторяю FOREGROUND + MD_FEATURE_CONFIG_REQUEST", true)
+                sendCmd(Msg.FOREGROUND, null)
+                sendCmd(Msg.MD_FEATURE_CONFIG_REQUEST, null)
+            }
+            Handshake.StallAction.CLOSE -> {
+                AppLog.i("сторож: ГУ молчит $elapsed мс после STATISTIC_INFO и после повтора, закрываю сессию для переподключения", true)
+                // не с cl-sched: close() зовёт sched.shutdownNow(), прерывание задело бы остановку видео и транспорта
+                Thread({ close(Handshake.STALL_CLOSE_REASON) }, "cl-stall-close").start()
+            }
         }
     }
 

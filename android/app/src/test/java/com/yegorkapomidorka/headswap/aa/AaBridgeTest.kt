@@ -195,6 +195,28 @@ class AaBridgeCoreTest {
     }
 
     @Test
+    fun gacStallFlagFromDisplayOrChannelNotHonda() {
+        assertFalse(core.huGacStall)
+        core.onHuInfo("Renesas", "G6SH-r8a7796", "g6sh_a08", "g6sh", "PQ2A.190405.003")
+        core.onHuStatistic("20082122")
+        assertFalse(core.huGacStall)
+        core.onHuInfo("Renesas", "G6SH-r8a7796", "g6sh_a08", "g6sh", "GAC_A08_NAV_02_11.60_211123_R")
+        assertTrue(core.huGacStall)
+        core.attach(link)
+        assertFalse(core.huGacStall)
+        core.onHuStatistic("20492136")                        // только канал, HU_INFO без display
+        assertTrue(core.huGacStall)
+        core.attach(link)
+        core.onHuInfo(null, null, null, null, "GAC_HONDA")    // GAC Honda: канал Honda снимает флаг
+        core.onHuStatistic("20832125")
+        assertFalse(core.huGacStall)
+        core.attach(link)
+        core.onHuInfo(null, null, null, null, null)
+        core.onHuStatistic(null)
+        assertFalse(core.huGacStall)
+    }
+
+    @Test
     fun huThemeDrivesAaNightModeAndSurvivesPeerReconnect() {
         val p = FakePeer()
         core.peer = p
