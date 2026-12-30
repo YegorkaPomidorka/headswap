@@ -92,4 +92,37 @@ class BoxFlashProtoTest {
         )
         assertEquals("http://192.168.1.101/cgi-bin/submition.cgi?filename=a.swu&", BoxFlashProto.submitUrl("a.swu"))
     }
+
+    @Test fun hw501InfoAndProtocol() {
+        val info = BoxFlashProto.parseHw501Info(
+            """{"hwtype":501,"appversioncode":129,"appversionstr":"20260122129","sysversionstr":"20260318","devicename":"smartBox-B2E9"}""",
+        )
+        assertEquals("HW501", info["platform"])
+        assertEquals("flyound", info["custom"])
+        assertEquals("20260122129 / 20260318", info["system_version"])
+        assertEquals(BoxFlashProto.HW501, BoxFlashProto.chipOf(info))
+        assertTrue(BoxFlashProto.isCompatible(info))
+        val unknown = BoxFlashProto.parseHw501Info("""{"hwtype":999,"sysversionstr":"20260318"}""")
+        assertEquals(null, unknown["custom"])
+        assertEquals("20260318", unknown["system_version"])
+        assertEquals(null, BoxFlashProto.chipOf(unknown))
+
+        assertEquals(137, BoxFlashProto.hw501Chunks(BoxFlashProto.HW501.headswap.size))
+        assertEquals(137, BoxFlashProto.hw501Chunks(BoxFlashProto.HW501.stock.size))
+
+        val chunkJson = BoxFlashProto.hw501ChunkJson(131, 0, byteArrayOf(0x41, 0x42, 0x43)).decodeToString()
+        assertTrue(chunkJson.contains(""""pos":0"""))
+        assertTrue(chunkJson.contains(""""count":1"""))
+        assertTrue(chunkJson.contains(""""filesize":3"""))
+        assertTrue(chunkJson.contains(""""datasize":3"""))
+        assertTrue(chunkJson.contains(""""data":"QUJD""""))
+
+        assertTrue(BoxFlashProto.hw501ChunkOk("""{"result":1,"pos":3,"count":137}""", 3))
+        assertFalse(BoxFlashProto.hw501ChunkOk("""{"result":0,"pos":3}""", 3))
+        assertFalse(BoxFlashProto.hw501ChunkOk("""{"result":1,"pos":2}""", 3))
+        assertEquals(100, BoxFlashProto.hw501Percent("""{"percent":100,"version":131}"""))
+        assertEquals(null, BoxFlashProto.hw501Percent("""{"percent":101,"version":131}"""))
+        assertEquals(null, BoxFlashProto.hw501Percent("""{"percent":-1,"version":131}"""))
+        assertEquals(null, BoxFlashProto.hw501Percent("{}"))
+    }
 }

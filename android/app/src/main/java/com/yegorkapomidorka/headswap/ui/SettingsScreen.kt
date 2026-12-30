@@ -1363,7 +1363,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         return c.vbox(2).apply {
             addView(row("", c.getString(R.string.fl_col_need), c.getString(R.string.fl_col_this), false, header = true))
             addView(row(c.getString(R.string.fl_row_chip), BoxFlashProto.CHIPS.joinToString(" / ") { it.platform }, w["platform"], true))
-            addView(row(c.getString(R.string.fl_row_fw), "Suding", w["custom"], true))
+            addView(row(c.getString(R.string.fl_row_fw), "Suding / Flyound", w["custom"], true))
             addView(row(c.getString(R.string.fl_row_ver), "—", w["system_version"], false))
             addView(row(c.getString(R.string.fl_row_wifi), "—", fl.boxName, false))
         }

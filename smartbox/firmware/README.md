@@ -209,3 +209,30 @@ md5 `ae3a7c25c547b9863da5b8fd35cdfef8` (от aaonly2 отличается дву
 - setsockopt проверен только дизасмом;
 - aaonly3: что на AX без fork гаджет переводит в аксессуар именно AoaService основного процесса (на AK проверено
   машиной, на AX — только дизасм); что `/etc/start_accessory.sh` есть в rootfs AX.
+
+## HW501 (Allwinner V821, RISC-V 32-bit, Flyound)
+
+Под тем же SSID `smartBox-XXXX` (пароль `88888888`, пример: `https://aliexpress.ru/item/1005011873493108.html`)
+встречаются боксы `hwtype: 501` на Allwinner V821 (RV32IMAC + AndeStar v5). Панель `index_cptowlcp.html`
+(`/getboxinfos`, `/uploadappdatas`, `/requestupdate`, `/getupdatestatus`), прошивка — обычный `tar` с `app.img`
+(Squashfs 4.0, xz, блок 256 КиБ) и `appmd5sum.txt`, без подписи.
+
+Скрипты: `patch_hw501_cpaaproxy.py` (патчит только `bin/CPAAProxyEx`, стандартный RV32IMAC, сверяет исходные байты),
+`build_hw501.py` (собирает воспроизводимый `hs-hw501-aaonly1.tar` из стока `hw501_v131.tar`, md5 стока
+`ef101896b519cbdcb74e5636bee1396a`), заливка `../relay/flash_hw501.py`.
+
+| Адрес в `CPAAProxyEx` | Что делает патч |
+|---|---|
+| `0x3bf30`, `0x3c1b8`, `0x3c1e8` | `onRecvIODatas`: сырой `read(fd, buf, 0x4000)` → `writeAOADatas` (без разбора 4-байтного AA-заголовка); `EAGAIN`/`EINTR` без сброса |
+| `0x37d88` | сторож простоя: `j 0x37838`, активная сессия не рвётся по 6 с / 10 с тишины |
+| `0x355a8` | `switch_android`: `nop` вместо запуска фейкового `GalProxy` |
+| `0x39500`, `0x39524` | инициализация режима: всегда AA-only (`mode=2`) |
+| `0x642a8` → `0x3c218` | `ACCESSORY=START`: игнор повторного `START`, если `/dev/usb_accessory` уже открыт |
+| `0x3a344` → `0x3c228`, `0x3ba5e`, `0x3bfda` | RFCOMM: сразу после `type=4` шлёт `type=1` и `type=3`, порог длины кадра снижен с 5 до 4 байт (`T_INFO_REQUEST`) |
+
+Сборка: `python3 build_hw501.py hw501_v131.tar hs-hw501-aaonly1.tar` → 4 475 392 Б, md5 `0f3e4201295f65c705e2748cf099264d`
+(`app.img` 4 472 832 Б, как у стока; `UpdateServer`, `web/` и `blueware` не тронуты).
+
+Проверено на живом боксе и в машине (Citroën C5 X, 2026-12-30): прошивка через `flash_hw501.py`, ребут,
+RFCOMM + Wi-Fi + TCP с обычным `headswap`, стабильные 30,0 fps (бэклог 0 мс, слив до 6,9 МиБ/с, видео + аудио).
+
