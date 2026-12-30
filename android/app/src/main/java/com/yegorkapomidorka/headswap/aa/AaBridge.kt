@@ -390,6 +390,8 @@ class AaBridgeCore(
     @Volatile var huHonda20772122 = false      // Honda XR-V 2022 (channel 20772122, h1235): IDR ≥ ~600 КиБ - ГУ сбрасывает USB (EIO)
     @Volatile var huBonAuto20362105 = false    // Bon-Auto (Mitsubishi Outlander, channel 20362105, h1063/h1111): низ кадра - каша при любом разрешении, EIO; пробуем потолок битрейта
         private set
+    @Volatile var huGacStall = false           // GAC A08 (channel 20492136 / display GAC_*): после простоя молчит после STATISTIC_INFO, сторож переподключает
+        private set
     @Volatile var huMobisNx4c = false          // Hyundai Tucson NX4 (Mobis CCNC, channel 20022188, h242): всё как у Baidu (запись AOA, keepalive, MIC, энкодер 20 fps)
         private set
     @Volatile var musicRateProvider: () -> MusicRate = { MusicRate.DEFAULT }
@@ -785,6 +787,7 @@ class AaBridgeCore(
         idrCapGuard.reset()
         idrCapAtFloor = false
         huMobisNx4c = false                    // HU_INFO / STATISTIC_INFO придут заново в этой сессии
+        huGacStall = false                     // HU_INFO / STATISTIC_INFO придут заново в этой сессии
         huVwCns2Delphi = false                 // STATISTIC_INFO придёт заново в этой сессии
         huVwCns3_20082122 = false              // STATISTIC_INFO придёт заново в этой сессии
         huNavInMedia = false                   // STATISTIC_INFO придёт заново в этой сессии
@@ -1136,10 +1139,11 @@ class AaBridgeCore(
 
     /**
      * HU_INFO ГУ разобран: Desay G6S опознаём по производителю и модели (другие ГУ Desay SV под запрет не попадают),
-     * Hyundai CN7 - по product.
+     * Hyundai CN7 - по product, GAC - по префиксу display.
      */
-    fun onHuInfo(manufacturer: String?, model: String?, product: String? = null, board: String? = null) {
+    fun onHuInfo(manufacturer: String?, model: String?, product: String? = null, board: String? = null, display: String? = null) {
         if (board == MOBIS_BOARD || model == MOBIS_BOARD) enableMobisNx4c()
+        if (display != null && display.startsWith(GAC_DISPLAY_PREFIX)) huGacStall = true
         if (manufacturer == DESAY_MANUFACTURER && model == DESAY_G6S_MODEL) huDesayG6S = true
         vwIdName = manufacturer
         if (manufacturer == VW_BT_1420_MANUFACTURER) huVwBt1420 = true
@@ -1261,6 +1265,9 @@ class AaBridgeCore(
             huHonda = true
             log("BRIDGE ГУ Honda (channel $channel): roadName под приборку, стрелки после SUBSCRIBE_START, перевзвод NAVI 0->1", true)
         }
+        if (channel == GAC_20492136_CHANNEL) huGacStall = true
+        if (huGacStall && isHondaChannel(channel)) huGacStall = false     // GAC Honda - марка Honda, обход не её
+        if (huGacStall) log("BRIDGE ГУ GAC (channel $channel): сторож тишины после STATISTIC_INFO включён", true)
         vwIdChannel = channel
         updateVwId()
     }
@@ -3714,6 +3721,10 @@ class AaBridgeCore(
 
         fun isHondaChannel(channel: String?) =
             channel != null && channel.length == 8 && HONDA_CHANNEL_PREFIXES.any { channel.startsWith(it) }
+        /** GAC A08 (Renesas G6SH, CarLife 3.0.0): на первом подключении после простоя молчит после STATISTIC_INFO. */
+        const val GAC_20492136_CHANNEL = "20492136"
+        /** HU_INFO.display у ГУ GAC: "GAC_A08_NAV_02_11.60_211123_R". */
+        const val GAC_DISPLAY_PREFIX = "GAC_"
         const val HONDA_20772121_CHANNEL = "20772121"     // Honda Civic 11 2023 (Китай, h295/h1000): из обходов только BT-источник
         const val HONDA_20772120_CHANNEL = "20772120"     // Honda CR-V (h1050): из обходов только BT-источник
         const val HONDA_20832125_CHANNEL = "20832125"     // Honda Vezel (ГУ Егора)

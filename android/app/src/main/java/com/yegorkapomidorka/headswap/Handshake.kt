@@ -135,6 +135,31 @@ object Handshake {
         return out
     }
 
+    /**
+     * GAC A08 (ch 20492136): на первом подключении после простоя ГУ доходит до 100% и молчит после STATISTIC_INFO
+     * (ни FEATURE_CONFIG, ни VIDEO_ENCODER_INIT), сама не оживает; рабочие сессии отвечают за 40-300 мс.
+     * Через [STALL_RETRY_MS] тишины повторяем FOREGROUND + FEATURE_CONFIG_REQUEST, через [STALL_CLOSE_MS] закрываем
+     * сессию и переоткрываем аксессуар.
+     */
+    const val STALL_RETRY_MS = 3_000L
+    const val STALL_CLOSE_MS = 8_000L
+
+    /** Причина закрытия сессии сторожем [stallStep]: по ней BridgeService переоткрывает аксессуар. */
+    const val STALL_CLOSE_REASON = "ГУ молчит после STATISTIC_INFO"
+
+    enum class StallAction { NONE, RETRY, CLOSE }
+
+    /**
+     * Шаг сторожа тишины после STATISTIC_INFO. [huSpoke] - от ГУ пришло хоть что-то после STATISTIC_INFO,
+     * [retried] - повтор уже ушёл. Ответила ГУ - сторож больше ничего не делает.
+     */
+    fun stallStep(elapsedMs: Long, huSpoke: Boolean, retried: Boolean): StallAction = when {
+        huSpoke || elapsedMs < STALL_RETRY_MS -> StallAction.NONE
+        elapsedMs >= STALL_CLOSE_MS -> StallAction.CLOSE
+        !retried -> StallAction.RETRY
+        else -> StallAction.NONE
+    }
+
     /** Что Baidu шлёт ГУ при голосовой инициализации после подключения. */
     enum class MicStart { NONE, WAKEUP_START, END }
 

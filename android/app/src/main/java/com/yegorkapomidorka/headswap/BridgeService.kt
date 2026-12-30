@@ -458,6 +458,11 @@ class BridgeService : Service() {
             return
         }
 
+        startUsbSession()
+    }
+
+    /** Открыть USB-аксессуар ГУ и начать сессию; нет аксессуара или разрешения - [failStart]. */
+    private fun startUsbSession() {
         val usb = getSystemService(UsbManager::class.java)
         val acc = usb.accessoryList?.firstOrNull()
         if (acc == null) {
@@ -1662,6 +1667,18 @@ class BridgeService : Service() {
         if (h == null) finish()
     }
 
+    /**
+     * После закрытия сторожем ([Handshake.STALL_CLOSE_REASON]). Аксессуар пропал - ГУ переподключается сама,
+     * придёт новый USB_ACCESSORY_ATTACHED; на месте - открываем заново, как при подключении кабеля.
+     */
+    private fun reopenAfterStall() {
+        if (stopRequested || session != null) return
+        val acc = getSystemService(UsbManager::class.java).accessoryList?.firstOrNull()
+        AppLog.i("сторож: через $STALL_REOPEN_MS мс аксессуар ${if (acc == null) "пропал, жду ГУ" else "на месте, открываю заново"}")
+        WLog.ev(WLog.LINK, "stall-reopen", "accessory" to (acc != null))
+        if (acc == null) failStart() else startUsbSession()
+    }
+
     private fun onSessionClosed(s: CarLifeSession, reason: String) {
         AppLog.i("сервис: сессия завершена ($reason)")
         if (session !== s) return
@@ -1669,6 +1686,8 @@ class BridgeService : Service() {
         session = null
         markCarSeen()
         CarLifeState.wirelessSession = false
+        // GAC A08: сторож закрыл молчащую сессию сам, кабель на месте - переоткрываем аксессуар, а не ждём человека
+        val stallReopen = reason == Handshake.STALL_CLOSE_REASON && !stopRequested && s.transportKind == TransportCaps.USB_AOA.kind
         if (dongle != null && !stopRequested) {
             // свисток: ServerSocket живёт дальше, стик подключится заново; сервис не гасим
             CarLifeState.wireless = getString(R.string.dongle_state_waiting, DongleListener.PORT)
@@ -1685,7 +1704,7 @@ class BridgeService : Service() {
             stopCarNet(CarNetEvent.AUTO_OFF, "auto-off")
             WLog.ev(WLog.TRIGGER, "auto-off", "after" to "session")
         }
-        if (!wifiBMode && autoMode && !stopRequested && BuildConfig.WIRELESS_BETA && s.transportKind == TransportCaps.USB_AOA.kind) {
+        if (!stallReopen && !wifiBMode && autoMode && !stopRequested && BuildConfig.WIRELESS_BETA && s.transportKind == TransportCaps.USB_AOA.kind) {
             // кабель выдернули, а машина рядом по Bluetooth: новый ACL не придёт, ждать по воздуху начнём сами (h214)
             usbToAirPending = true
             main.removeCallbacks(usbToAirTick)
@@ -1699,8 +1718,9 @@ class BridgeService : Service() {
         if (boxWanted && !stopRequested) scheduleBoxRearm(afterSession = true)
         else if (wasBox) CarLifeState.wlStage = WlStage.OFF
         val h = host
+        if (stallReopen) main.postDelayed(::reopenAfterStall, STALL_REOPEN_MS)
         if (h == null) {
-            if ((!wifiBMode && !usbToAirPending && dongle == null && !boxOn) || stopRequested) finish()
+            if (!stallReopen && ((!wifiBMode && !usbToAirPending && dongle == null && !boxOn) || stopRequested)) finish()
         } else {
             // обрыв USB: CarLife закрыт, AA держим graceMs (или закрываем сразу, если Стоп)
             h.onUsbSessionClosed(immediate = stopRequested)
@@ -1819,6 +1839,8 @@ class BridgeService : Service() {
         private const val USB_TO_AIR_NOTIF_ID = 5
         /** Пауза после конца USB-сессии перед ожиданием по воздуху: успеть увидеть переподключение аксессуара. */
         private const val USB_TO_AIR_MS = 3_000L
+        /** Пауза между закрытием молчащей сессии сторожем и проверкой аксессуара: ГУ успеет сбросить USB, если сбросит. */
+        private const val STALL_REOPEN_MS = 1_000L
         private const val USB_TO_AIR_NOTIF_MS = 60_000L
         private const val BT_HINT_NOTIF_ID = 3
         private const val WIFI_OFF_NOTIF_ID = 4
