@@ -163,6 +163,9 @@ class CarLifeSession(
     @Volatile private var statAtMs = 0L                 // 0 - STATISTIC_INFO ещё не было
     @Volatile private var huSpokeAfterStat = false
     private var stallRetried = false                    // только нить cl-sched
+    // GAC A08: CarLife в фоне после запуска ГУ - просим вывести его (Handshake.foregroundAskStep)
+    @Volatile private var huVideoRequested = false      // пришёл VIDEO_ENCODER_INIT
+    @Volatile private var foregroundAsks = 0            // сколько REQUEST_GO_TO_FOREGROUND ушло; пишет только cl-sched
 
     // находки для итогового резюме
     private var huVersion = "-"
@@ -532,7 +535,10 @@ class CarLifeSession(
                 AppLog.i("== HU_AUTHEN_RESULT: $ok")
                 CarLifeState.auth += " -> HU_AUTHEN_RESULT=$ok"
             }
-            Msg.VIDEO_ENCODER_INIT -> onVideoInit(m)
+            Msg.VIDEO_ENCODER_INIT -> {
+                huVideoRequested = true
+                onVideoInit(m)
+            }
             Msg.VIDEO_ENCODER_START -> onVideoStart()
             Msg.VIDEO_ENCODER_PAUSE -> {
                 paused = true
@@ -605,6 +611,7 @@ class CarLifeSession(
                 }
             }
             Msg.MD_EXIT -> close("ГУ прислало MD_EXIT")
+            Msg.GO_TO_FOREGROUND -> if (foregroundAsks > 0) AppLog.i("== ГУ ответила GO_TO_FOREGROUND на наш REQUEST_GO_TO_FOREGROUND", true)
             else -> Unit // всё остальное только в логе
         }
     }
@@ -704,9 +711,22 @@ class CarLifeSession(
             for (at in longArrayOf(Handshake.STALL_RETRY_MS, Handshake.STALL_CLOSE_MS)) {
                 sched.schedule({ stallCheck() }, at, TimeUnit.MILLISECONDS)
             }
+            for (at in Handshake.FOREGROUND_ASK_AT_MS) {
+                sched.schedule({ foregroundCheck() }, at, TimeUnit.MILLISECONDS)
+            }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             // сессия уже закрывается
         }
+    }
+
+    /** Нить cl-sched. CarLife на ГУ в фоне (видео не просила): просим вывести его на экран. */
+    private fun foregroundCheck() {
+        if (closed.get()) return
+        val elapsed = SystemClock.elapsedRealtime() - statAtMs
+        if (!Handshake.foregroundAskStep(elapsed, huVideoRequested, foregroundAsks)) return
+        foregroundAsks++
+        AppLog.i("ГУ не просит видео $elapsed мс после STATISTIC_INFO: CarLife в фоне? шлю REQUEST_GO_TO_FOREGROUND (#$foregroundAsks)", true)
+        sendCmd(Msg.REQUEST_GO_TO_FOREGROUND, null)
     }
 
     /** Нить cl-sched. */

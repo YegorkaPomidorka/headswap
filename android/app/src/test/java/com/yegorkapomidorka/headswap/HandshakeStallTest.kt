@@ -2,6 +2,7 @@ package com.yegorkapomidorka.headswap
 
 import com.yegorkapomidorka.headswap.Handshake.StallAction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,5 +36,30 @@ class HandshakeStallTest {
     @Test
     fun retryWindowIsBeforeClose() {
         assertTrue(retry in 1 until close)
+    }
+
+    private val ask = Handshake.FOREGROUND_ASK_AT_MS
+
+    @Test
+    fun backgroundCarlifeIsAskedTwiceThenLeftAlone() {
+        assertFalse(Handshake.foregroundAskStep(ask[0] - 1, videoRequested = false, asked = 0))
+        assertTrue(Handshake.foregroundAskStep(ask[0], videoRequested = false, asked = 0))
+        assertFalse(Handshake.foregroundAskStep(ask[1] - 1, videoRequested = false, asked = 1))
+        assertTrue(Handshake.foregroundAskStep(ask[1], videoRequested = false, asked = 1))
+        assertFalse(Handshake.foregroundAskStep(ask[1] * 10, videoRequested = false, asked = ask.size))
+    }
+
+    @Test
+    fun carlifeThatAskedForVideoIsNotDisturbed() {
+        for (t in longArrayOf(0, ask[0], ask[1], ask[1] * 10)) {
+            assertFalse(Handshake.foregroundAskStep(t, videoRequested = true, asked = 0))
+        }
+    }
+
+    @Test
+    fun foregroundAsksComeBeforeStallClose() {
+        // запрос на передний план должен успеть до того, как сторож закроет сессию
+        assertTrue(ask.all { it in 1 until close })
+        assertTrue(ask.toList() == ask.sorted())
     }
 }

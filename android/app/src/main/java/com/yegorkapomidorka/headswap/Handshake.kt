@@ -160,6 +160,17 @@ object Handshake {
         else -> StallAction.NONE
     }
 
+    /**
+     * GAC A08: после запуска ГУ, пока на экране климат или меню, CarLife сам не открывается и видео не просит.
+     * Нет VIDEO_ENCODER_INIT через столько мс после STATISTIC_INFO - просим ГУ вывести CarLife (REQUEST_GO_TO_FOREGROUND).
+     * Рабочая сессия просит видео через ~80 мс после STATISTIC_INFO.
+     */
+    val FOREGROUND_ASK_AT_MS = longArrayOf(1_500L, 4_000L)
+
+    /** Просить ли ГУ выйти на передний план: видео ещё не просила, а очередной момент [FOREGROUND_ASK_AT_MS] настал. */
+    fun foregroundAskStep(elapsedMs: Long, videoRequested: Boolean, asked: Int): Boolean =
+        !videoRequested && asked < FOREGROUND_ASK_AT_MS.size && elapsedMs >= FOREGROUND_ASK_AT_MS[asked]
+
     /** Что Baidu шлёт ГУ при голосовой инициализации после подключения. */
     enum class MicStart { NONE, WAKEUP_START, END }
 

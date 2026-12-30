@@ -160,7 +160,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 | `huBonAuto20362105` | Bon-Auto (Outlander), ch 20362105 | как Mazda: VIDEO_DATA ≤ 15000 Б, обложка ≤ 12 КБ; потолок 1 Мбит/с (ADR 0047) |
 | `huLgePivi21110001` | LGE Pivi (Range Rover Evoque), ch 21110001, h582/h1721; также тумблер «Лимит кадра 15 КБ» в «Для разработчиков» (`AaPrefs.frameLimit15k`) | кадр > 15000 Б выбрасывается (ждём IDR), принудительное перекодирование, потолок 500 кбит/с с автоснижением ×0,7 до 150 кбит/с, iqpmin 46 (ADR 0092) |
 | `huMobisNx4c` | board/model CCNC, ch 20022188 | «режим Baidu»: AOA одним write, 20 fps, свой потолок IDR |
-| `huGacStall` | GAC A08, display `GAC_*` или ch 20492136 (не Honda) | сторож тишины после STATISTIC_INFO: 3 с - повтор FOREGROUND + FEATURE_CONFIG_REQUEST, 8 с - закрыть сессию и переоткрыть аксессуар (`Handshake.stallStep`, `BridgeService.reopenAfterStall`); ADR 0108 |
+| `huGacStall` | GAC A08, display `GAC_*` или ch 20492136 (не Honda) | сторож тишины после STATISTIC_INFO: 3 с - повтор FOREGROUND + FEATURE_CONFIG_REQUEST, 8 с - закрыть сессию и переоткрыть аксессуар (`Handshake.stallStep`, `BridgeService.reopenAfterStall`); нет VIDEO_ENCODER_INIT через 1,5 и 4 с после STATISTIC_INFO - `REQUEST_GO_TO_FOREGROUND` (CarLife в фоне после запуска ГУ, `Handshake.foregroundAskStep`); ADR 0108 |
 
 **Добавить ГУ:**
 1. Константа канала/имени в companion `AaBridgeCore`.
